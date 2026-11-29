@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.169.8] - 2026-11-29
+
+### Fixed
+
+- **The debug overlay's console carries the force graph of newspack-nodes 2.169.4,** whose groups neither drift apart nor pile up while a layout runs: no force moves a group as a whole, so a live graph kept warm stays in view, and two nodes whose labels meet are parted, so a group's nodes no longer sit on one spot under one label.
+
 ## [0.169.7] - 2026-11-28
 
 ### Fixed
