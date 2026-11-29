@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.169.7] - 2026-11-28
+
+### Fixed
+
+- **The debug overlay's console carries the force graph of newspack-nodes 2.169.3,** whose groups no longer drift apart while a layout runs: a nested group's mass centre is the mean of its nodes, and neither parting a group from its neighbour nor pulling a group together moves the group as a whole.
+
 ## [0.169.6] - 2026-11-26
 
 ### Changed
