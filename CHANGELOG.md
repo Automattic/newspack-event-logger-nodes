@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.169.9] - 2026-11-30
+
+### Changed
+
+- **The debug overlay's console carries the force graph of newspack-nodes 2.170.0,** which lays a graph out without its untangler, speed clamp or chain straightening: lines pull their ends 60 pixels apart, edge to edge, and lines across hulls at a tenth of that strength; each group of linked nodes is pulled toward the centre as a whole; hulls part to 30 pixels; near parallel lines push apart; curved lines are centripetal Catmull-Rom curves that never loop; labels and message rates no longer move a node; and a sidecar is held 30 pixels from its patron.
+
 ## [0.169.8] - 2026-11-29
 
 ### Fixed
