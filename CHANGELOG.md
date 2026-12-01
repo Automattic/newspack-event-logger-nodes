@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.169.10] - 2026-11-30
+
+### Changed
+
+- **The debug overlay's force canvas names an idle node only on demand** (newspack-nodes 2.170.1): a node at 0/s shows its label while hovered, selected or in the hull in focus, or once the view is at twice scale or nearer.
+
 ## [0.169.9] - 2026-11-30
 
 ### Changed
