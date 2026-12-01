@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.169.11] - 2026-12-01
+
+### Changed
+
+- **The debug overlay's force canvas names a node with no traffic only under the pointer, selected or zoomed in, and spreads its nodes** (newspack-nodes 2.170.2): focusing a hull lights its nodes without naming them, and each node carries a charge of -2500, so a hull of hundreds no longer piles its labels up.
+
 ## [0.169.10] - 2026-11-30
 
 ### Changed
