@@ -12,7 +12,7 @@ global.TextDecoder = global.TextDecoder || TextDecoder;
 // fail any test that DECLARED an expected console message that never fired.
 // Mirrors the sibling newspack-nodes setup.
 //
-// The substrate's `Core.stderr()` and `printLessOften()` (src/runtime/core.js)
+// The substrate's `Core.stderr()` and `printLessOften()` (src/runtime/core.ts)
 // route node faults, rate-limited logs, and dropped-message notices through
 // console.warn (never console.error, to skip devtools' error counter), each line
 // stamped `YYYY-MM-DD HH:MM:SS <zone> <argv0>: `. A test that legitimately exercises
