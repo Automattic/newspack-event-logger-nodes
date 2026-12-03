@@ -9,7 +9,12 @@
  * `@newspack-nodes/debug-overlay`; the `@newspack-nodes/shared/*` subpath
  * alias, pointing at the sibling newspack-nodes checkout's hooks, utils and
  * components, needs the `import/no-unresolved` ignore pattern instead.
+ *
+ * A `.ts` or `.tsx` source parses through `@typescript-eslint/parser` and takes
+ * the override every plugin shares, `scripts/eslint-typescript.cjs`.
  */
+
+const typescript = require( './scripts/eslint-typescript.cjs' );
 
 /**
  * The directories any module may import and that may import no dashboard.
@@ -95,11 +100,8 @@ module.exports = {
 		// warn/error are legitimate logging (the runtime's stderr sink is the
 		// browser console); still flag stray console.log/debug/info.
 		'no-console': [ 'error', { allow: [ 'warn', 'error' ] } ],
-		// `_`-prefixed args are intentionally unused (signature/override parity).
-		'no-unused-vars': [
-			'error',
-			{ ignoreRestSiblings: true, argsIgnorePattern: '^_' },
-		],
+		// The `.ts` rule's options, so the two languages agree.
+		'no-unused-vars': [ 'error', typescript.unusedVars ],
 		'react/forbid-component-props': [
 			'error',
 			{
@@ -120,7 +122,10 @@ module.exports = {
 	},
 	overrides: [
 		{
-			files: [ '**/@(test|__tests__)/**/*.js', '**/?(*.)test.js' ],
+			files: [
+				'**/@(test|__tests__)/**/*.@(js|jsx|ts|tsx)',
+				'**/?(*.)test.@(js|jsx|ts|tsx)',
+			],
 			extends: [ 'plugin:@wordpress/eslint-plugin/test-unit' ],
 			// jest.setup.js defines this console-assertion helper globally.
 			globals: { expectConsoleWarn: 'readonly' },
@@ -136,6 +141,7 @@ module.exports = {
 				'jsdoc/require-param': 'off',
 			},
 		},
+		typescript.override,
 	],
 	settings: {
 		'import/core-modules': [
