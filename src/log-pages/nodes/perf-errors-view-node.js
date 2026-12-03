@@ -43,6 +43,25 @@ const clip = ( value, max ) => {
 };
 
 /**
+ * One Error Log row, as `shapeRow()` shapes it.
+ *
+ * @typedef {Object} ErrorRow
+ * @property {unknown} rid       The envelope's KEY as it came, never empty.
+ * @property {unknown} ts        The entry's `ts` as it came, else 0.
+ * @property {unknown} k         Its category as it came, else ''.
+ * @property {unknown} m         Its message as it came, else '', a string
+ *                               clipped at MAX_M_LENGTH.
+ * @property {string}  msgId     The record's breadcrumb.
+ * @property {string}  key       The KEY debug mode shows.
+ * @property {string}  raw       The whole entry as JSON.
+ * @property {boolean} struct    Whether debug mode pretty-prints `raw`.
+ * @property {string}  content   The fields the base's filter reads, joined.
+ * @property {string}  [method]  The request's method, when it carried a URL.
+ * @property {string}  [url]     Its URL, clipped at MAX_URL_LENGTH.
+ * @property {string}  [urlHash] The unclipped URL's identity hash.
+ */
+
+/**
  * The Error Log's view — owns its view model.
  *
  * A `LogStreamViewNode` subclass: the ring, the paused belt and step budget,
@@ -54,6 +73,7 @@ const clip = ( value, max ) => {
  *
  * @testonly The class is exported for its suite; production reaches it
  *           through the `views` map registered at the foot of this file.
+ * @augments {LogStreamViewNode<ErrorRow>}
  */
 export class PerfErrorsViewNode extends LogStreamViewNode {
 	/**
@@ -77,8 +97,8 @@ export class PerfErrorsViewNode extends LogStreamViewNode {
 	 * admit a term straddling two of them, which a column on screen never
 	 * contains.
 	 *
-	 * @param {Object} fields      Shaped row fields.
-	 * @param {string} filterLower The active filter, already lowercased.
+	 * @param {ErrorRow} fields      Shaped row fields.
+	 * @param {string}   filterLower The active filter, already lowercased.
 	 * @return {boolean} True to admit the row.
 	 */
 	matchesFilter( fields, filterLower ) {
@@ -108,7 +128,7 @@ export class PerfErrorsViewNode extends LogStreamViewNode {
 	 *
 	 * @param {Array} message The 7-field envelope (KEY=rid, VALUE=entry, ID the
 	 *                        `segment:offset:length` breadcrumb).
-	 * @return {Object|null} Row fields, or null to drop the envelope.
+	 * @return {?ErrorRow} Row fields, or null to drop the envelope.
 	 */
 	shapeRow( message ) {
 		const rid = message[ KEY ];

@@ -22,6 +22,26 @@ import { LogStreamViewNode } from '@newspack-nodes/shared/nodes/log-stream-view-
 const DEFAULT_MAX_LINES = 1000;
 
 /**
+ * One Request Log row, as `shapeRow()` shapes it.
+ *
+ * @typedef {Object} RequestRow
+ * @property {unknown} timestamp   The summary's `end_time` as it came, else 0.
+ * @property {string}  rid         The request id, the envelope's KEY.
+ * @property {unknown} method      Its method as it came.
+ * @property {string}  url         Its URL.
+ * @property {string}  urlHash     The URL's identity hash.
+ * @property {unknown} duration_ms How long it ran, as it came, else 0.
+ * @property {unknown} status_code The status it answered, as it came, else 0.
+ * @property {unknown} remote_addr The client's address as it came, else ''.
+ * @property {unknown} user_agent  The client's user agent as it came, else ''.
+ * @property {string}  msgId       The record's breadcrumb.
+ * @property {string}  key         The KEY debug mode shows.
+ * @property {string}  raw         The whole summary as JSON.
+ * @property {boolean} struct      Whether debug mode pretty-prints `raw`.
+ * @property {string}  content     The fields the base's filter reads, joined.
+ */
+
+/**
  * The Request Log's view — owns its view model.
  *
  * A `LogStreamViewNode` subclass: the ring, the paused belt and step budget,
@@ -33,6 +53,7 @@ const DEFAULT_MAX_LINES = 1000;
  *
  * @testonly The class is exported for its suite; production reaches it
  *           through the `views` map registered at the foot of this file.
+ * @augments {LogStreamViewNode<RequestRow>}
  */
 export class RequestLogViewNode extends LogStreamViewNode {
 	/**
@@ -59,8 +80,8 @@ export class RequestLogViewNode extends LogStreamViewNode {
 	 * searched — never the base's `content`, which would widen the scope the
 	 * placeholder advertises — and as the table shows it, `requestedUrl()`.
 	 *
-	 * @param {Object} fields      Shaped row fields.
-	 * @param {string} filterLower The active filter, already lowercased.
+	 * @param {RequestRow} fields      Shaped row fields.
+	 * @param {string}     filterLower The active filter, already lowercased.
 	 * @return {boolean} True to admit the row.
 	 */
 	matchesFilter( fields, filterLower ) {
@@ -88,7 +109,7 @@ export class RequestLogViewNode extends LogStreamViewNode {
 	 * @param {Array} message The 7-field positional message; VALUE is the
 	 *                        request summary, KEY the rid, ID the
 	 *                        `segment:offset:length` breadcrumb.
-	 * @return {?Object} The row `LogRowList` renders, or null to drop it.
+	 * @return {?RequestRow} The row `LogRowList` renders, or null to drop it.
 	 */
 	shapeRow( message ) {
 		const req = message[ VALUE ];
