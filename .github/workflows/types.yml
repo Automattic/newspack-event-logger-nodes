@@ -1,0 +1,46 @@
+name: Types
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: types-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  types:
+    name: Type check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Checkout newspack-nodes runtime (for the @newspack-nodes/runtime alias)
+        uses: actions/checkout@v7
+        with:
+          repository: Automattic/newspack-nodes
+          # Pinned substrate commit and the tag it names; bump-version.sh rewrites it.
+          ref: 1410512b6b59f55fe0a5b5862c9d71a93ece1b51 # v2.170.2
+          path: .newspack-nodes
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        # The substrate's sources import @wordpress/* types from its own tree.
+        run: |
+          npm ci --prefer-offline --no-audit --no-fund
+          npm ci --prefer-offline --no-audit --no-fund --prefix .newspack-nodes
+
+      - name: Type check
+        run: npm run lint:types

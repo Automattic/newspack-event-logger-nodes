@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The tooling reads TypeScript.** Babel strips types through `@babel/preset-typescript` with the options in the synced `scripts/babel-typescript.cjs`; `tsconfig.check.json` extends the synced `scripts/tsconfig.consumer.json`, which resolves each `@newspack-nodes/*` alias from the sibling checkout and then from `.newspack-nodes`, without an extension, so a converted substrate file resolves; ESLint applies the shared TypeScript override to `.ts` and `.tsx`; and every lint, test, coverage and dead-code glob reads `.ts` and `.tsx`. No source is TypeScript yet, and every bundle builds byte for byte as before.
+- **CI type-checks every push to main and every pull request** (`.github/workflows/types.yml`), against newspack-nodes checked out at the commit the release pins, which the version bump now repins in every workflow.
 
 ## [0.169.11] - 2026-12-01
 
