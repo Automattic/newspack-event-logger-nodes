@@ -46,7 +46,10 @@ declare global {
 			/** Whether the reader is an operator, who reads a refusal's own words. */
 			canManage: boolean;
 			/** Context => its layout or its refusal. */
-			compositions: Record< string, Object >;
+			compositions: Record<
+				string,
+				import('@newspack-nodes/shared/composition/page/ComposedLayout').PageLayout
+			>;
 			/** The Performance page's stats window in buckets, or its refusal. */
 			window?: number | { error: string };
 		};

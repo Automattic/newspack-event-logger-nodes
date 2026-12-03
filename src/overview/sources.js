@@ -580,7 +580,7 @@ registerSource( 'eln/request-detail', {
 /**
  * Every block the Performance page and its windows may hold, by block name.
  *
- * @type {Object<string,import('@newspack-nodes/shared/composition/CompositionView').CompositionBlockView>}
+ * @type {import('@newspack-nodes/shared/composition/CompositionView').CompositionViews}
  */
 export const BLOCK_VIEWS = {
 	...ADMITTED_VIEWS,

@@ -207,7 +207,7 @@ function EntriesView() {
 /**
  * Each request window block, by block name.
  *
- * @type {Object<string,import('@newspack-nodes/shared/composition/CompositionView').CompositionBlockView>}
+ * @type {import('@newspack-nodes/shared/composition/CompositionView').CompositionViews}
  */
 export const REQUEST_WINDOW_VIEWS = {
 	'newspack-event-logger-nodes/request-summary': { View: SummaryView },

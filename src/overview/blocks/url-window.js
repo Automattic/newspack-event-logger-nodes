@@ -311,7 +311,7 @@ function RequestsView() {
 /**
  * Each URL window block, by block name.
  *
- * @type {Object<string,import('@newspack-nodes/shared/composition/CompositionView').CompositionBlockView>}
+ * @type {import('@newspack-nodes/shared/composition/CompositionView').CompositionViews}
  */
 export const URL_WINDOW_VIEWS = {
 	'newspack-event-logger-nodes/url-narrowing': { View: NarrowingView },

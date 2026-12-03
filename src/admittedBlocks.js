@@ -14,7 +14,7 @@ import timeChart from '@newspack-nodes/shared/blocks/time-chart';
 /**
  * Block name => its View and inspector Controls.
  *
- * @type {Object<string,import('@newspack-nodes/shared/composition/CompositionView').CompositionBlockView>}
+ * @type {import('@newspack-nodes/shared/composition/CompositionView').CompositionViews}
  */
 export const ADMITTED_VIEWS = {
 	'newspack-nodes/stats': stats,

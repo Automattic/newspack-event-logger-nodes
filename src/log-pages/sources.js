@@ -437,6 +437,6 @@ registerSource( 'eln/gyroscope', {
  * Block name => its View and inspector Controls, for every block a log
  * page's layout may hold: the shared blocks the pages admit.
  *
- * @type {Object<string,import('@newspack-nodes/shared/composition/CompositionView').CompositionBlockView>}
+ * @type {import('@newspack-nodes/shared/composition/CompositionView').CompositionViews}
  */
 export const BLOCK_VIEWS = ADMITTED_VIEWS;
