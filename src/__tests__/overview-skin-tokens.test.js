@@ -36,8 +36,11 @@ describe( 'dashboard skin tokens', () => {
 
 	it( 'carries no local copy of the shared page chrome', () => {
 		for ( const file of [
-			'components/DashboardShell.js',
-			'components/ThemedRoot.js',
+			...[ 'DashboardShell', 'ThemedRoot' ].flatMap( ( name ) =>
+				[ 'js', 'jsx', 'ts', 'tsx' ].map(
+					( ext ) => `components/${ name }.${ ext }`
+				)
+			),
 			'components/ThemedRoot.scss',
 		] ) {
 			expect( fs.existsSync( path.join( SRC, file ) ) ).toBe( false );
