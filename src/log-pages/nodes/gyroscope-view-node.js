@@ -113,7 +113,11 @@ export class GyroscopeViewNode extends ReactBridge( Node ) {
 			return;
 		}
 		// A local control; one with no VALUE was dropped above.
-		if ( isControl( this, message ) ) {
+		const envelope =
+			/** @type {import('@newspack-nodes/runtime').Message} */ (
+				message
+			);
+		if ( isControl( this, envelope ) ) {
 			this._control( value );
 			return;
 		}
