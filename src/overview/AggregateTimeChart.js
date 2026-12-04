@@ -67,8 +67,7 @@ const CHART_HEIGHT = 280;
  * so the ladder rides on the formatter. Without it a short axis takes d3's
  * fractional ticks and prints the same rounded label twice.
  *
- * @param {number} count Requests in the bucket.
- * @return {string} Formatted count.
+ * @type {import('@newspack-nodes/shared/utils/axis-ticks').AxisFormatter}
  */
 const formatRequests = d3.format( 'd' );
 formatRequests.tickValues = integerTicks;

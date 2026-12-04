@@ -62,6 +62,12 @@ const MEAN_PLACE = 3;
 const CHART_HEIGHT = 250;
 
 /**
+ * One request as the chart plots it.
+ *
+ * @typedef {{time: Date, duration: number, rid: string, status: number, klass: string}} ResponsePoint
+ */
+
+/**
  * Response Time Chart component.
  *
  * Renders null while `requests` is empty; the render function draws as soon as
@@ -89,7 +95,7 @@ export default function ResponseTimeChart( { requests, onRequestClick } ) {
 	 * Timestamps arrive in seconds and become `Date` objects for the time
 	 * scale.
 	 *
-	 * @type {Array<{time: Date, duration: number, rid: string, status: number, klass: string}>}
+	 * @type {ResponsePoint[]}
 	 */
 	const allPoints = useMemo( () => {
 		if ( ! requests || requests.length === 0 ) {
@@ -198,8 +204,7 @@ export default function ResponseTimeChart( { requests, onRequestClick } ) {
 					.attr( 'pointer-events', 'none' )
 					.attr(
 						'd',
-						d3
-							.line()
+						/** @satisfies {d3.Line<ResponsePoint>} */ ( d3.line() )
 							.x( ( d ) => x( d.time ) )
 							.y( ( d ) => y( d.duration ) )
 							.curve( d3.curveMonotoneX )
