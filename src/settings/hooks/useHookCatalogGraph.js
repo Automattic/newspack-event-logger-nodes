@@ -14,6 +14,7 @@
 
 import { useNodeField } from '@newspack-nodes/runtime';
 import { useBatchedPoll } from '@newspack-nodes/shared/hooks/useBatchedPoll';
+import { isSliceViewNode } from '@newspack-nodes/shared/nodes/slice-view-node';
 import { addSliceFetcher } from '@newspack-nodes/shared/helpers/addSliceFetcher';
 import { views } from '../nodes/register';
 import { egressPath } from '@newspack-nodes/shared/helpers/egressPath';
@@ -79,7 +80,10 @@ export function useHookCatalogGraph( opts = {} ) {
 		intervalMs: POLL_INTERVAL_MS,
 	} );
 
-	const model = useNodeField( VIEW, 'view' ) ?? EMPTY;
+	const model =
+		/** @type {typeof EMPTY | undefined} */ (
+			useNodeField( VIEW, isSliceViewNode, 'view' )
+		) ?? EMPTY;
 
 	return {
 		hooksByCategory: model.hooksByCategory ?? {},

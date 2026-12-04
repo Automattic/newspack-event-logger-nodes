@@ -18,6 +18,7 @@ import { useState, useEffect, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { formatCommandArgs, useNodeField } from '@newspack-nodes/runtime';
 import { useBatchedPoll } from '@newspack-nodes/shared/hooks/useBatchedPoll';
+import { isSliceViewNode } from '@newspack-nodes/shared/nodes/slice-view-node';
 import { addSliceFetcher } from '@newspack-nodes/shared/helpers/addSliceFetcher';
 import { views } from './nodes/register';
 import RequestSummary from '../components/RequestSummary';
@@ -91,7 +92,10 @@ export default function CurrentRequestTab() {
 	const { rid = '', perfUrl = '' } = currentRequestData();
 
 	// The record lives on the view node for as long as the tab is mounted.
-	const model = useNodeField( VIEW, 'view' );
+	const model =
+		/** @type {{ request: Object<string, *> | null, error: string | null } | undefined} */ (
+			useNodeField( VIEW, isSliceViewNode, 'view' )
+		);
 	const request = model?.request ?? null;
 	const flameData = request?.flame_data;
 	const hasFlame = !! ( flameData && flameData.children?.length > 0 );

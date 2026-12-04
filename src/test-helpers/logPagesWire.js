@@ -186,8 +186,9 @@ export const FLIGHTS = [
 /**
  * Fill records into the page's view, the one node of `ViewClass`.
  *
- * @param {Function} ViewClass The view's class.
- * @param {Array[]}  records   The envelopes, oldest first.
+ * @param {Function}                                    ViewClass The view's class.
+ * @param {import('@newspack-nodes/runtime').Message[]} records   The envelopes,
+ *                                                                oldest first.
  * @throws {Error} When the page mounted no such view.
  */
 export function feed( ViewClass, records ) {
@@ -197,5 +198,11 @@ export function feed( ViewClass, records ) {
 	if ( ! view ) {
 		throw new Error( `no ${ ViewClass.name } is mounted` );
 	}
-	records.forEach( ( one ) => view.fill( [ ...one ] ) );
+	records.forEach( ( one ) =>
+		view.fill(
+			/** @type {import('@newspack-nodes/runtime').Message} */ ( [
+				...one,
+			] )
+		)
+	);
 }

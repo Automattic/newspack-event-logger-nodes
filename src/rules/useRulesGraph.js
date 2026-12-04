@@ -45,6 +45,7 @@
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import {
 	Core,
+	isFetcherNode,
 	mountExospine,
 	useNodeField,
 	formatCommandArgs,
@@ -53,6 +54,7 @@ import {
 
 import { views } from './nodes/register';
 import { useCommandOnce } from '@newspack-nodes/shared/hooks/useCommandOnce';
+import { isSliceViewNode } from '@newspack-nodes/shared/nodes/slice-view-node';
 import { egressPath } from '@newspack-nodes/shared/helpers/egressPath';
 import { GROUPS } from '../overview/constants';
 
@@ -76,7 +78,7 @@ const FETCH = 'rules:fetch';
  * dump after a mutation must go out even while an earlier dump is unanswered.
  */
 function fireDump() {
-	Core.node( FETCH )?.askNow( [] );
+	Core.nodeOf( FETCH, isFetcherNode )?.askNow( [] );
 }
 
 /**
@@ -214,7 +216,10 @@ export function useRulesGraph( opts = {} ) {
 		[ resetOnce.run ] // eslint-disable-line react-hooks/exhaustive-deps
 	);
 
-	const model = useNodeField( VIEW, 'view' );
+	const model =
+		/** @type {{ rules: Array<*>, loading: boolean, error: string | null } | undefined} */ (
+			useNodeField( VIEW, isSliceViewNode, 'view' )
+		);
 	return {
 		rules: model?.rules ?? [],
 		loading: model?.loading ?? true,
