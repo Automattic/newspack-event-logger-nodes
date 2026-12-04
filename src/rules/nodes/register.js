@@ -10,6 +10,19 @@
 import { registerSliceViews } from '@newspack-nodes/shared/nodes/slice-view-node';
 
 /**
+ * One rule as the `rules` CI sends it, `Rule::to_array()` with its hooks
+ * resolved inline (`Rules_CI_Node::wire_shape()`).
+ *
+ * @typedef {{id: string, pattern: string, action: 'log' | 'skip', auto_disable_threshold: number, auto_protect_time_threshold: number, significant_events: string[], custom_events: string[], hooks: string[], hooks_in: 'inline', log_queries: boolean, log_http: boolean, log_plugin_loads: boolean, trace_hooks: boolean, trace_callers: number, log_memory: boolean, flush_every_line: boolean, log_context: boolean, log_cache: boolean, log_resources: boolean, log_php_errors: boolean, sample_rate: number, group_paths: boolean}} Rule
+ */
+
+/**
+ * The `rules` CI's `dump` answer: every rule.
+ *
+ * @typedef {{rules: Rule[]}} RulesDump
+ */
+
+/**
  * The view classes. `useRulesGraph` hands `makeNode` the class itself rather
  * than the name `RulesView`, because every bundle links its own copy of the
  * runtime: `includeNodes` is a per-bundle static, and the name resolves only
@@ -35,11 +48,13 @@ export const views = registerSliceViews( {
 	RulesView: {
 		description: 'Owns the per-URL logging-ruleset editor view model.',
 		empty: { rules: [], loading: true, error: null },
-		parse: ( payload ) => ( {
-			rules:
-				payload && Array.isArray( payload.rules ) ? payload.rules : [],
-			loading: false,
-			error: null,
-		} ),
+		parse: ( payload ) => {
+			const dump = /** @type {?RulesDump} */ ( payload );
+			return {
+				rules: dump && Array.isArray( dump.rules ) ? dump.rules : [],
+				loading: false,
+				error: null,
+			};
+		},
 	},
 } );

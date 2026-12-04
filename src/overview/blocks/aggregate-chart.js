@@ -30,10 +30,13 @@ const NOTHING = { state: 'empty', series: null, groups: null };
  */
 function View() {
 	const { params, canBreakDownByServer } = useChartQuestion();
-	const [ metric ] = usePageState( 'metric' );
+	const [ metric ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'metric' )
+	);
 	const [ buckets, setBuckets ] = useFilter( 'buckets' );
 	const { model, loading, error } = useSource( 'eln/chart', params );
-	const answer = model?.data ?? null;
+	const answer =
+		/** @type {?import('../sources').ChartModel} */ ( model )?.data ?? null;
 	const dims = useMemo(
 		() => chartDims( { breakdown: params.breakdown, thenBy: params.then } ),
 		[ params.breakdown, params.then ]

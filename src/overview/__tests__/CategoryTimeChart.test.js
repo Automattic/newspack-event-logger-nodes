@@ -49,6 +49,9 @@ jest.mock( 'd3', () => {
 		chain[ fn ] = jest.fn( () => chain );
 	} );
 	chain.node = jest.fn( () => null );
+	// d3.extent answers a [min, max] pair, which the chart destructures; the
+	// dates it reads ascend, so their ends are the pair.
+	chain.extent = jest.fn( ( values ) => [ values.at( 0 ), values.at( -1 ) ] );
 	const handler = {
 		get: ( _t, prop ) => {
 			if ( prop === '__esModule' ) {

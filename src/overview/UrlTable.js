@@ -594,6 +594,7 @@ function PageShapes( { page, from, to, question, rowProps, selected, busy } ) {
 		page: page.page_hash,
 		offset: shapesOffset( from ),
 	} );
+	const urls = /** @type {?import('./sources').UrlsModel} */ ( model );
 	const waiting = error
 		? sprintf(
 				// translators: %s: the error message.
@@ -603,7 +604,7 @@ function PageShapes( { page, from, to, question, rowProps, selected, busy } ) {
 		: __( 'Loading URLs…', 'newspack-event-logger-nodes' );
 	return Array.from( { length: to - from }, ( _, at ) => {
 		const index = from + at;
-		const shape = model?.data?.[ index - model.offset ];
+		const shape = urls?.data?.[ index - urls.offset ];
 		return shape ? (
 			<UrlRow
 				key={ shape.hash }

@@ -40,7 +40,9 @@ export function useFilter( key ) {
 export function useSite() {
 	const [ server ] = usePageState( 'server' );
 	const { model, loading, error } = useSource( 'eln/overview', { server } );
-	const overview = model?.data ?? null;
+	const overview =
+		/** @type {?import('../sources').OverviewModel} */ ( model )?.data ??
+		null;
 	const answered = overview?.servers;
 	const servers = useMemo(
 		() => ( answered ? [ ...answered ].sort() : null ),
@@ -79,10 +81,16 @@ export function useUrlsParams() {
  *   params, and whether `server` is a dimension it can draw.
  */
 export function useChartQuestion() {
-	const [ server ] = usePageState( 'server' );
+	const [ server ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'server' )
+	);
 	const [ chips ] = usePageState( 'chips' );
-	const [ breakdown ] = usePageState( 'breakdown' );
-	const [ then ] = usePageState( 'then' );
+	const [ breakdown ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'breakdown' )
+	);
+	const [ then ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'then' )
+	);
 	const { servers } = useSite();
 	const active = activeChart( {
 		breakdown,
@@ -112,6 +120,9 @@ export function useChartQuestion() {
  */
 export function useChartSlots() {
 	const { params } = useChartQuestion();
-	const answer = useSource( 'eln/chart', params ).model?.data ?? null;
+	const answer =
+		/** @type {?import('../sources').ChartModel} */ (
+			useSource( 'eln/chart', params ).model
+		)?.data ?? null;
 	return useMemo( () => answerSlots( answer ), [ answer ] );
 }

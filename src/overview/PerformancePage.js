@@ -238,7 +238,9 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 			setQueryParams( { request: null } );
 		}
 	} );
-	const urlsSlice = useSource( 'eln/urls', useUrlsParams() ).model;
+	const urlsSlice = /** @type {?import('./sources').UrlsModel} */ (
+		useSource( 'eln/urls', useUrlsParams() ).model
+	);
 	const { servers: serverNames } = useSite();
 
 	// @longform The server filter is page-wide scope. A server linked in other
@@ -361,9 +363,10 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 	const [ detailBucket, setDetailBucket ] = usePageState( 'url_buckets', {
 		writes: true,
 	} );
-	const [ detailChips, setDetailChips ] = usePageState( 'url_chips', {
-		writes: true,
-	} );
+	const [ detailChips, setDetailChips ] =
+		/** @type {import('./sources').PageSlot<string[]>} */ (
+			usePageState( 'url_chips', { writes: true } )
+		);
 	const [ , setDetailMetric ] = usePageState( 'url_metric', {
 		writes: true,
 	} );
@@ -596,7 +599,8 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 		scope: 'url-lookup',
 		retry: true,
 		onDone: ( { result, subject } ) => {
-			const url = result?.stats?.url;
+			const url = /** @type {?import('./sources').UrlDetail} */ ( result )
+				?.stats?.url;
 			const current = selectedSubjectRef.current;
 			// @longform Only the selection this answers: the operator may
 			// have opened another URL while it was in flight, and yanking
@@ -689,7 +693,9 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 			}
 			selectSubjectNow( {
 				...linked,
-				url: result?.stats?.url || UNKNOWN_URL(),
+				url:
+					/** @type {?import('./sources').UrlDetail} */ ( result )
+						?.stats?.url || UNKNOWN_URL(),
 			} );
 			clearDeepLinkRef.current();
 		},
@@ -756,7 +762,9 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 						search: null,
 						...subjectLink( {
 							field: 'url',
-							hash: result.url_hash,
+							hash: /** @type {{rid: string, url_hash: string}} */ (
+								result
+							).url_hash,
 						} ),
 						request: args[ 0 ],
 					},
@@ -802,7 +810,11 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 		// A search pattern is free text the operator typed, not an identity.
 		subjectOf: () => null,
 		onDone: ( { result, error } ) => {
-			const results = result?.results ?? [];
+			const grep =
+				/** @type {?{pattern: string, scope: string, scanned_partitions: number, results: Array<{rid: string, url: string, method: string, ts: number, match_count: number, first_match_excerpt: string}>, truncated: boolean, result_count: number, unparseable_lines: number}} */ (
+					result
+				);
+			const results = grep?.results ?? [];
 			const matched = results.length > 0;
 			setSearchAnswer( {
 				error: matched
@@ -813,8 +825,8 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 							'newspack-event-logger-nodes'
 					  ),
 				results: matched ? results : null,
-				truncated: matched && !! result?.truncated,
-				unparseableLines: result?.unparseable_lines,
+				truncated: matched && !! grep?.truncated,
+				unparseableLines: grep?.unparseable_lines,
 			} );
 		},
 	} );
@@ -884,7 +896,9 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 	// The open editor's animated close, which a write's answer plays.
 	const ruleEditor = useRef( null );
 	// The whole ruleset as the server last reported it; null until it answers.
-	const [ rules, setRules ] = useState( null );
+	const [ rules, setRules ] = useState(
+		/** @type {?import('../rules/nodes/register').Rule[]} */ ( null )
+	);
 	const [ ruleError, setRuleError ] = useState( null );
 
 	// @longform A one-shape page's row names no URL, so its window is named by
@@ -908,7 +922,12 @@ function PerformanceSurface( { onError, headerControlsSlot } ) {
 		ci: RULES_CI,
 		command: 'dump',
 		retry: true,
-		onDone: ( { result } ) => setRules( result?.rules ?? null ),
+		onDone: ( { result } ) =>
+			setRules(
+				/** @type {?import('../rules/nodes/register').RulesDump} */ (
+					result
+				)?.rules ?? null
+			),
 	} );
 	const existingRule =
 		canLogUrl && ! selectedRequest && rules

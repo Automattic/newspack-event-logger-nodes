@@ -272,8 +272,9 @@ export default function ResponseTimeChart( { requests, onRequestClick } ) {
 						sprintf(
 							// translators: %s: HTTP status code.
 							__( 'Status: %s', 'newspack-event-logger-nodes' ),
-							d.status ||
-								__( 'N/A', 'newspack-event-logger-nodes' )
+							d.status
+								? String( d.status )
+								: __( 'N/A', 'newspack-event-logger-nodes' )
 						),
 						sprintf(
 							// translators: %d: duration in milliseconds.

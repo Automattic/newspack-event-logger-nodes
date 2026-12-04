@@ -46,10 +46,13 @@ const nothing = () => {};
  * The window's bucket selection, with the setter every chart and the list
  * write it through; each judges it against the buckets its chart read.
  *
- * @return {[string, (update: *) => void]} The selection's spelling and its
- *   setter.
+ * @return {import('../sources').PageSlot<string>} The selection's spelling
+ *   and its setter.
  */
-const useWindowBuckets = () => usePageState( 'url_buckets', { writes: true } );
+const useWindowBuckets = () =>
+	/** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'url_buckets', { writes: true } )
+	);
 
 /**
  * Whether the window asks its charts yet: the page says so unless a linked
@@ -86,7 +89,9 @@ function useSelectRequest() {
 function NarrowingView() {
 	const [ bucket ] = useWindowBuckets();
 	const { slots } = useUrlChart( useWindowAsks() );
-	const [ chips ] = usePageState( 'url_chips' );
+	const [ chips ] = /** @type {import('../sources').PageSlot<string[]>} */ (
+		usePageState( 'url_chips' )
+	);
 	const span = bucket ? bucketLabel( bucket, selectionLimit( slots ) ) : '';
 	let note = null;
 	if ( chips.length ) {
@@ -133,9 +138,10 @@ function ChartView() {
 	const { subject, chart, answer, slots, loading, error } = useUrlChart(
 		useWindowAsks()
 	);
-	const [ metric, setMetric ] = usePageState( 'url_metric', {
-		writes: true,
-	} );
+	const [ metric, setMetric ] =
+		/** @type {import('../sources').PageSlot<string>} */ (
+			usePageState( 'url_metric', { writes: true } )
+		);
 	const [ , writeBreakdown ] = usePageState( 'url_breakdown', {
 		writes: true,
 	} );
@@ -285,7 +291,9 @@ function RequestsView() {
 		/** @type {import('../performancePageData').PerformancePageValue} */ (
 			usePage()
 		);
-	const [ metric ] = usePageState( 'url_metric' );
+	const [ metric ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'url_metric' )
+	);
 	const [ bucket, setBucket ] = useWindowBuckets();
 	const { slots } = useUrlChart( useWindowAsks() );
 	const select = useSelectRequest();

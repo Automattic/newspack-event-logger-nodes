@@ -283,7 +283,7 @@ describe( 'ResponseTimeChart', () => {
 
 		const [ circle ] = dots( container );
 		expect( fillOf( circle ) ).toBe( statusFill( 'unknown' ) );
-		// `d.status || 'N/A'` — a 0 status has no code to show.
+		// A 0 status has no code to show, so the title reads N/A.
 		expect( circle.querySelector( 'title' ).textContent ).toContain(
 			'Status: N/A'
 		);

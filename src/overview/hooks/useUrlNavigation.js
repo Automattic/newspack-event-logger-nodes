@@ -53,9 +53,15 @@ const keyOf = ( subject ) => `${ subject.field }:${ subject.hash }`;
  * @return {Object} Navigation state and callbacks.
  */
 export default function useUrlNavigation( urls ) {
-	const [ url ] = usePageState( 'url' );
-	const [ page ] = usePageState( 'page_hash' );
-	const [ request ] = usePageState( 'request' );
+	const [ url ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'url' )
+	);
+	const [ page ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'page_hash' )
+	);
+	const [ request ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'request' )
+	);
 
 	// Writes of one event, flushed as one Back entry after the render.
 	const [ pending, setPending ] = useState( null );

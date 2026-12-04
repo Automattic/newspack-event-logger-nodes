@@ -27,7 +27,8 @@ function View() {
 	const [ server ] = usePageState( 'server' );
 	const [ buckets, setBuckets ] = useFilter( 'buckets' );
 	const { model, error } = useSource( 'eln/categories', { server } );
-	const answer = model?.data ?? null;
+	const answer =
+		/** @type {?import('../sources').ChartModel} */ ( model )?.data ?? null;
 	const slots = useMemo( () => answerSlots( answer ), [ answer ] );
 	const [ selected, pick, pickRange ] = useBucketSelection(
 		buckets,

@@ -97,15 +97,20 @@ function View() {
 			usePage()
 		);
 	const [ question, onQuestion ] = useUrlTableQuestion();
-	const [ metric ] = usePageState( 'metric' );
+	const [ metric ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'metric' )
+	);
 	const [ , setBuckets ] = useFilter( 'buckets' );
 	const slots = useChartSlots();
-	const { model, loading, error } = useSource( 'eln/urls', question );
-	const [ expanded, setExpanded ] = useQueryParamList(
-		'expand',
-		restoreExpanded,
-		asWritten
+	const source = useSource( 'eln/urls', question );
+	const { loading, error } = source;
+	const model = /** @type {?import('../sources').UrlsModel} */ (
+		source.model
 	);
+	const [ expanded, setExpanded ] =
+		/** @type {[string[], (next: (keys: string[]) => string[]) => void]} */ (
+			useQueryParamList( 'expand', restoreExpanded, asWritten )
+		);
 	const toggleExpanded = useCallback(
 		( key ) =>
 			setExpanded( ( keys ) =>

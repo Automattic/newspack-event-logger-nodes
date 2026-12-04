@@ -14,7 +14,9 @@ import { useSite } from './pageQuestions';
  * @return {import('react').ReactElement} The profile.
  */
 function View() {
-	const [ server ] = usePageState( 'server' );
+	const [ server ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'server' )
+	);
 	const { overview, loading, error } = useSite();
 	if ( error ) {
 		return <p className="newspack-nodes-status is-error">{ error }</p>;

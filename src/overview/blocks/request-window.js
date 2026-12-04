@@ -187,7 +187,9 @@ function ProfileView() {
  */
 function EntriesView() {
 	const { data } = useRequestDetail();
-	const [ rid ] = usePageState( 'request' );
+	const [ rid ] = /** @type {import('../sources').PageSlot<string>} */ (
+		usePageState( 'request' )
+	);
 	const { revealRef } =
 		/** @type {import('../performancePageData').PerformancePageValue} */ (
 			usePage()

@@ -38,9 +38,10 @@ function HeaderControls( {
 	searchLoading,
 	searchError,
 } ) {
-	const [ refresh, setRefresh ] = usePageState( 'refresh', {
-		writes: true,
-	} );
+	const [ refresh, setRefresh ] =
+		/** @type {import('../sources').PageSlot<string>} */ (
+			usePageState( 'refresh', { writes: true } )
+		);
 	return (
 		<div
 			style={ {
@@ -104,7 +105,8 @@ function HeaderControls( {
 					options={ DASHBOARD_REFRESH_OPTIONS }
 					onChange={ ( next ) => {
 						writeStorage( REFRESH_KEY, String( next ) );
-						setRefresh( next );
+						// Every DASHBOARD_REFRESH_OPTIONS value is a string.
+						setRefresh( /** @type {string} */ ( next ) );
 					} }
 				/>
 			</div>

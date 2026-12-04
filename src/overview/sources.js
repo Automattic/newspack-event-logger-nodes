@@ -317,6 +317,125 @@ const sampled = ( n ) => n > 0;
 const answered = ( answer ) => ( { data: answer ?? null } );
 
 /**
+ * A page-state key's value, as its declaration here parses it, and its
+ * setter, taking a value or an updater of the value held.
+ *
+ * @template T
+ * @typedef {[T, (next: T | ((held: T) => T)) => void]} PageSlot
+ */
+
+/**
+ * The `query` command's answer, `answer_query()`: each row positional in
+ * `columns` order, its buckets spelled as keys, and the selection it read.
+ *
+ * PHP sends a `filter` naming no field as `[]`.
+ *
+ * @typedef {{as_of: number, source: string, table: string, columns: string[], rows: Array<Array<unknown>>, groups: ?number, available: boolean, filters: {filter: Object<string, string[]> | [], bucket: string, search: string}}} QueryAnswer
+ */
+
+/**
+ * What `eln/chart`, `eln/categories`, `eln/url-chart` and
+ * `eln/url-categories` show: their `query` answer, `answered`.
+ *
+ * @typedef {{data: ?QueryAnswer}} ChartModel
+ */
+
+/**
+ * One category of a leaderboard, `leaderboard_of()`: its per-request means,
+ * null without a profiled request, and each entry as `[ms, calls, samples]`.
+ * PHP sends a category with no entry's `entries` as `[]`.
+ *
+ * @typedef {{time: ?number, count: ?number, samples: number, entries: Object<string, [number, number, number]> | []}} LeaderboardCategory
+ */
+
+/**
+ * A category leaderboard, `leaderboard()`: the requests profiled, their
+ * means, and each category by name, `[]` from PHP with none.
+ *
+ * @typedef {{count: number, total_time: ?number, avg_ms: ?number, categories: Object<string, LeaderboardCategory> | []}} Leaderboard
+ */
+
+/**
+ * Each owner's time per request, `owner_board()`.
+ *
+ * @typedef {Array<{owner: string, ms_per_request: number, share: number, calls_per_request: number}>} OwnerBoard
+ */
+
+/**
+ * The `overview` command's answer, `answer_overview()`; `totals` is null
+ * where the stats did not open.
+ *
+ * @typedef {{as_of: number, totals: ?{requests: number, timed: number, avg_ms: ?number, avg_peak_mb: ?number, errors: number, urls: number}, slots: string[], servers: string[], leaderboard: Leaderboard, owners: OwnerBoard, available: boolean}} OverviewAnswer
+ */
+
+/**
+ * What `eln/overview` shows: its answer, `answered`.
+ *
+ * @typedef {{data: ?OverviewAnswer}} OverviewModel
+ */
+
+/**
+ * One frame of a URL's flame, `display_flame()`: its mean ms per request.
+ *
+ * @typedef {{name: string, value: number, children: FlameNode[]}} FlameNode
+ */
+
+/**
+ * One of a subject's newest requests, `url_requests()`; `duration_ms` is
+ * null where it was not measured.
+ *
+ * @typedef {{rid: string, timestamp: number, duration_ms: ?number, finished_at: number, status_code: ?number, peak_mb: number, method: string, error_status: string}} UrlRequest
+ */
+
+/**
+ * The `dump_url` command's answer: the subject's stats, `subject_stats()`,
+ * its newest requests, the flame rebuilt from them, null where the scan
+ * ran out, and its profile, null with none profiled.
+ *
+ * @typedef {{stats: {hash: string, url: string, count: number, avg_ms: ?number, min_ms: ?number, max_ms: ?number, p50_ms: ?number, p95_ms: ?number, p99_ms: ?number, avg_peak_mb: ?number, max_peak_mb: ?number, last_updated: ?number, errors: number, error_rate: ?number, requests_per_second: number}, requests: UrlRequest[], requests_capped: boolean, aggregate_flame: ?(FlameNode & {count?: number}), flame_cut: boolean, aggregate_profiles: ?Leaderboard, aggregate_owners: OwnerBoard}} UrlDetail
+ */
+
+/**
+ * What `eln/url-detail` shows: its answer, `answered`.
+ *
+ * @typedef {{data: ?UrlDetail}} UrlDetailModel
+ */
+
+/**
+ * A listed row's measures, `measured()`: each mean and extreme null where
+ * nothing was measured.
+ *
+ * @typedef {{count: number, timed_count: number, count_2xx: number, count_3xx: number, count_4xx: number, count_5xx: number, errors: number, sum_ms: number, min_ms: ?number, max_ms: ?number, sum_peak_mb: number, max_peak_mb: ?number, worker: boolean, last_updated: number, avg_ms: ?number, avg_peak_mb: ?number}} UrlMeasures
+ */
+
+/**
+ * A page row, `page_rows()`: `hash` names its one URL, null where it folds
+ * several.
+ *
+ * @typedef {{page_hash: string, page: string, server: string, shapes: number, hash: ?string, url: string} & UrlMeasures} PageRow
+ */
+
+/**
+ * A URL row of one page's listing, `url_rows()`.
+ *
+ * @typedef {{hash: string, url: string} & UrlMeasures} UrlRow
+ */
+
+/**
+ * The `urls` command's answer, `url_reply()`: page rows, or one page's URL
+ * rows under `--page`, the set's totals, null where the stats did not open,
+ * and the set as applied.
+ *
+ * @typedef {{as_of: number, data: Array<PageRow | UrlRow>, rows: number, totals: ?{urls: number, pages: number, requests: number, avg_ms: ?number, avg_peak_mb: ?number, requests_per_second: number, errors: number}, slowest: Array<PageRow | UrlRow>, filters: {server: string, page: string, search: string, filter: string[], include_workers: boolean, bucket: string}, limit: number, offset: number, available: boolean}} UrlsAnswer
+ */
+
+/**
+ * What `eln/urls` shows: its answer less `limit`, as its transform reads it.
+ *
+ * @typedef {{data: UrlsAnswer['data'], totals: ?UrlsAnswer['totals'], rows: number, offset: number, slowest: UrlsAnswer['slowest'], filters: ?UrlsAnswer['filters']}} UrlsModel
+ */
+
+/**
  * The subject a window's source is read for, so its model never stands in
  * for another subject's.
  *
@@ -340,7 +459,11 @@ const ofSubject = ( ask, question ) => ( params ) => {
 	return subject?.valid ? ask( { subject, ...question( params ) } ) : null;
 };
 
-/** What every poll on the page declares beside its question. */
+/**
+ * What every poll on the page declares beside its question.
+ *
+ * @type {Pick<import('@newspack-nodes/shared/sources/registry').PollSource, 'kind' | 'ci' | 'intervalMs' | 'cadence' | 'retry'>}
+ */
 const POLL = {
 	kind: 'poll',
 	ci: SERVER,
@@ -384,14 +507,17 @@ registerSource( 'eln/urls', {
 	// `rows` counts what the filters left, 0 for an answer counting none,
 	// and `totals` is the same set's figures, null rather than zero for a
 	// malformed envelope, since a zero there reads as a measurement.
-	transform: ( answer ) => ( {
-		data: answer?.data ?? [],
-		totals: answer?.totals ?? null,
-		rows: answer?.rows ?? 0,
-		offset: answer?.offset ?? 0,
-		slowest: answer?.slowest ?? [],
-		filters: answer?.filters ?? null,
-	} ),
+	transform: ( answer ) => {
+		const urls = /** @type {?UrlsAnswer} */ ( answer );
+		return {
+			data: urls?.data ?? [],
+			totals: urls?.totals ?? null,
+			rows: urls?.rows ?? 0,
+			offset: urls?.offset ?? 0,
+			slowest: urls?.slowest ?? [],
+			filters: urls?.filters ?? null,
+		};
+	},
 	params: [ ...FILTERS, ...URL_PARAMS ],
 	caption: () => {
 		const { window: buckets } = composedPage();
@@ -570,10 +696,10 @@ registerSource( 'eln/request-detail', {
 	group: GROUPS.request,
 	ci: SERVER,
 	command: 'dump_request',
-	args: ( { request } ) =>
+	args: ( /** @type {{request: string}} */ { request } ) =>
 		isValidRequestId( request ) ? formatCommandArgs( [ request ] ) : null,
 	// Each request's record stands for its own request alone.
-	scope: ( { request = '' } ) => request,
+	scope: ( /** @type {{request?: string}} */ { request = '' } ) => request,
 	params: [ 'request' ],
 } );
 

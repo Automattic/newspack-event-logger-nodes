@@ -87,17 +87,20 @@ export function windowSubject( params ) {
 export function useUrlDetail( asking = true ) {
 	const params = useWindowParams( 'eln/url-detail' );
 	const read = useSource( 'eln/url-detail', asking ? params : SHUT );
+	const model = /** @type {?import('../sources').UrlDetailModel} */ (
+		read.model
+	);
 	const badHash = asking && false === windowSubject( params )?.valid;
 	return useMemo(
 		() => ( {
-			model: badHash ? null : read.model,
-			data: badHash ? null : read.model?.data ?? null,
+			model: badHash ? null : model,
+			data: badHash ? null : model?.data ?? null,
 			loading: read.loading,
 			error: badHash
 				? __( 'Invalid URL hash format', 'newspack-event-logger-nodes' )
 				: read.error,
 		} ),
-		[ badHash, read.model, read.loading, read.error ]
+		[ badHash, model, read.loading, read.error ]
 	);
 }
 
@@ -115,7 +118,8 @@ export function useUrlChart( asking ) {
 		'eln/url-chart',
 		asking ? params : SHUT
 	);
-	const answer = model?.data ?? null;
+	const answer =
+		/** @type {?import('../sources').ChartModel} */ ( model )?.data ?? null;
 	const {
 		url_breakdown: breakdown,
 		url_then: thenBy,
@@ -148,7 +152,8 @@ export function useUrlCategories( asking ) {
 		'eln/url-categories',
 		asking ? params : SHUT
 	);
-	const answer = model?.data ?? null;
+	const answer =
+		/** @type {?import('../sources').ChartModel} */ ( model )?.data ?? null;
 	return { answer, slots: slotsOf( answer ), loading, error };
 }
 

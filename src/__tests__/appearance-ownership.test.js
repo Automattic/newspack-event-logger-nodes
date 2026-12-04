@@ -193,6 +193,38 @@ const INLINE_SEMANTIC_ALLOWLIST = new Map( [
 	],
 ] );
 
+/** A comment span closed on its line, such as an inline JSDoc cast. */
+const COMMENT_SPAN = /\/\*.*?\*\//g;
+
+/**
+ * A line that is comment to its end, once its closed spans are gone: a
+ * docblock line, a line comment, or a block comment left open.
+ */
+const COMMENT_LINE = /^\s*(\*(?!\/)|\/\/|\/\*)/;
+
+/**
+ * The lines of a source that set a shared appearance inline, each as
+ * `<file>:<line>`, judged on their code alone, less those its allowlist
+ * excuses.
+ *
+ * @param {string} relative The file, relative to `src/`.
+ * @param {string} source   Its text.
+ * @return {string[]} The offending lines.
+ */
+const inlineAppearanceLines = ( relative, source ) => {
+	const allowlist = INLINE_SEMANTIC_ALLOWLIST.get( relative ) || [];
+	const lines = source.split( '\n' );
+	return lines.flatMap( ( line, index ) => {
+		const declaration = lines.slice( index, index + 3 ).join( ' ' );
+		const code = line.replace( COMMENT_SPAN, '' );
+		return COMMENT_LINE.test( code ) ||
+			! INLINE_APPEARANCE_PROPERTY.test( code ) ||
+			allowlist.some( ( allowed ) => allowed.test( declaration ) )
+			? []
+			: [ `${ relative }:${ index + 1 }` ];
+	} );
+};
+
 const styleFiles = () => sourceFiles( '.scss' );
 
 const compile = ( file ) =>
@@ -1022,26 +1054,32 @@ describe( 'canonical appearance ownership', () => {
 		expect( unused ).toEqual( [] );
 	} );
 
-	it( 'contains no hardcoded inline shared appearance', () => {
-		const offenders = [];
+	it( 'judges a line by its code, never by a comment on it', () => {
+		const source = [
+			'/**',
+			' * @typedef {{filters: {filter: string[]}}} Answer',
+			' */',
+			'// The swatch takes color: from the series.',
+			"const style = { color: 'red' };",
+			"/** @type {X} */ ( { color: 'red' } )",
+			'/* The swatch takes color: from the series. */',
+		].join( '\n' );
 
-		for ( const file of sourceFiles().filter( ( candidate ) =>
-			candidate.endsWith( '.js' )
-		) ) {
-			const relative = relativeSource( file );
-			const allowlist = INLINE_SEMANTIC_ALLOWLIST.get( relative ) || [];
-			const lines = readSource( file ).split( '\n' );
-			lines.forEach( ( line, index ) => {
-				const declaration = lines.slice( index, index + 3 ).join( ' ' );
-				if (
-					! INLINE_APPEARANCE_PROPERTY.test( line ) ||
-					allowlist.some( ( allowed ) => allowed.test( declaration ) )
-				) {
-					return;
-				}
-				offenders.push( `${ relative }:${ index + 1 }` );
-			} );
-		}
+		expect( inlineAppearanceLines( 'fixture.js', source ) ).toEqual( [
+			'fixture.js:5',
+			'fixture.js:6',
+		] );
+	} );
+
+	it( 'contains no hardcoded inline shared appearance', () => {
+		const offenders = sourceFiles()
+			.filter( ( candidate ) => candidate.endsWith( '.js' ) )
+			.flatMap( ( file ) =>
+				inlineAppearanceLines(
+					relativeSource( file ),
+					readSource( file )
+				)
+			);
 
 		expect( offenders ).toEqual( [] );
 	} );

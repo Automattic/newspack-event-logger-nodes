@@ -55,9 +55,15 @@ export function serverChoices( names, server ) {
 function View() {
 	const [ server, setServer ] = useFilter( 'server' );
 	const [ chips, setChips ] = useFilter( 'chips' );
-	const [ metric, setMetric ] = usePageState( 'metric', { writes: true } );
+	const [ metric, setMetric ] =
+		/** @type {import('../sources').PageSlot<string>} */ (
+			usePageState( 'metric', { writes: true } )
+		);
 	const [ , writeBreakdown ] = usePageState( 'breakdown', { writes: true } );
-	const [ then, setThen ] = usePageState( 'then', { writes: true } );
+	const [ then, setThen ] =
+		/** @type {import('../sources').PageSlot<string>} */ (
+			usePageState( 'then', { writes: true } )
+		);
 	const setBreakdown = breakdownSetter( writeBreakdown, setThen, then );
 	const { servers } = useSite();
 	const { params, canBreakDownByServer } = useChartQuestion();

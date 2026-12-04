@@ -41,14 +41,19 @@ export const views = registerSliceViews( {
 			noisy: [],
 			error: null,
 		},
-		parse: ( payload ) =>
-			payload && 'object' === typeof payload.hooks_by_category
+		parse: ( payload ) => {
+			const hooks =
+				/** @type {?{total_hooks: number, categories: Object<string, string>, category_descriptions: Object<string, string>, hooks_by_category: Object<string, string[]>, noisy: string[]}} */ (
+					payload
+				);
+			return hooks && 'object' === typeof hooks.hooks_by_category
 				? {
-						hooksByCategory: payload.hooks_by_category,
-						descriptions: payload.category_descriptions ?? {},
-						noisy: payload.noisy ?? [],
+						hooksByCategory: hooks.hooks_by_category,
+						descriptions: hooks.category_descriptions ?? {},
+						noisy: hooks.noisy ?? [],
 						error: null,
 				  }
-				: null,
+				: null;
+		},
 	},
 } );
