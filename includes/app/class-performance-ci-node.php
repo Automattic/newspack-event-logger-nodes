@@ -5,12 +5,12 @@
  * Commands the live surfaces drive:
  *   - overview / urls / dump_url / search_requests / grep_requests /
  *     dump_request — the Performance page, through the sources
- *     `src/overview/sources.js` declares and its request search, plus the
+ *     `src/overview/sources.ts` declares and its request search, plus the
  *     current-request overlay tab, which fetches `dump_request`.
  *   - query — one question over the stats rows in `Stats_Query`'s
  *     vocabulary, which MCP's `performance_query` fronts.
  *   - ask — one descriptor chain's brief for the `?` picker
- *     (`src/overview/components/AskPanel.js`).
+ *     (`src/overview/components/AskPanel.tsx`).
  *   - list_hooks — the Settings page's hook-catalog tree.
  *   - set — the spoke-side receiver of the substrate Settings_Sync_Node
  *     hub→spoke fanout. `hub-control.tsl.php` maps the ruleset option to this

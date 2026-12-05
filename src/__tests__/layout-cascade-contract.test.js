@@ -94,7 +94,7 @@ describe( 'Event Logger layout cascade', () => {
 		expect.hasAssertions();
 		expect(
 			fs.readFileSync(
-				path.join( SRC, 'overview/components/RequestTrace.js' ),
+				path.join( SRC, 'overview/components/RequestTrace.tsx' ),
 				'utf8'
 			)
 		).toContain( "import '../styles/request-trace.scss';" );
@@ -253,7 +253,7 @@ describe( 'Event Logger layout cascade', () => {
 
 	it( 'ships RequestProfile geometry with every bundle that renders it', () => {
 		const source = fs.readFileSync(
-			path.join( SRC, 'overview/RequestProfile.js' ),
+			path.join( SRC, 'overview/RequestProfile.tsx' ),
 			'utf8'
 		);
 		expect( source ).toContain( "import './styles/request-profile.scss';" );

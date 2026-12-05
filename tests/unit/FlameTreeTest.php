@@ -549,17 +549,17 @@ class FlameTreeTest extends TestCase {
 		return \sqrt( ( $a[0] - $b[0] ) ** 2 + ( $a[1] - $b[1] ) ** 2 + ( $a[2] - $b[2] ) ** 2 );
 	}
 
-	/** The ink `flameColors.js` `pickLabelColor()` puts on a fill, read from its source. */
+	/** The ink `flameColors.ts` `pickLabelColor()` puts on a fill, read from its source. */
 	private function label_ink( string $fill ): string {
-		$source = (string) \file_get_contents( \dirname( __DIR__, 2 ) . '/src/overview/flameColors.js' );
-		$this->assertSame( 1, \preg_match( "/DARK_TEXT = '(#[0-9a-f]{6})'/i", $source, $dark ), 'flameColors.js DARK_TEXT' );
-		$this->assertSame( 1, \preg_match( "/LIGHT_TEXT = '(#[0-9a-f]{6})'/i", $source, $light ), 'flameColors.js LIGHT_TEXT' );
-		$this->assertSame( 1, \preg_match( '/LUMINANCE_THRESHOLD = ([0-9.]+);/', $source, $threshold ), 'flameColors.js LUMINANCE_THRESHOLD' );
+		$source = (string) \file_get_contents( \dirname( __DIR__, 2 ) . '/src/overview/flameColors.ts' );
+		$this->assertSame( 1, \preg_match( "/DARK_TEXT = '(#[0-9a-f]{6})'/i", $source, $dark ), 'flameColors.tsDARK_TEXT' );
+		$this->assertSame( 1, \preg_match( "/LIGHT_TEXT = '(#[0-9a-f]{6})'/i", $source, $light ), 'flameColors.tsLIGHT_TEXT' );
+		$this->assertSame( 1, \preg_match( '/LUMINANCE_THRESHOLD = ([0-9.]+);/', $source, $threshold ), 'flameColors.tsLUMINANCE_THRESHOLD' );
 		// The PHP replica below must track the JS brightness formula.
 		$this->assertSame(
 			1,
 			\preg_match( '/\( ([0-9.]+) \* r \+ ([0-9.]+) \* g \+ ([0-9.]+) \* b \) \/ 255/', $source, $coefficients ),
-			'flameColors.js relativeLuminance'
+			'flameColors.tsrelativeLuminance'
 		);
 		$this->assertSame( [ '0.2126', '0.7152', '0.0722' ], \array_slice( $coefficients, 1 ), 'the replica below uses these coefficients' );
 		[ $r, $g, $b ] = $this->rgb( $fill );

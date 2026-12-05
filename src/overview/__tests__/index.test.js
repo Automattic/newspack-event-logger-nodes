@@ -1,5 +1,5 @@
 /**
- * Tests for the inline AdminApp page component defined in overview/index.js. The
+ * Tests for the inline AdminApp page component defined in overview/index.tsx. The
  * DOMContentLoaded → createRoot mount path is covered by
  * mount-entrypoints.test.js; here we render the component DIRECTLY so we can
  * drive AdminApp's error state machine (handleError + the 5s auto-clear effect)

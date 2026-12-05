@@ -995,7 +995,7 @@ Breaking changes that affect a consumer of this plugin — a dashboard built on 
   old tool name is absent from `tools/list`. A caller sending
   `command( 'list', [] )` to the `rules` CI, or
   `useCommandOnce( { ci: 'rules', command: 'list' } )`, changes the verb to
-  `'dump'`; [`useRulesGraph`](../src/rules/useRulesGraph.js) returns the re-read callback as `dump()` rather
+  `'dump'`; [`useRulesGraph`](../src/rules/useRulesGraph.ts) returns the re-read callback as `dump()` rather
   than `list()`; an MCP client calls `dump_rules`.
 
 - **Five `performance` verbs are RENAMED verb first: `request_search` is

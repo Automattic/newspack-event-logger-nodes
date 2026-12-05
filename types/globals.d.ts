@@ -1,6 +1,6 @@
 /**
  * Ambient declarations for things the bundler and the browser provide but the
- * type-checker cannot infer from the JavaScript alone.
+ * type-checker cannot infer from the sources.
  *
  * Two kinds live here:
  *
@@ -20,10 +20,17 @@
 declare global {
 	/** The substrate alias base `createJestConfig()` hands every test. */
 	const NEWSPACK_NODES_SRC: string;
+	/** `Current_Request_Overlay::inline_data_js()`'s anchor for this request. */
+	interface CurrentRequestData {
+		/** The request's id; '' for a request that went unlogged. */
+		rid: string;
+		/** The Performance page's base URL, which the deep link extends. */
+		perfUrl: string;
+	}
 	interface Window {
 		/** Printed by `Current_Request_Overlay`; carries `currentRequest`. */
 		NewspackEventLoggerNodes?: {
-			currentRequest?: unknown;
+			currentRequest?: CurrentRequestData;
 			[ key: string ]: unknown;
 		};
 		/** Hook-category map, including a `_colors` lookup. */

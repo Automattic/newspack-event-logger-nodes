@@ -719,7 +719,7 @@ describe( 'ResponseTimeChart on a narrow screen', () => {
 describe( 'ResponseTimeChart frame', () => {
 	it( 'draws its axes through the shared frame, not a private copy', () => {
 		const source = readFileSync(
-			resolvePath( __dirname, '../ResponseTimeChart.js' ),
+			resolvePath( __dirname, '../ResponseTimeChart.tsx' ),
 			'utf8'
 		);
 		expect( source ).toContain( 'drawAxes' );

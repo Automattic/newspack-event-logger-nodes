@@ -290,7 +290,7 @@ describe( 'UNOWNED', () => {
 	};
 
 	it( 'carries the name Owner minds for unclaimed time', () => {
-		const match = read( '..', 'OwnerTable.js' ).match(
+		const match = read( '..', 'OwnerTable.tsx' ).match(
 			/const UNOWNED = '([^']*)';/
 		);
 		expect( match ).toBeTruthy();

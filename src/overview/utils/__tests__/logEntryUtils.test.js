@@ -2303,7 +2303,7 @@ describe( 'the PHP vocabulary this module mirrors', () => {
 	// are read as SOURCE here, because neither module exports its own copy.
 	const read = ( ...parts ) =>
 		fs.readFileSync( path.join( __dirname, ...parts ), 'utf8' );
-	const js = read( '..', 'logEntryUtils.js' );
+	const js = read( '..', 'logEntryUtils.ts' );
 	const phpConst = ( file, name ) => {
 		const match = read( '..', '..', '..', '..', 'includes', file ).match(
 			new RegExp( `const ${ name } = '([^']*)';` )

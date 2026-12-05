@@ -1,9 +1,7 @@
 {
-  "$comment": "Type-check ONLY (noEmit). Not a build config — esbuild and jest never read it. It extends scripts/tsconfig.consumer.json, the paths, include and exclude every consumer shares, and relaxes the base while the JavaScript sources remain: allowJs and checkJs check their JSDoc types against the code, and strict and noImplicitAny stay off. Run: npm run lint:types",
+  "$comment": "Type-check ONLY (noEmit). Not a build config — esbuild and jest never read it. It extends scripts/tsconfig.consumer.json, the paths, include and exclude every consumer shares, and checks the TypeScript sources alone: the tests and src/test-helpers stay JavaScript and are not read. strict and noImplicitAny stay off until the strict pass removes them. Run: npm run lint:types",
   "extends": "./scripts/tsconfig.consumer.json",
   "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
     "strict": false,
     "noImplicitAny": false
   }

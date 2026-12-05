@@ -98,27 +98,27 @@ for ( const dep of Object.keys(
  */
 const ENTRIES = [
 	{
-		entry: 'src/overview/index.js',
+		entry: 'src/overview/index.tsx',
 		outDir: path.resolve( ROOT, 'build/overview' ),
 	},
 	{
-		entry: 'src/log-pages/index.js',
+		entry: 'src/log-pages/index.tsx',
 		outDir: path.resolve( ROOT, 'build/log-pages' ),
 	},
 	{
-		entry: 'src/settings/index.js',
+		entry: 'src/settings/index.tsx',
 		outDir: path.resolve( ROOT, 'build/settings' ),
 	},
 	{
-		entry: 'src/overview/layout-editor.js',
+		entry: 'src/overview/layout-editor.tsx',
 		outDir: path.resolve( ROOT, 'build/overview-editor' ),
 	},
 	{
-		entry: 'src/log-pages/layout-editor.js',
+		entry: 'src/log-pages/layout-editor.tsx',
 		outDir: path.resolve( ROOT, 'build/log-pages-editor' ),
 	},
 	{
-		entry: 'src/current-request/index.js',
+		entry: 'src/current-request/index.ts',
 		outDir: path.resolve( ROOT, 'build/current-request' ),
 	},
 ];

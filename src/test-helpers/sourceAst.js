@@ -9,14 +9,15 @@
 
 import fs from 'fs';
 import path from 'path';
-// Jest's Babel toolchain supplies the parser used to inspect real JSX nodes.
-// eslint-disable-next-line import/no-extraneous-dependencies
-import { parse } from '@babel/parser';
+import { parseScript } from '@newspack-nodes/shared/test-utils/scriptAst';
 
 /** The plugin's `src` directory. */
 export const SRC = path.resolve( __dirname, '..' );
 
 const SKIPPED_DIRS = new Set( [ '__tests__', 'test-helpers' ] );
+
+/** A script's extension: `.js`, `.jsx`, `.ts` or `.tsx`. */
+const SCRIPT = /\.[jt]sx?$/;
 
 const walk = ( root ) =>
 	fs.readdirSync( root, { withFileTypes: true } ).flatMap( ( entry ) => {
@@ -24,7 +25,9 @@ const walk = ( root ) =>
 		if ( entry.isDirectory() ) {
 			return SKIPPED_DIRS.has( entry.name ) ? [] : walk( absolute );
 		}
-		return /\.(?:js|scss)$/.test( entry.name ) ? [ absolute ] : [];
+		return SCRIPT.test( entry.name ) || entry.name.endsWith( '.scss' )
+			? [ absolute ]
+			: [];
 	} );
 
 let files = null;
@@ -32,15 +35,23 @@ const texts = new Map();
 const trees = new Map();
 
 /**
- * Every shipped `.js` and `.scss` file, or those ending in `extension`.
+ * Every shipped script and `.scss` file, or those ending in `extension`.
  *
- * @param {string} [extension] `.js` or `.scss`; omitted, both.
+ * @param {string} [extension] A suffix such as `.scss`; omitted, every file.
  * @return {Array<string>} Absolute paths, in directory order.
  */
 export const sourceFiles = ( extension = '' ) => {
 	files ??= walk( SRC );
 	return files.filter( ( file ) => file.endsWith( extension ) );
 };
+
+/**
+ * Every shipped script, whichever of its four extensions it carries.
+ *
+ * @return {Array<string>} Absolute paths, in directory order.
+ */
+export const scriptFiles = () =>
+	sourceFiles().filter( ( file ) => SCRIPT.test( file ) );
 
 /**
  * A file's path below `src`, the form every offender list reports.
@@ -65,16 +76,7 @@ export const readSource = ( file ) => {
 };
 
 /**
- * A module's Babel AST, with the JSX the dashboards are written in.
- *
- * @param {string} text Module source.
- * @return {Object} The `File` node.
- */
-export const parseCode = ( text ) =>
-	parse( text, { sourceType: 'module', plugins: [ 'jsx' ] } );
-
-/**
- * A JavaScript file's Babel AST, parsed once.
+ * A script's Babel AST, parsed once, with the plugins its extension needs.
  *
  * @param {string} file Absolute path, or a path relative to `src`.
  * @return {Object} The `File` node.
@@ -82,27 +84,7 @@ export const parseCode = ( text ) =>
 export const parseSource = ( file ) => {
 	const absolute = path.resolve( SRC, file );
 	if ( ! trees.has( absolute ) ) {
-		trees.set( absolute, parseCode( readSource( absolute ) ) );
+		trees.set( absolute, parseScript( absolute, readSource( absolute ) ) );
 	}
 	return trees.get( absolute );
-};
-
-/**
- * Call `callback` on every node below `node`, depth first.
- *
- * @param {Object}                 node     A Babel node.
- * @param {(node: Object) => void} callback Called once per node.
- */
-export const visit = ( node, callback ) => {
-	if ( ! node || 'object' !== typeof node ) {
-		return;
-	}
-	callback( node );
-	for ( const value of Object.values( node ) ) {
-		if ( Array.isArray( value ) ) {
-			value.forEach( ( child ) => visit( child, callback ) );
-		} else if ( value && 'object' === typeof value && value.type ) {
-			visit( value, callback );
-		}
-	}
 };

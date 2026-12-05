@@ -48,7 +48,7 @@ describe( 'dashboard mount-entry points', () => {
 		return el;
 	}
 
-	it( 'log-pages/index.js mounts the page its data names into #event-logger-log-page', async () => {
+	it( 'log-pages/index.tsx mounts the page its data names into #event-logger-log-page', async () => {
 		const el = mountContainer( 'event-logger-log-page' );
 		window.NewspackEventLoggerComposedPage = { page: 'gyroscope' };
 		// The registry was reset, so act comes from the page's own React.
@@ -66,12 +66,12 @@ describe( 'dashboard mount-entry points', () => {
 		}
 	} );
 
-	it( 'log-pages/index.js is a no-op without the container', () => {
+	it( 'log-pages/index.tsx is a no-op without the container', () => {
 		delete window.NewspackEventLoggerComposedPage;
 		expect( () => require( '../log-pages' ) ).not.toThrow();
 	} );
 
-	it( 'overview/index.js mounts the dashboard container', () => {
+	it( 'overview/index.tsx mounts the dashboard container', () => {
 		const admin = mountContainer( 'event-logger-admin' );
 		require( '../overview' );
 		// Dispatch DOMContentLoaded — jsdom won't fire it on its own.
@@ -79,14 +79,14 @@ describe( 'dashboard mount-entry points', () => {
 		expect( admin.parentNode ).toBe( document.body );
 	} );
 
-	it( 'overview/index.js is a no-op without the container', () => {
+	it( 'overview/index.tsx is a no-op without the container', () => {
 		expect( () => {
 			require( '../overview' );
 			document.dispatchEvent( new Event( 'DOMContentLoaded' ) );
 		} ).not.toThrow();
 	} );
 
-	it( 'settings/index.js registers a DOMContentLoaded handler that does not throw', () => {
+	it( 'settings/index.tsx registers a DOMContentLoaded handler that does not throw', () => {
 		expect( () => {
 			require( '../settings' );
 			document.dispatchEvent( new Event( 'DOMContentLoaded' ) );
@@ -128,7 +128,7 @@ describe( 'dashboard mount-entry points', () => {
 		return surfaced;
 	}
 
-	it( 'overview/index.js mounts via createRoot (no React 18 render deprecation)', () => {
+	it( 'overview/index.tsx mounts via createRoot (no React 18 render deprecation)', () => {
 		const surfaced = renderDeprecationOnMount( '../overview', () => {
 			mountContainer( 'event-logger-admin' );
 		} );
@@ -137,7 +137,7 @@ describe( 'dashboard mount-entry points', () => {
 		);
 	} );
 
-	it( 'settings/index.js mounts tag fields via createRoot (no React 18 render deprecation)', () => {
+	it( 'settings/index.tsx mounts tag fields via createRoot (no React 18 render deprecation)', () => {
 		const surfaced = renderDeprecationOnMount( '../settings', () => {
 			const div = mountContainer( 'event-logger-log_urls' );
 			div.dataset.values = '[]';

@@ -1,5 +1,5 @@
 /**
- * current-request/index.js — the overlay-tab bundle entrypoint. It has no
+ * current-request/index.ts — the overlay-tab bundle entrypoint. It has no
  * exports; importing it is a side effect that registers an `overlay`-host
  * station tab into the substrate's shared tab registry. This test imports the
  * module and asserts the registration landed (id, host, order, component).

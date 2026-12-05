@@ -53,7 +53,7 @@ class Log_Manager {
 	/**
 	 * The outermost timer label — the request itself. This class opens the frame
 	 * and closes it, so it owns the word; every consumer reads it from here, and
-	 * `logEntryUtils.js` holds the one duplicate a separate deploy unit needs.
+	 * `logEntryUtils.ts` holds the one duplicate a separate deploy unit needs.
 	 */
 	public const REQUEST_LABEL = 'process';
 

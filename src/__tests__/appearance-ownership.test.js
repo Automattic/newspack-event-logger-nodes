@@ -10,9 +10,10 @@ import {
 	parseSource,
 	readSource,
 	relativeSource,
+	scriptFiles,
 	sourceFiles,
-	visit,
 } from '../test-helpers/sourceAst';
+import { walkAst } from '@newspack-nodes/shared/test-utils/scriptAst';
 
 // The aliases resolved against the base the jest config hands every test.
 const { esbuildAlias, sassImporter } = require(
@@ -47,40 +48,40 @@ const DEAD_SELECTOR_NAMES = [
 	'entry-timing',
 ];
 const CANONICAL_CLASS_CONTRACTS = {
-	'components/LoadingFallback.js': [ 'newspack-nodes-performance-loading' ],
-	'components/TagToken.js': [ 'newspack-nodes-badge' ],
-	'components/RequestSummary.js': [ 'newspack-nodes-status', 'is-error' ],
-	'current-request/CurrentRequestTab.js': [
+	'components/LoadingFallback.tsx': [ 'newspack-nodes-performance-loading' ],
+	'components/TagToken.tsx': [ 'newspack-nodes-badge' ],
+	'components/RequestSummary.tsx': [ 'newspack-nodes-status', 'is-error' ],
+	'current-request/CurrentRequestTab.tsx': [
 		'newspack-nodes-empty-state',
 		'newspack-nodes-performance-loading',
 		'newspack-nodes-status',
 	],
-	'overview/PerformancePage.js': [
+	'overview/PerformancePage.tsx': [
 		'newspack-nodes-stats-grid',
 		'newspack-nodes-stat',
 		'newspack-nodes-stat-label',
 		'newspack-nodes-status',
 		'is-error',
 	],
-	'overview/blocks/url-table.js': [
+	'overview/blocks/url-table.tsx': [
 		'newspack-nodes-card',
 		'newspack-nodes-section-heading',
 	],
-	'overview/UrlTable.js': [
+	'overview/UrlTable.tsx': [
 		'newspack-nodes-table',
 		'newspack-nodes-table__header',
 		'newspack-nodes-table__row',
 	],
 	// The cell classes both Performance tables build through `cellClass()`.
-	'overview/constants.js': [ 'newspack-nodes-table__cell', 'entry-status' ],
-	'overview/components/SortHeaderButton.js': [
+	'overview/constants.ts': [ 'newspack-nodes-table__cell', 'entry-status' ],
+	'overview/components/SortHeaderButton.tsx': [
 		'newspack-nodes-table__cell',
 		'newspack-nodes-sortable-header-button',
 	],
-	// The two status modifiers belong to errorStatus.js: the views that paint
+	// The two status modifiers belong to errorStatus.ts: the views that paint
 	// an error_status read their tone from it rather than spelling it.
-	'components/errorStatus.js': [ 'is-warning', 'is-error' ],
-	'overview/components/RequestTable.js': [
+	'components/errorStatus.ts': [ 'is-warning', 'is-error' ],
+	'overview/components/RequestTable.tsx': [
 		'newspack-nodes-section-heading event-logger-heading-row',
 		'newspack-nodes-table',
 		'newspack-nodes-table__header',
@@ -88,12 +89,12 @@ const CANONICAL_CLASS_CONTRACTS = {
 		'newspack-nodes-empty-state',
 		'newspack-nodes-status',
 	],
-	'overview/blocks/request-window.js': [
+	'overview/blocks/request-window.tsx': [
 		'newspack-nodes-badge',
 		'newspack-nodes-no-selection',
 		'newspack-nodes-status',
 	],
-	'overview/RequestProfile.js': [
+	'overview/RequestProfile.tsx': [
 		'newspack-nodes-section-heading',
 		'newspack-nodes-table',
 		'newspack-nodes-table--undivided',
@@ -102,7 +103,7 @@ const CANONICAL_CLASS_CONTRACTS = {
 		'newspack-nodes-table__details',
 		'button-link',
 	],
-	'overview/components/LogEntriesTable.js': [
+	'overview/components/LogEntriesTable.tsx': [
 		'newspack-nodes-section-heading event-logger-heading-row',
 		'newspack-nodes-table',
 		'newspack-nodes-table--undivided',
@@ -113,21 +114,23 @@ const CANONICAL_CLASS_CONTRACTS = {
 		'button-link',
 		'button button-small log-entries-search__nav',
 	],
-	'log-pages/sources.js': [
+	'log-pages/sources.tsx': [
 		'newspack-nodes-badge',
 		'newspack-nodes-status',
 		'is-warning',
 		'entry-keyword',
 		'newspack-nodes-status-badge is-error',
 	],
-	'log-pages/GyroscopeControls.js': [ 'newspack-nodes-badge' ],
+	'log-pages/GyroscopeControls.tsx': [ 'newspack-nodes-badge' ],
 	// Every section heading beside a ruled one takes the same shared rule.
-	'overview/OwnerTable.js': [ 'newspack-nodes-section-heading' ],
-	'overview/ResponseTimeChart.js': [ 'newspack-nodes-section-heading' ],
-	'overview/components/RequestTrace.js': [ 'newspack-nodes-section-heading' ],
+	'overview/OwnerTable.tsx': [ 'newspack-nodes-section-heading' ],
+	'overview/ResponseTimeChart.tsx': [ 'newspack-nodes-section-heading' ],
+	'overview/components/RequestTrace.tsx': [
+		'newspack-nodes-section-heading',
+	],
 	// The cell class belongs to the one table primitive the three log
 	// streams draw through; each still owns its own modifiers above.
-	'log-table/logTable.js': [
+	'log-table/logTable.tsx': [
 		'newspack-nodes-table__cell',
 		'entry-status',
 		'entry-duration',
@@ -136,40 +139,41 @@ const CANONICAL_CLASS_CONTRACTS = {
 		'entry-ip',
 		'entry-ua',
 	],
-	'overview/FlameGraph.js': [ 'newspack-nodes-empty-state' ],
-	'rules/RulesAdmin.js': [
+	'overview/FlameGraph.tsx': [ 'newspack-nodes-empty-state' ],
+	'rules/RulesAdmin.tsx': [
 		'newspack-nodes-table',
 		'newspack-nodes-table--undivided',
 		'newspack-nodes-status-badge is-pill',
 	],
 	// Each picker keeps the canonical roles of what IT renders.
-	'settings/settings/CustomEventSelectorModal.js': [
+	'settings/settings/CustomEventSelectorModal.tsx': [
 		'newspack-nodes-status',
 	],
-	'settings/settings/HookSelectorModal.js': [
+	'settings/settings/HookSelectorModal.tsx': [
 		'newspack-nodes-badge',
 		'newspack-nodes-status',
 	],
-	'rules/RuleEditModal.js': [
+	'rules/RuleEditModal.tsx': [
 		'newspack-nodes-error-banner',
 		'newspack-nodes-status',
 	],
 };
+// A colon followed by a type keyword is a TypeScript annotation, not a style.
 const INLINE_APPEARANCE_PROPERTY =
-	/\b(?:appearance|background(?:[A-Z]\w*)?|border(?:[A-Z]\w*)?|boxShadow|color|cursor|filter|fontFamily|fontWeight|opacity|outline|textDecoration|textTransform|letterSpacing)\s*:/;
+	/\b(?:appearance|background(?:[A-Z]\w*)?|border(?:[A-Z]\w*)?|boxShadow|color|cursor|filter|fontFamily|fontWeight|opacity|outline|textDecoration|textTransform|letterSpacing)\s*:(?!\s*(?:(?:string|number|boolean)(?!\w)|Record\s*<))/;
 const INLINE_SEMANTIC_ALLOWLIST = new Map( [
 	// @longform The `filter` tokens a URL modal's chips ask `ask` and the
 	// facts block under, as the `url:` brief names them: not a style.
-	[ 'overview/PerformancePage.js', [ /filter: detailChips,/ ] ],
-	[ 'overview/pageFacts.js', [ /filter: detailChips,/ ] ],
+	[ 'overview/PerformancePage.tsx', [ /filter: detailChips,/ ] ],
+	[ 'overview/pageFacts.ts', [ /filter: detailChips,/ ] ],
 	// A legend item's `color` is series data handed to `ChartLegend`, the
 	// swatch the shared role paints from — not a style prop.
 	[
-		'overview/ResponseTimeChart.js',
+		'overview/ResponseTimeChart.tsx',
 		[ /color: phosphorColor\(\s*STATUS_PLACE\[ key \],\s*STATUS_COLORS/ ],
 	],
 	[
-		'overview/RequestProfile.js',
+		'overview/RequestProfile.tsx',
 		[
 			/background:\s*fill\b/,
 			/background:\s*colourOf\.get\( state \)/,
@@ -178,9 +182,9 @@ const INLINE_SEMANTIC_ALLOWLIST = new Map( [
 		],
 	],
 	// An owner's swatch is its series colour, the data the bar paints too.
-	[ 'overview/OwnerTable.js', [ /background:\s*colourOf\.get\( owner \)/ ] ],
+	[ 'overview/OwnerTable.tsx', [ /background:\s*colourOf\.get\( owner \)/ ] ],
 	[
-		'overview/components/LogEntriesTable.js',
+		'overview/components/LogEntriesTable.tsx',
 		[
 			/background:\s*hexToRgba/,
 			/cursor:\s*isFoldable/,
@@ -188,7 +192,7 @@ const INLINE_SEMANTIC_ALLOWLIST = new Map( [
 		],
 	],
 	[
-		'log-pages/sources.js',
+		'log-pages/sources.tsx',
 		[ /backgroundColor:\s*background/, /color:\s*getTextColor/ ],
 	],
 ] );
@@ -629,18 +633,16 @@ describe( 'canonical appearance ownership', () => {
 	it( 'spells no colour literal in markup outside the data colours', () => {
 		// Data colours: a state swatch, the PHP event default, the flame label inks.
 		const allowed = {
-			'log-pages/GyroscopeControls.js': [ '#9e9e9e' ],
-			'settings/settings/CustomEventSelectorModal.js': [ '#ffa726' ],
-			'overview/flameColors.js': [ '#0b140d', '#eafff1' ],
+			'log-pages/GyroscopeControls.tsx': [ '#9e9e9e' ],
+			'settings/settings/CustomEventSelectorModal.tsx': [ '#ffa726' ],
+			'overview/flameColors.ts': [ '#0b140d', '#eafff1' ],
 		};
 		const offenders = [];
 
-		for ( const file of sourceFiles().filter( ( candidate ) =>
-			candidate.endsWith( '.js' )
-		) ) {
+		for ( const file of scriptFiles() ) {
 			const relative = relativeSource( file );
 			const ast = parseSource( file );
-			visit( ast, ( node ) => {
+			walkAst( ast, ( node ) => {
 				const literals = {
 					StringLiteral: () => node.value,
 					TemplateElement: () => node.value.cooked,
@@ -672,9 +674,7 @@ describe( 'canonical appearance ownership', () => {
 	it( 'draws every card on the shared card role, never a WordPress Card', () => {
 		const offenders = [];
 
-		for ( const file of sourceFiles().filter( ( candidate ) =>
-			candidate.endsWith( '.js' )
-		) ) {
+		for ( const file of scriptFiles() ) {
 			const ast = parseSource( file );
 			for ( const statement of ast.program.body ) {
 				if (
@@ -699,7 +699,7 @@ describe( 'canonical appearance ownership', () => {
 	} );
 
 	it( 'uses WordPress labels for every rule field it labels itself', () => {
-		const source = readSource( 'rules/RuleEditModal.js' );
+		const source = readSource( 'rules/RuleEditModal.tsx' );
 
 		// The three selector rows take a visual label; the tag box, a BaseControl label.
 		expect(
@@ -756,10 +756,10 @@ describe( 'canonical appearance ownership', () => {
 
 	it( 'uses the shared interactive-row role on both hook rows and custom events', () => {
 		const hookSource = readSource(
-			'settings/settings/HookSelectorModal.js'
+			'settings/settings/HookSelectorModal.tsx'
 		);
 		const customEventSource = readSource(
-			'settings/settings/CustomEventSelectorModal.js'
+			'settings/settings/CustomEventSelectorModal.tsx'
 		);
 
 		expect(
@@ -774,12 +774,10 @@ describe( 'canonical appearance ownership', () => {
 	it( 'gives every native button the canonical button role', () => {
 		const offenders = [];
 
-		for ( const file of sourceFiles().filter( ( candidate ) =>
-			candidate.endsWith( '.js' )
-		) ) {
+		for ( const file of scriptFiles() ) {
 			const source = readSource( file );
 			const ast = parseSource( file );
-			visit( ast, ( node ) => {
+			walkAst( ast, ( node ) => {
 				if (
 					'JSXOpeningElement' !== node.type ||
 					'JSXIdentifier' !== node.name.type ||
@@ -860,12 +858,10 @@ describe( 'canonical appearance ownership', () => {
 	it( 'keeps component-specific interactive selectors geometry-only', () => {
 		const interactiveClasses = new Set();
 
-		for ( const file of sourceFiles().filter( ( candidate ) =>
-			candidate.endsWith( '.js' )
-		) ) {
+		for ( const file of scriptFiles() ) {
 			const source = readSource( file );
 			const ast = parseSource( file );
-			visit( ast, ( node ) => {
+			walkAst( ast, ( node ) => {
 				if (
 					'JSXOpeningElement' === node.type &&
 					hasInteractiveRole( node, source )
@@ -1071,15 +1067,27 @@ describe( 'canonical appearance ownership', () => {
 		] );
 	} );
 
+	it( 'judges a typed parameter or member as a type, never a style', () => {
+		const source = [
+			'const ink = ( color: string ): Rgb => parse( color );',
+			'const field = ( filter: string[] | null ) => filter;',
+			'\tfilter: Record< string, string[] > | [];',
+			'\topacity: number;',
+			'\toutline: boolean;',
+			"const swatch = ( color: string ) => ( { color: '#c0ffee' } );",
+			'const style = { color: tone };',
+		].join( '\n' );
+
+		expect( inlineAppearanceLines( 'fixture.ts', source ) ).toEqual( [
+			'fixture.ts:6',
+			'fixture.ts:7',
+		] );
+	} );
+
 	it( 'contains no hardcoded inline shared appearance', () => {
-		const offenders = sourceFiles()
-			.filter( ( candidate ) => candidate.endsWith( '.js' ) )
-			.flatMap( ( file ) =>
-				inlineAppearanceLines(
-					relativeSource( file ),
-					readSource( file )
-				)
-			);
+		const offenders = scriptFiles().flatMap( ( file ) =>
+			inlineAppearanceLines( relativeSource( file ), readSource( file ) )
+		);
 
 		expect( offenders ).toEqual( [] );
 	} );
@@ -1114,7 +1122,7 @@ describe( 'the type scale floor', () => {
 	} );
 
 	it( 'sets no UI type below --np-text-2xs from a script', () => {
-		const offenders = sourceFiles( '.js' ).flatMap( ( file ) =>
+		const offenders = scriptFiles().flatMap( ( file ) =>
 			scriptOffenders(
 				fs.readFileSync( file, 'utf8' ),
 				path.relative( SRC, file )

@@ -741,7 +741,7 @@ class Reqgrep_Command {
 
 	/**
 	 * The indent column for one entry, and the pair-stack move that goes with it — the CLI half
-	 * of the dashboard's `computeIndentedEntries()` (`src/overview/utils/logEntryUtils.js`), which
+	 * of the dashboard's `computeIndentedEntries()` (`src/overview/utils/logEntryUtils.ts`), which
 	 * is the canonical reading of this log. Both must agree, or the same request reads two ways.
 	 *
 	 * A `(complete)` closes only the frame `nearest_open()` matches, leaving children that
@@ -843,7 +843,7 @@ class Reqgrep_Command {
 	 * OF THE SAME NAME, which is what lets a request survive an embedded engine trace whose spans
 	 * are numbered from 1 and share names with the request's own. Both call sites here — the batch
 	 * walk in `spans_closed_after()` and the per-entry stepper in `indent_for()` — read the rule
-	 * from this one function, so it has a single place to drift from `logEntryUtils.js`, which the
+	 * from this one function, so it has a single place to drift from `logEntryUtils.ts`, which the
 	 * whole CLI/dashboard parity rests on.
 	 *
 	 * @param list<string> $stack Open base names, innermost last.
