@@ -27,7 +27,7 @@ jobs:
         with:
           repository: Automattic/newspack-nodes
           # Pinned substrate commit and the tag it names; bump-version.sh rewrites it.
-          ref: 1410512b6b59f55fe0a5b5862c9d71a93ece1b51 # v2.170.2
+          ref: 66f4c5d3ff0df91d70f7aa1701566e6494fd73cf # v2.172.0
           path: .newspack-nodes
           persist-credentials: false
 

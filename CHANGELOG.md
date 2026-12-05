@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.169.12] - 2026-12-05
+
 ### Fixed
 
 - **A folded request's trace no longer shows `undefined (start)` and `undefined (complete)` rows.** A flame node the fold restores without a key (`Flame_Fold::flatten()` drops `k` from a node that only groups) contributes no rows of its own, and its children keep their places.
