@@ -13,7 +13,7 @@ jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
 	...jest.requireActual(
 		'@newspack-nodes/shared/composition/page/pageState'
 	),
-	usePageState: () => [ 7, () => {} ],
+	usePageState: () => [ '30000', () => {} ],
 } ) );
 jest.mock( '../AskPanel', () => ( {
 	AskButton: () => null,

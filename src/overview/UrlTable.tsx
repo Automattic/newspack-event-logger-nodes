@@ -35,7 +35,6 @@ import {
 } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { SearchControl, Spinner } from '@wordpress/components';
-import { useSource } from '@newspack-nodes/shared/sources';
 import useVirtualization from '@newspack-nodes/shared/hooks/useVirtualization';
 import { PAGE_CONTENT_CLASS } from '@newspack-nodes/shared/components/DashboardShell';
 import SortHeaderButton from './components/SortHeaderButton';
@@ -50,8 +49,10 @@ import { sameSubject, subjectDescriptor, subjectOfRow } from './detailSubject';
 import type { SubjectKey } from './detailSubject';
 import { requestedUrl } from '../log-table/urlIdentity';
 import { URLS_PER_ASK } from './questions';
-import type { UrlsParams } from './questions';
-import type { PageRow, UrlRow, UrlsModel } from './sources';
+import type { UrlsParams, UrlsQuestion } from './questions';
+import { useModel } from './hooks/useModel';
+import { URLS_MODEL } from './sources';
+import type { PageRow, UrlMeasures, UrlRow } from './sources';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import {
 	BAR_CELL,
@@ -65,6 +66,9 @@ import {
 
 /** A listed row: a page, or one of a page's shapes. */
 type ListedRow = PageRow | UrlRow;
+
+/** A field a column or a bar measures: each but the worker flag. */
+type MeasureField = Exclude< keyof UrlMeasures, 'worker' >;
 
 /** The table's number formatter: a value and its unit, or '-' for none. */
 type FormatNum = ( num: number | null | undefined, suffix?: string ) => string;
@@ -80,7 +84,7 @@ interface TableRowProps {
 	/** The page's p95 of the measured bar metric; 0 draws no bar. */
 	maxAvg: number;
 	/** The row field the bar measures, from `barFieldFor()`. */
-	barField: string;
+	barField: MeasureField;
 }
 
 /** A `layOut()` row: a page, its open header, a shape slot or the rest's count. */
@@ -91,12 +95,15 @@ interface LaidRow {
 	more?: number;
 }
 
-/** A visible row, or the run of one page's shape slots `shapeRuns()` folds. */
-type VisibleRow = Partial< LaidRow > & {
-	shapesOf?: PageRow;
-	from?: number;
-	to?: number;
-};
+/** The run of one page's shape slots `shapeRuns()` folds. */
+interface ShapeRun {
+	shapesOf: PageRow;
+	from: number;
+	to: number;
+}
+
+/** A visible row, or a run of shape slots. */
+type VisibleRow = LaidRow | ShapeRun;
 
 /**
  * Row height in pixels.
@@ -170,7 +177,8 @@ const pct = ( part: number, total: number ): string => {
 const TIMING_WIDTH = '76px';
 
 /**
- * The one column list; the header and every row are two renderings of it.
+ * A column as declared; the header and every row are two renderings of the
+ * list.
  *
  * `kind` defaults to `numeric` — a sortable right-aligned header over a
  * numeric cell. `status` is an unsortable HTTP-class heading over a `pct()`
@@ -183,14 +191,17 @@ const TIMING_WIDTH = '76px';
  * one status: the shared `.entry-status[data-status^="2"]` rules colour the
  * cell by the first digit, so any 2xx code paints the 2xx column.
  */
-const COLUMNS: Array< {
-	field: string;
-	width: string;
+interface ColumnSpec {
+	field: MeasureField | 'url';
+	width?: string;
 	label: string;
-	kind: string;
+	kind?: string;
 	status?: string;
 	render?: ( url: ListedRow, formatNum: FormatNum ) => ReactNode;
-} > = [
+}
+
+/** Each column as declared, before its kind defaults. */
+const COLUMN_SPECS: ColumnSpec[] = [
 	{
 		field: 'count',
 		width: '66px',
@@ -251,8 +262,8 @@ const COLUMNS: Array< {
 		field: 'avg_peak_mb',
 		width: '60px',
 		label: __( 'Mem', 'newspack-event-logger-nodes' ),
-		render: ( url, formatNum ) =>
-			url.avg_peak_mb > 0 ? formatNum( url.avg_peak_mb, 'MB' ) : '-',
+		render: ( { avg_peak_mb: peak }, formatNum ) =>
+			null !== peak && peak > 0 ? formatNum( peak, 'MB' ) : '-',
 	},
 	{
 		field: 'last_updated',
@@ -260,7 +271,12 @@ const COLUMNS: Array< {
 		label: __( 'Last seen', 'newspack-event-logger-nodes' ),
 		render: ( url ) => lastSeen( url.last_updated ),
 	},
-].map( ( col ) => ( { kind: 'numeric', ...col } ) );
+];
+
+/** The one column list, each column's kind defaulted. */
+const COLUMNS: Array< ColumnSpec & { kind: string } > = COLUMN_SPECS.map(
+	( col ) => ( { kind: 'numeric', ...col } )
+);
 
 /**
  * How long ago a URL last completed a request, by the browser's clock in
@@ -313,12 +329,16 @@ const renderCell = (
 	url: ListedRow,
 	formatNum: FormatNum
 ): ReactNode => {
-	if ( 'status' === col.kind ) {
-		return pct( url[ col.field ], url.count );
+	if ( col.render ) {
+		return col.render( url, formatNum );
 	}
-	return col.render
-		? col.render( url, formatNum )
-		: formatNum( url[ col.field ], 'ms' );
+	if ( 'url' === col.field ) {
+		throw new Error( 'UrlTable: the url column renders no measure' );
+	}
+	const value = url[ col.field ];
+	return 'status' === col.kind
+		? pct( value ?? 0, url.count )
+		: formatNum( value, 'ms' );
 };
 
 /**
@@ -362,7 +382,7 @@ const shapeRuns = ( rows: LaidRow[] ): VisibleRow[] =>
 		const last = runs.at( -1 );
 		if ( undefined === row.shape ) {
 			runs.push( row );
-		} else if ( last?.shapesOf === row.page ) {
+		} else if ( last && 'shapesOf' in last && last.shapesOf === row.page ) {
 			last.to = row.shape + 1;
 		} else {
 			runs.push( {
@@ -415,7 +435,7 @@ const emptyText = (
  * @param metric The chart metric the bars follow.
  * @return The row field.
  */
-const barFieldFor = ( metric: string ): string => {
+const barFieldFor = ( metric: string ): MeasureField => {
 	if ( 'memory' === metric ) {
 		return 'avg_peak_mb';
 	}
@@ -440,7 +460,10 @@ const onActivationKey =
 	};
 
 /** Whether each tree-row arrow key leaves a page expanded. */
-const ARROW_EXPANDS = { ArrowRight: true, ArrowLeft: false };
+const ARROW_EXPANDS: Partial< Record< string, boolean > > = {
+	ArrowRight: true,
+	ArrowLeft: false,
+};
 
 // Types ride the inner function: on the const, memo() infers props as `{}`.
 const UrlRow = memo(
@@ -490,12 +513,19 @@ const UrlRow = memo(
 	} ) {
 		// A URL without a timed request is unmeasured, and draws no bar.
 		const barValue = url[ barField ];
-		const bar = Number.isFinite( barValue )
-			? barStyle( maxAvg > 0 ? ( barValue / maxAvg ) * 100 : 0 )
-			: null;
+		const bar =
+			'number' === typeof barValue && Number.isFinite( barValue )
+				? barStyle( maxAvg > 0 ? ( barValue / maxAvg ) * 100 : 0 )
+				: null;
 		const expandable = null !== expandKey;
 		const select = () => onSelect( url );
 		const selectKey = onActivationKey( select );
+		const toggleOpen = () => {
+			if ( null === expandKey || ! onToggle ) {
+				throw new Error( 'UrlTable: a toggled row has no toggle' );
+			}
+			onToggle( expandKey );
+		};
 		const handleKeyDown = ( e: KeyboardEvent ) => {
 			const expands = ARROW_EXPANDS[ e.key ];
 			if ( ! expandable || undefined === expands ) {
@@ -504,13 +534,13 @@ const UrlRow = memo(
 			}
 			e.preventDefault();
 			if ( expands !== open ) {
-				onToggle( expandKey );
+				toggleOpen();
 			}
 		};
 		// A caret click is the row's toggle, never its open.
 		const toggle = ( e: MouseEvent ) => {
 			e.stopPropagation();
-			onToggle( expandKey );
+			toggleOpen();
 		};
 
 		return (
@@ -661,7 +691,7 @@ function PageShapes( {
 	/** One past its last slot. */
 	to: number;
 	/** The table's question, less its page. */
-	question: Omit< UrlsParams, 'paged' | 'page' | 'offset' >;
+	question: UrlsQuestion;
 	/** What every row takes from the table. */
 	rowProps: TableRowProps;
 	/** The open window's subject, or null. */
@@ -669,14 +699,17 @@ function PageShapes( {
 	/** The subject a click waits on, or null. */
 	busy: SubjectKey | null;
 } ) {
-	const { model, error } = useSource( 'eln/urls', {
-		...question,
-		server: page.server,
-		chips: pageChips( question.chips ),
-		page: page.page_hash,
-		offset: shapesOffset( from ),
-	} );
-	const urls = model as UrlsModel | null;
+	const { model, error } = useModel(
+		'eln/urls',
+		{
+			...question,
+			server: page.server,
+			chips: pageChips( question.chips ),
+			page: page.page_hash,
+			offset: shapesOffset( from ),
+		},
+		URLS_MODEL
+	);
 	const waiting = error
 		? sprintf(
 				// translators: %s: the error message.
@@ -686,7 +719,7 @@ function PageShapes( {
 		: __( 'Loading URLs…', 'newspack-event-logger-nodes' );
 	return Array.from( { length: to - from }, ( _, at ) => {
 		const index = from + at;
-		const shape = urls?.data?.[ index - urls.offset ];
+		const shape = model?.data?.data[ index - model.data.offset ];
 		return shape ? (
 			<UrlRow
 				key={ shape.hash }
@@ -761,7 +794,7 @@ export default function UrlTable( {
 	 */
 	slots?: string[] | null;
 	/** Receives the selection the Time field leaves. */
-	onBucketChange?: ( spelling: string ) => void;
+	onBucketChange: ( spelling: string ) => void;
 	/**
 	 * The pages the server's filters left, which the pager pages over. Null
 	 * until a reply has counted them.
@@ -872,7 +905,10 @@ export default function UrlTable( {
 	const maxAvg = useMemo( () => {
 		const values = urls
 			.map( ( u ) => u[ barField ] )
-			.filter( Number.isFinite )
+			.filter(
+				( value ): value is number =>
+					'number' === typeof value && Number.isFinite( value )
+			)
 			.sort( ( a, b ) => a - b );
 		if ( values.length === 0 ) {
 			return 0;
@@ -1015,7 +1051,7 @@ export default function UrlTable( {
 						</div>
 					) : (
 						visible.map( ( row ) => {
-							if ( row.shapesOf ) {
+							if ( 'shapesOf' in row ) {
 								return (
 									<PageShapes
 										key={ `shapes:${ pageKey(

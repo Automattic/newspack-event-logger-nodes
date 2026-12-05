@@ -16,7 +16,12 @@
 
 import { useState, useEffect, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { formatCommandArgs, useNodeField } from '@newspack-nodes/runtime';
+import {
+	formatCommandArgs,
+	isRecord,
+	useNodeField,
+} from '@newspack-nodes/runtime';
+import { REQUEST_DETAIL_MODEL } from '../overview/requestDetail';
 import { useBatchedPoll } from '@newspack-nodes/shared/hooks/useBatchedPoll';
 import { isSliceViewNode } from '@newspack-nodes/shared/nodes/slice-view-node';
 import { addSliceFetcher } from '@newspack-nodes/shared/helpers/addSliceFetcher';
@@ -72,7 +77,8 @@ function currentRequestData(): Partial< CurrentRequestData > {
  * Five states, in the order they render: `idle` when the page localized no rid
  * (logging off, running as root, or no matching `log` rule), `loading` until
  * the poll graph mounts the view node, `outage` once `dump_request` answers
- * that the stats rows did not open, which stops the asking, `processing`
+ * that the stats rows did not open, or answers a record of another shape,
+ * either of which stops the asking, `processing`
  * until a request row names the record, and `found` once
  * `dump_request` answers with one.
  *
@@ -92,14 +98,19 @@ export default function CurrentRequestTab() {
 	const { rid = '', perfUrl = '' } = currentRequestData();
 
 	// The record lives on the view node for as long as the tab is mounted.
-	const model = useNodeField( VIEW, isSliceViewNode, 'view' ) as
-		| { request; error: string | null }
-		| undefined;
-	const request = model?.request ?? null;
+	const model = useNodeField( VIEW, isSliceViewNode, 'view' );
+	const answered = isRecord( model ) ? model : null;
+	const error = 'string' === typeof answered?.error ? answered.error : null;
+	const record = answered?.request ?? null;
+	const request = useMemo(
+		() => ( REQUEST_DETAIL_MODEL.fits( record ) ? record : null ),
+		[ record ]
+	);
 	const flameData = request?.flame_data;
-	const hasFlame = !! ( flameData && flameData.children?.length > 0 );
-	const outage =
-		! request && !! model?.error && model.error.includes( STATS_OUTAGE );
+	const hasFlame = ( flameData?.children?.length ?? 0 ) > 0;
+	const outage = ! request && error?.includes( STATS_OUTAGE ) ? error : null;
+	const refusal =
+		null !== record && ! request ? REQUEST_DETAIL_MODEL.refusal() : outage;
 
 	// @longform
 	// The row trails its flame, so a reply that finds the request carries the
@@ -108,13 +119,13 @@ export default function CurrentRequestTab() {
 	// unprofiled request from asking for one forever.
 	const [ asksSinceFound, setAsksSinceFound ] = useState( 0 );
 	useEffect( () => {
-		if ( model?.request ) {
+		if ( request ) {
 			setAsksSinceFound( ( n ) => n + 1 );
 		}
-	}, [ model ] );
+	}, [ model, request ] );
 
 	// The breakdown's ranking, so the flame paints each category its green.
-	const profiles = request?.profiles;
+	const profiles = request?.profiles ?? null;
 	const order = useMemo( () => profileOrder( profiles ), [ profiles ] );
 
 	// @longform
@@ -139,7 +150,8 @@ export default function CurrentRequestTab() {
 		timerName: 'current-request:timer',
 		teeName: 'current-request:tee',
 		enabled: Boolean( rid ),
-		paused: hasFlame || asksSinceFound > FLAME_RETRY_TICKS || outage,
+		paused:
+			hasFlame || asksSinceFound > FLAME_RETRY_TICKS || null !== refusal,
 		intervalMs: POLL_INTERVAL_MS,
 	} );
 
@@ -164,10 +176,10 @@ export default function CurrentRequestTab() {
 		);
 	}
 
-	if ( outage ) {
+	if ( null !== refusal ) {
 		return (
 			<div className="eln-current-request eln-current-request--outage newspack-nodes-status">
-				<p>{ model.error }</p>
+				<p>{ refusal }</p>
 			</div>
 		);
 	}
@@ -211,22 +223,20 @@ export default function CurrentRequestTab() {
 					statusNote={ isError ? status?.label ?? stamped : '' }
 				/>
 			</div>
-			{ Array.isArray( request.findings ) && (
-				<div className="eln-current-request__findings">
-					<h3 className="newspack-nodes-section-heading">
-						{ __( 'Findings', 'newspack-event-logger-nodes' ) }
-					</h3>
-					<FindingList findings={ request.findings } />
-				</div>
-			) }
+			<div className="eln-current-request__findings">
+				<h3 className="newspack-nodes-section-heading">
+					{ __( 'Findings', 'newspack-event-logger-nodes' ) }
+				</h3>
+				<FindingList findings={ request.findings } />
+			</div>
 			{ hasFlame && (
-				<RequestTrace flameData={ flameData } order={ order } />
+				<RequestTrace flameData={ flameData ?? null } order={ order } />
 			) }
 			{ ! hasFlame && request.flame_cut && <FlameCutNote /> }
 			{ hasProfiles && (
 				<div className="eln-current-request__profiles">
 					<RequestProfile
-						profiles={ request.profiles }
+						profiles={ request.profiles ?? null }
 						totalMs={ Number( request.duration_ms ) || 0 }
 					/>
 				</div>

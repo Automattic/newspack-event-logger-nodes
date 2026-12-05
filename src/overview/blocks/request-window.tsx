@@ -13,8 +13,8 @@
 
 import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { usePage } from '@newspack-nodes/shared/composition/page';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
+import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { useWindowPage } from '../performancePageData';
 import RequestSummary from '../../components/RequestSummary';
 import { errorStatus } from '../../components/errorStatus';
 import RequestTrace, { FlameCutNote } from '../components/RequestTrace';
@@ -23,9 +23,8 @@ import FindingList from '../components/FindingList';
 import { ProfileWithOwners } from '../OwnerTable';
 import { profileOrder } from '../RequestProfile';
 import { requestEntries, useRequestDetail } from './windowQuestions';
+import type { RequestDetail } from '../requestDetail';
 import type { CompositionViews } from '@newspack-nodes/shared/composition/CompositionView';
-import type { PerformancePageValue } from '../performancePageData';
-import type { PageSlot } from '../sources';
 
 /**
  * Whether the record carries a flame to draw.
@@ -33,7 +32,8 @@ import type { PageSlot } from '../sources';
  * @param detail The `dump_request` answer.
  * @return Whether it does.
  */
-const hasFlame = ( detail ): boolean => detail.flame_data?.children?.length > 0;
+const hasFlame = ( detail: RequestDetail ): boolean =>
+	( detail.flame_data?.children?.length ?? 0 ) > 0;
 
 /**
  * The request's URL, time, duration, memory and status, and its error as a
@@ -74,10 +74,9 @@ function SummaryView() {
 }
 
 /**
- * What is wrong, worst first: the answer before the evidence. A record the
- * detectors never ran on shows no findings; one with nothing to show says
- * so; a folded record says what the merge cost its sequence, unless its
- * findings already do.
+ * What is wrong, worst first: the answer before the evidence. A record with
+ * nothing to show says so; a folded record's findings say what the merge
+ * cost its sequence.
  *
  * @return The findings, or nothing.
  */
@@ -86,36 +85,24 @@ function FindingsView() {
 	if ( ! data ) {
 		return null;
 	}
-	const hasFindings = Array.isArray( data.findings );
-	const isFolded = !! data.folded;
-	// A folded record answers for itself in the banner, not as "no entries".
+	// A folded record answers for itself in its findings, not as "no entries".
 	const hasNoDetail =
 		0 === requestEntries( data ).entries.length &&
 		! hasFlame( data ) &&
 		! data.profiles &&
-		! isFolded;
+		! data.folded;
 	return (
 		<>
-			{ hasFindings && (
-				<div>
-					<h3 className="newspack-nodes-section-heading">
-						{ __( 'Findings', 'newspack-event-logger-nodes' ) }
-					</h3>
-					<FindingList findings={ data.findings } />
-				</div>
-			) }
+			<div>
+				<h3 className="newspack-nodes-section-heading">
+					{ __( 'Findings', 'newspack-event-logger-nodes' ) }
+				</h3>
+				<FindingList findings={ data.findings } />
+			</div>
 			{ hasNoDetail && (
 				<p className="event-logger-request-detail-empty newspack-nodes-no-selection">
 					{ __(
 						'No log entries available for this request.',
-						'newspack-event-logger-nodes'
-					) }
-				</p>
-			) }
-			{ isFolded && ! hasFindings && (
-				<p className="newspack-nodes-banner is-warning">
-					{ __(
-						'Aggregated under load. This request logged more than the worker could hold alongside the others in flight, so repeated spans were merged into one frame each — counts and totals are exact, the sequence is not. Its opening and closing entries are kept in full, and the merged spans sit between them in the log, each showing how many instances it stands for.',
 						'newspack-event-logger-nodes'
 					) }
 				</p>
@@ -132,13 +119,13 @@ function FindingsView() {
  */
 function TraceView() {
 	const { data } = useRequestDetail();
-	const { revealRef } = usePage() as PerformancePageValue;
-	const profiles = data?.profiles;
+	const { revealRef } = useWindowPage();
+	const profiles = data?.profiles ?? null;
 	const order = useMemo( () => profileOrder( profiles ), [ profiles ] );
 	return data && hasFlame( data ) ? (
 		<div>
 			<RequestTrace
-				flameData={ data.flame_data }
+				flameData={ data.flame_data ?? null }
 				order={ order }
 				entries={ requestEntries( data ).entries }
 				onRevealEntry={ ( n, path ) => revealRef.current?.( n, path ) }
@@ -166,7 +153,7 @@ function FlameCutView() {
  */
 function ProfileView() {
 	const { data } = useRequestDetail();
-	if ( ! data || ! ( data.profiles || data.owners?.length > 0 ) ) {
+	if ( ! data || ! ( data.profiles || data.owners.length > 0 ) ) {
 		return null;
 	}
 	return (
@@ -187,8 +174,8 @@ function ProfileView() {
  */
 function EntriesView() {
 	const { data } = useRequestDetail();
-	const [ rid ] = usePageState( 'request' ) as PageSlot< string >;
-	const { revealRef } = usePage() as PerformancePageValue;
+	const [ rid ] = usePageSlot( 'request', isText );
+	const { revealRef } = useWindowPage();
 	const { entries, realCount } = requestEntries( data );
 	return entries.length > 0 ? (
 		<LogEntriesTable

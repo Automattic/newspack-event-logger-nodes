@@ -16,7 +16,7 @@ import { __ } from '@wordpress/i18n';
 import LoadingFallback from '../../components/LoadingFallback';
 import MemoryTrack from './MemoryTrack';
 import type { FlameNode } from '../FlameGraph';
-import type { LogRow } from '../utils/logEntryUtils';
+import type { LogEntry } from '../utils/logEntryUtils';
 import '../styles/request-trace.scss';
 
 /**
@@ -71,7 +71,7 @@ export default function RequestTrace( {
 	 * nothing without them, which is how the aggregate and overlay views
 	 * render.
 	 */
-	entries?: LogRow[];
+	entries?: LogEntry[];
 } ) {
 	return (
 		<div className="event-logger-flame-container">

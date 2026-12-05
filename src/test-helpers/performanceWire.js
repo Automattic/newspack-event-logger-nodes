@@ -19,7 +19,10 @@ export const SERVERS = [ 'kea-7911.example', 'tui-7912.example' ];
 
 /** What `overview` answers: its servers, leaderboard and owners. */
 export const OVERVIEW = {
+	totals: null,
+	slots: [],
 	servers: SERVERS,
+	available: true,
 	leaderboard: {
 		categories: {
 			db: { time: 95.1, count: 3 },
@@ -203,6 +206,8 @@ export const DUMP_URL = {
 		p99_ms: 880,
 		avg_peak_mb: 6.5,
 	},
+	requests_capped: false,
+	flame_cut: false,
 	requests: [
 		{
 			rid: RID,
@@ -246,8 +251,43 @@ export const DUMP_URL = {
 	],
 };
 
+/**
+ * A `dump_url` answer: its stats, with the lists and lookups
+ * `dump_url` always adds, none found, each overridable.
+ *
+ * @param {Object} stats  The stats it answers.
+ * @param {Object} fields Any other field it names.
+ * @return {Object} The answer.
+ */
+export const dumpedUrl = ( stats, fields = {} ) => ( {
+	stats,
+	requests: [],
+	requests_capped: false,
+	aggregate_flame: null,
+	flame_cut: false,
+	aggregate_profiles: null,
+	aggregate_owners: [],
+	...fields,
+} );
+
+/**
+ * A request record as `dump_request` answers it: the record, with the
+ * fields `load_request()` and `Findings` always add, each overridable.
+ *
+ * @param {Object} record The stored record, and any added field it names.
+ * @return {Object} The answer.
+ */
+export const dumpedRequest = ( record ) => ( {
+	url_hash: 'a17e',
+	flame_cut: false,
+	findings: [],
+	caveat: 'The logger times ONLY the hooks the rule names.',
+	owners: [],
+	...record,
+} );
+
 /** What `dump_request` answers for `RID`. */
-export const DUMP_REQUEST = {
+export const DUMP_REQUEST = dumpedRequest( {
 	request_url: '/piwakawaka-7915/?kea=7924',
 	request_method: 'GET',
 	timestamp: NOW_MS / 1000 - 300,
@@ -284,7 +324,7 @@ export const DUMP_REQUEST = {
 		value: 904,
 		children: [ { name: 'init', value: 400, n: 2, children: [] } ],
 	},
-};
+} );
 
 /**
  * The seeded answer to a command the URL and request windows send, else
@@ -300,7 +340,7 @@ export function windowReplyFor( m ) {
 		{
 			dump_url: DUMP_URL,
 			dump_request: DUMP_REQUEST,
-			search_requests: { url_hash: 'a17e' },
+			search_requests: { rid: RID, url_hash: 'a17e' },
 			dump: { rules: [] },
 		}[ name ] ?? replyFor( m )
 	);

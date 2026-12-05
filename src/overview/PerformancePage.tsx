@@ -50,7 +50,12 @@ import {
 } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
-import { formatCommandArgs } from '@newspack-nodes/runtime';
+import {
+	formatCommandArgs,
+	isRecord,
+	isStringList,
+	optionalIs,
+} from '@newspack-nodes/runtime';
 import { useCommandOnce } from '@newspack-nodes/shared/hooks/useCommandOnce';
 import Modal, { ModalHeader } from '@newspack-nodes/shared/components/Modal';
 import ComposedPageFrame from '@newspack-nodes/shared/composition/page/ComposedPageFrame';
@@ -61,7 +66,6 @@ import {
 } from '@newspack-nodes/shared/composition/page/pageState';
 import {
 	SourcesProvider,
-	useSource,
 	useSourcesPaused,
 } from '@newspack-nodes/shared/sources';
 import {
@@ -81,7 +85,9 @@ import {
 	NO_CHIPS,
 	RULES_CI,
 	SERVER,
+	URLS_MODEL,
 	WINDOW_BREAKDOWN,
+	isUrlDetail,
 } from './sources';
 import { useFilter, useSite, useUrlsParams } from './blocks/pageQuestions';
 import { useRequestDetail, useUrlDetail } from './blocks/windowQuestions';
@@ -118,19 +124,16 @@ import PerformanceHeader, {
 import type { GrepMatch } from './components/PerformanceHeader';
 import { pageFacts, factsJson } from './pageFacts';
 import RuleEditModal from '../rules/RuleEditModal';
-import { BLANK_RULE } from '../rules/constants';
+import { BLANK_RULE, isRulesDump, rulesDumpRefusal } from '../rules/constants';
 
 import { withoutChips } from './chartSlots';
-import type { Rule, RulesDump } from '../rules/nodes/register';
+import type { Rule } from '../rules/nodes/register';
 import type { Subject, SubjectKey } from './detailSubject';
-import type {
-	PageRow,
-	PageSlot,
-	UrlDetail,
-	UrlDetailModel,
-	UrlRow,
-	UrlsModel,
-} from './sources';
+import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
+import type { WindowPageValue } from './performancePageData';
+import { isText, usePageSlot } from './hooks/usePageSlot';
+import { useModel } from './hooks/useModel';
+import type { PageRow, UrlDetailModel, UrlRow } from './sources';
 
 /**
  * The stand-in title for a URL whose hash is selected but whose name has not
@@ -142,6 +145,65 @@ import type {
  */
 const UNKNOWN_URL = (): string =>
 	__( 'Unknown URL', 'newspack-event-logger-nodes' );
+
+/**
+ * The URL a `dump_url` answer's stats name.
+ *
+ * @param result The answer.
+ * @return The URL, or '' where the answer names none.
+ */
+const statedUrl = ( result: unknown ): string =>
+	isUrlDetail( result ) ? result.stats.url : '';
+
+/**
+ * Whether a `search_requests` answer is the request's row, as the
+ * `performance` CI sends it: the rid and the hash of its URL.
+ *
+ * @param data The answer.
+ * @return Whether it is one.
+ */
+const isRequestRow = (
+	data: unknown
+): data is { rid: string; url_hash: string } =>
+	isRecord( data ) && isText( data.rid ) && isText( data.url_hash );
+
+/** How the `performance` CI's `not_found()` opens a miss, its one refusal. */
+const REQUEST_NOT_FOUND = 'Request not found: ';
+
+/**
+ * What the search box says when `search_requests` locates no request. A
+ * miss and an outage both arrive as a TM_ERROR, told apart only by their
+ * text: a miss hints at the /pattern search, any other refusal reads in its
+ * own words, and an answer that is not a row names the defect.
+ *
+ * @param result The answer; null where the command refused.
+ * @param error  The refusal, or null.
+ * @param rid    The request id searched for.
+ * @return What the search box says.
+ */
+const unlocated = (
+	result: unknown,
+	error: string | null,
+	rid: string
+): string => {
+	if ( null !== result ) {
+		return __(
+			'search_requests answered in a shape this page does not read.',
+			'newspack-event-logger-nodes'
+		);
+	}
+	if ( error && ! error.startsWith( REQUEST_NOT_FOUND ) ) {
+		return error;
+	}
+	return sprintf(
+		// translators: %s: the request ID that was searched for.
+		__(
+			'Request "%s" not found — prefix with / to search recent traffic',
+			'newspack-event-logger-nodes'
+		),
+		rid
+	);
+};
 
 import './styles/modal.scss';
 import './styles/tables.scss';
@@ -185,6 +247,28 @@ interface GrepAnswer {
 }
 
 /**
+ * Whether a command answered `grep_requests`' shape, as far as the search
+ * reads it: its matches, whether they were cut, and the lines it skipped.
+ *
+ * @param answer The answer.
+ * @return Whether it did.
+ */
+const isGrepAnswer = ( answer: unknown ): answer is GrepAnswer =>
+	isRecord( answer ) &&
+	Array.isArray( answer.results ) &&
+	answer.results.every( isRecord ) &&
+	'boolean' === typeof answer.truncated &&
+	optionalIs( answer.unparseable_lines, 'number' );
+
+/** What the search box shows: its matches, or why there are none. */
+interface SearchAnswer {
+	error: string | null;
+	results: GrepMatch[] | null;
+	truncated: boolean;
+	unparseableLines: number | undefined;
+}
+
+/**
  * A one-request click held until its request opens, which Escape cancels. It
  * has no element of its own, so it listens for Escape alone.
  *
@@ -206,7 +290,7 @@ function HeldClick( {
  * error, the grep's rows and whether the server capped them, and the lines it
  * skipped as unparseable, undefined until a grep answers.
  */
-const NO_SEARCH_ANSWER = {
+const NO_SEARCH_ANSWER: SearchAnswer = {
 	error: null,
 	results: null,
 	truncated: false,
@@ -291,14 +375,14 @@ function PerformanceSurface( {
 			setQueryParams( { request: null } );
 		}
 	} );
-	const urlsSlice = useSource( 'eln/urls', useUrlsParams() )
-		.model as UrlsModel | null;
+	const urlsSlice =
+		useModel( 'eln/urls', useUrlsParams(), URLS_MODEL ).model?.data ?? null;
 	const { servers: serverNames } = useSite();
 
 	// @longform The server filter is page-wide scope. A server linked in other
 	// capitals is the one the list names, and one the list does not name is
 	// dropped once the list can judge it.
-	const [ linkedServer, setServerFilter ] = useFilter< string >( 'server' );
+	const [ linkedServer, setServerFilter ] = useFilter( 'server', isText );
 	const serverFilter =
 		! serverNames?.length || serverNames.includes( linkedServer )
 			? linkedServer
@@ -310,17 +394,13 @@ function PerformanceSurface( {
 	}, [ serverFilter, linkedServer, setServerFilter ] );
 
 	const [ searchQuery, setSearchQuery ] = useState( '' );
-	const [ searchAnswer, setSearchAnswer ] = useState( NO_SEARCH_ANSWER );
+	const [ searchAnswer, setSearchAnswer ] =
+		useState< SearchAnswer >( NO_SEARCH_ANSWER );
 
-	// Keep the callbacks stable; each `satisfies` only keeps esbuild's parens.
-	const selectSubjectRef = useRef< SelectSubject >(
-		( () => {} ) satisfies SelectSubject
-	);
-	const selectRequestRef = useRef< SelectRequest >(
-		( () => {} ) satisfies SelectRequest
-	);
+	const selectSubjectRef = useRef< SelectSubject >( () => {} );
+	const selectRequestRef = useRef< SelectRequest >( () => {} );
 	// The catalog is a fresh array on every poll; `applyFoundRequest` is not.
-	const urlsRef = useRef( [] );
+	const urlsRef = useRef< Array< PageRow | UrlRow > >( [] );
 
 	const urls = useMemo( () => urlsSlice?.data ?? [], [ urlsSlice?.data ] );
 	// The filtered set's own numbers, computed once, server-side.
@@ -412,12 +492,16 @@ function PerformanceSurface( {
 		}
 	}, [] );
 	// The window's narrowing and chart, which a new or shut window resets.
-	const [ detailBucket, setDetailBucket ] = usePageState( 'url_buckets', {
-		writes: true,
-	} ) as PageSlot< string >;
-	const [ detailChips, setDetailChips ] = usePageState( 'url_chips', {
-		writes: true,
-	} ) as PageSlot< string[] >;
+	const [ detailBucket, setDetailBucket ] = usePageSlot(
+		'url_buckets',
+		isText,
+		{ writes: true }
+	);
+	const [ detailChips, setDetailChips ] = usePageSlot(
+		'url_chips',
+		isStringList,
+		{ writes: true }
+	);
 	const [ , setDetailMetric ] = usePageState( 'url_metric', {
 		writes: true,
 	} );
@@ -521,7 +605,10 @@ function PerformanceSurface( {
 	const urlDetailScrollRef = useRef( 0 );
 	// @longform A one-request row just opened, until its window answers: its
 	// subject, and the window's model at the click, which answers another URL.
-	const [ oneRequest, setOneRequest ] = useState( null );
+	const [ oneRequest, setOneRequest ] = useState< {
+		subject: Subject;
+		before: typeof urlDetailSlice;
+	} | null >( null );
 
 	/**
 	 * Open one of the URL's requests inside the modal, or return to the URL
@@ -605,7 +692,7 @@ function PerformanceSurface( {
 			setOneRequest( null );
 			return;
 		}
-		if ( urlDetail?.stats?.hash !== subject.hash ) {
+		if ( ! urlDetail || urlDetail.stats?.hash !== subject.hash ) {
 			return;
 		}
 		setOneRequest( null );
@@ -650,7 +737,7 @@ function PerformanceSurface( {
 		scope: 'url-lookup',
 		retry: true,
 		onDone: ( { result, subject } ) => {
-			const url = ( result as UrlDetail | null )?.stats?.url;
+			const url = statedUrl( result );
 			const current = selectedSubjectRef.current;
 			// @longform Only the selection this answers: the operator may
 			// have opened another URL while it was in flight, and yanking
@@ -694,15 +781,6 @@ function PerformanceSurface( {
 	);
 
 	/**
-	 * Whether a `search_requests` reply located the request.
-	 *
-	 * @param data The reply payload.
-	 * @return True when it carries the URL hash.
-	 */
-	const found = ( data: unknown ): data is { url_hash: string } =>
-		Boolean( ( data as { url_hash?: string } | null )?.url_hash );
-
-	/**
 	 * Resolve a `?request=` deep link. Only the server can answer for a rid,
 	 * whose URL nothing on the page knows.
 	 *
@@ -719,7 +797,7 @@ function PerformanceSurface( {
 			if ( deepLinkRef.current.requestId !== args[ 0 ] ) {
 				return;
 			}
-			if ( found( result ) ) {
+			if ( isRequestRow( result ) ) {
 				// The bar still names the window the request was opened in.
 				applyFoundRequest( args[ 0 ], result, linkedSubject() );
 				clearDeepLinkRef.current();
@@ -748,8 +826,7 @@ function PerformanceSurface( {
 			}
 			selectSubjectNow( {
 				...linked,
-				url:
-					( result as UrlDetail | null )?.stats?.url || UNKNOWN_URL(),
+				url: statedUrl( result ) || UNKNOWN_URL(),
 			} );
 			clearDeepLinkRef.current();
 		},
@@ -790,18 +867,11 @@ function PerformanceSurface( {
 		command: 'search_requests',
 		scope: 'request-search',
 		retry: true,
-		onDone: ( { result, args } ) => {
-			if ( ! found( result ) ) {
+		onDone: ( { result, error, args } ) => {
+			if ( ! isRequestRow( result ) ) {
 				setSearchAnswer( {
 					...NO_SEARCH_ANSWER,
-					error: sprintf(
-						// translators: %s: the request ID that was searched for.
-						__(
-							'Request "%s" not found — prefix with / to search recent traffic',
-							'newspack-event-logger-nodes'
-						),
-						args[ 0 ]
-					),
+					error: unlocated( result, error, args[ 0 ] ),
 				} );
 				return;
 			}
@@ -862,7 +932,17 @@ function PerformanceSurface( {
 		// A search pattern is free text the operator typed, not an identity.
 		subjectOf: () => null,
 		onDone: ( { result, error } ) => {
-			const grep = result as GrepAnswer | null;
+			if ( null !== result && ! isGrepAnswer( result ) ) {
+				setSearchAnswer( {
+					...NO_SEARCH_ANSWER,
+					error: __(
+						'grep_requests answered in a shape this page does not read.',
+						'newspack-event-logger-nodes'
+					),
+				} );
+				return;
+			}
+			const grep = result;
 			const results = grep?.results ?? [];
 			const matched = results.length > 0;
 			setSearchAnswer( {
@@ -941,12 +1021,12 @@ function PerformanceSurface( {
 	);
 
 	// Inline "Log this URL" state: the open draft, the ruleset, and the error.
-	const [ ruleDraft, setRuleDraft ] = useState( null );
+	const [ ruleDraft, setRuleDraft ] = useState< Rule | null >( null );
 	// The open editor's animated close, which a write's answer plays.
-	const ruleEditor = useRef( null );
+	const ruleEditor = useRef< DialogHandle | null >( null );
 	// The whole ruleset as the server last reported it; null until it answers.
 	const [ rules, setRules ] = useState< Rule[] | null >( null );
-	const [ ruleError, setRuleError ] = useState( null );
+	const [ ruleError, setRuleError ] = useState< string | null >( null );
 
 	// @longform A one-shape page's row names no URL, so its window is named by
 	// what dump_url answers for its hash, never by another URL's answer.
@@ -969,8 +1049,14 @@ function PerformanceSurface( {
 		ci: RULES_CI,
 		command: 'dump',
 		retry: true,
-		onDone: ( { result } ) =>
-			setRules( ( result as RulesDump | null )?.rules ?? null ),
+		onDone: ( { result, error } ) => {
+			if ( isRulesDump( result ) ) {
+				setRules( result.rules );
+				return;
+			}
+			setRules( null );
+			setRuleError( error || rulesDumpRefusal() );
+		},
 	} );
 	const existingRule =
 		canLogUrl && ! selectedRequest && rules
@@ -1067,10 +1153,12 @@ function PerformanceSurface( {
 	 * Delete the rule the open draft names. The editor offers this only for a
 	 * draft that already has an id, so a blank "Log this URL" draft cannot.
 	 */
-	const deleteRule = useCallback(
-		() => removeRule( [ ruleDraft?.id ] ),
-		[ removeRule, ruleDraft ]
-	);
+	const deleteRule = useCallback( () => {
+		if ( ! ruleDraft?.id ) {
+			throw new Error( 'PerformancePage: the deleted rule has no id' );
+		}
+		removeRule( [ ruleDraft.id ] );
+	}, [ removeRule, ruleDraft ] );
 
 	// Handle initial search query from URL parameter.
 	useEffect( () => {
@@ -1104,7 +1192,7 @@ function PerformanceSurface( {
 	};
 
 	// The request window's log publishes its `reveal` here for the flame.
-	const revealRef = useRef( null );
+	const revealRef: WindowPageValue[ 'revealRef' ] = useRef( null );
 	// A link straight to a request asks no URL chart while it is being found.
 	const windowAsks = ! deepLink.requestId;
 	// One object while its inputs hold: no poll behind it re-renders a block.
@@ -1119,7 +1207,9 @@ function PerformanceSurface( {
 		[ selectRequest, requestSort, sortRequests, windowAsks ]
 	);
 	// The window header's box its layout menu goes in, once it mounts.
-	const [ windowSlot, setWindowSlot ] = useState( null );
+	const [ windowSlot, setWindowSlot ] = useState< HTMLDivElement | null >(
+		null
+	);
 	/**
 	 * A window's layout, standing on the window and its header's box.
 	 *
@@ -1264,7 +1354,7 @@ function PerformanceSurface( {
 								</>
 							) : (
 								<>
-									{ urlDetail && (
+									{ urlDetail && urlDetailSlice.model && (
 										<WindowStats
 											model={ urlDetailSlice.model }
 										/>

@@ -14,31 +14,95 @@ import {
 	ReactBridge,
 	VALUE,
 	CommandInterpreterNode,
+	isRecord,
+	optionalIs,
 } from '@newspack-nodes/runtime';
 import { isControl } from '@newspack-nodes/shared/helpers/controlMsg';
 import type { Message } from '@newspack-nodes/runtime';
 
 /**
- * One request the model holds: a producer's record with `rid` restored from
- * KEY, and the freshness time an in-flight one is stamped with.
+ * A producer's record: `Request_Flight_Node::rows()`'s in-flight row, or
+ * `Request_Builder_Node::build_compact_summary()`'s completion.
  */
-export interface GyroscopeRequest {
-	rid: string;
-	state?: string;
-	last_log_ts?: number;
+interface GyroscopeRecord {
+	/** What the request is doing, or `complete`. */
+	state: string;
+	method?: string;
+	url?: string;
+	/** The innermost open span's label; a completion has none. */
 	what?: string;
+	/** A completion's status. */
+	status_code?: number;
+	remote_addr?: string;
+	user_agent?: string;
+	/** Unix seconds of its last log line. */
+	last_log_ts?: number;
+	/** A completion's duration. */
 	duration_ms?: number;
 	time_ms?: number;
 	est_ms?: number;
-	_seen?: number;
+	lag_ms?: number;
 	[ field: string ]: unknown;
+}
+
+/** Each field a cell reads, by the type its producer writes it as. */
+const FIELD_TYPES: ReadonlyArray< [ string, 'string' | 'number' ] > = [
+	[ 'method', 'string' ],
+	[ 'url', 'string' ],
+	[ 'what', 'string' ],
+	[ 'remote_addr', 'string' ],
+	[ 'user_agent', 'string' ],
+	[ 'status_code', 'number' ],
+	[ 'last_log_ts', 'number' ],
+	[ 'duration_ms', 'number' ],
+	[ 'time_ms', 'number' ],
+	[ 'est_ms', 'number' ],
+	[ 'lag_ms', 'number' ],
+];
+
+/**
+ * Whether a VALUE is a gyroscope record: a non-empty state, and each field a
+ * cell reads absent or of the type its producer writes.
+ *
+ * @param value A gyroscope envelope's VALUE.
+ * @return Whether the model may hold it.
+ */
+function isGyroscopeRecord( value: unknown ): value is GyroscopeRecord {
+	return (
+		isRecord( value ) &&
+		! Array.isArray( value ) &&
+		'string' === typeof value.state &&
+		'' !== value.state &&
+		FIELD_TYPES.every( ( [ field, type ] ) =>
+			optionalIs( value[ field ], type )
+		)
+	);
+}
+
+/**
+ * One request the model holds: a producer's record with `rid` restored from
+ * KEY, and the freshness time an in-flight one is stamped with.
+ */
+export interface GyroscopeRequest extends GyroscopeRecord {
+	rid: string;
+	_seen?: number;
 }
 
 /** A control the page fills in locally, keyed by its `action`. */
 interface GyroscopeControl {
 	action?: string;
-	paused?: boolean;
-	connectionError?: boolean;
+	/** Read for its truth. */
+	paused?: unknown;
+	/** Read for its truth. */
+	connectionError?: unknown;
+}
+
+/**
+ * @param value A local control's VALUE.
+ * @return Whether it is a control this node dispatches.
+ */
+function isGyroscopeControl( value: unknown ): value is GyroscopeControl {
+	return isRecord( value ) && optionalIs( value.action, 'string' );
 }
 
 /** Averaging window for the requests/second readout, in seconds. */
@@ -150,25 +214,21 @@ export class GyroscopeViewNode extends ReactBridge( Node ) {
 	 *
 	 * @param message The 7-field envelope (KEY=rid, VALUE=record).
 	 */
-	fill( message ) {
+	fill( message: Message ) {
 		const value = message[ VALUE ];
 		if ( ! value ) {
 			return;
 		}
 		// A local control; one with no VALUE was dropped above.
-		const envelope: Message = message;
-		if ( isControl( this, envelope ) ) {
-			this._control( value );
+		if ( isControl( this, message ) ) {
+			if ( isGyroscopeControl( value ) ) {
+				this._control( value );
+			}
 			return;
 		}
 		// Gyroscope record: rid rides KEY; `state` says what the record IS.
 		const rid = message[ KEY ] ?? '';
-		if (
-			typeof value === 'object' &&
-			! Array.isArray( value ) &&
-			value.state &&
-			rid
-		) {
+		if ( isGyroscopeRecord( value ) && rid ) {
 			const req = { ...value, rid };
 			if ( 'complete' === value.state ) {
 				this._complete( req );

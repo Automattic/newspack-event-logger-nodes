@@ -1,13 +1,60 @@
 /**
- * The one BLANK_RULE definition, shared by the two trees that create rules.
+ * The rule values shared by the two trees that create rules: the one
+ * BLANK_RULE definition, and the one guard on a `dump` answer.
  *
  * The settings editor's Add flow (RulesAdmin) and the performance dashboard's
- * "Log this URL" affordance both seed RuleEditModal with a fresh draft. A
- * second copy is how a field added to `Rule` reaches one entry point and not
- * the other.
+ * "Log this URL" affordance both seed RuleEditModal with a fresh draft and
+ * read the rules a `dump` answers. A second copy is how a field added to
+ * `Rule` reaches one entry point and not the other. Neither registers the
+ * rules view, so the dashboard's bundle does not carry it.
  */
 
+import { __ } from '@wordpress/i18n';
+import { isRecord, isStringList } from '@newspack-nodes/runtime';
 import type { Rule } from './nodes/register';
+
+/** The `rules` CI's `dump` answer: every rule. */
+interface RulesDump {
+	rules: Rule[];
+}
+
+/**
+ * Whether a value is a rule as `wire_shape()` sends one: the fields that
+ * name it, its action, and its three lists of names.
+ *
+ * @param rule The value.
+ * @return Whether it is one.
+ */
+const isRule = ( rule: unknown ): rule is Rule =>
+	isRecord( rule ) &&
+	'string' === typeof rule.id &&
+	'string' === typeof rule.pattern &&
+	( 'log' === rule.action || 'skip' === rule.action ) &&
+	isStringList( rule.hooks ) &&
+	isStringList( rule.significant_events ) &&
+	isStringList( rule.custom_events );
+
+/**
+ * Whether an answer is the `rules` CI's `dump`, each rule of its shape.
+ *
+ * @param answer The answer.
+ * @return Whether it is one.
+ */
+export const isRulesDump = ( answer: unknown ): answer is RulesDump =>
+	isRecord( answer ) &&
+	Array.isArray( answer.rules ) &&
+	answer.rules.every( isRule );
+
+/**
+ * What a reader of a `dump` says of an answer `isRulesDump()` refuses.
+ *
+ * @return The refusal.
+ */
+export const rulesDumpRefusal = (): string =>
+	__(
+		'dump answered rules this editor does not read.',
+		'newspack-event-logger-nodes'
+	);
 
 /**
  * A brand-new rule draft, in `Rule::to_array()`'s wire shape.

@@ -15,7 +15,10 @@ import {
 	VALUE,
 	ID,
 	CommandInterpreterNode,
+	asString,
+	isRecord,
 } from '@newspack-nodes/runtime';
+import type { Message } from '@newspack-nodes/runtime';
 import { requestedUrl, urlHash } from '../../log-table/urlIdentity';
 import { LogStreamViewNode } from '@newspack-nodes/shared/nodes/log-stream-view-node';
 import type { LogRow } from '@newspack-nodes/shared/nodes/log-stream-view-node';
@@ -44,15 +47,15 @@ const clip = ( value: unknown, max: number ): string => {
 };
 
 /** One Error Log row, as `shapeRow()` shapes it. */
-interface ErrorRow extends LogRow {
-	/** The envelope's KEY as it came, never empty. */
-	rid: unknown;
-	/** The entry's `ts` as it came, else 0. */
-	ts: unknown;
-	/** Its category as it came, else ''. */
-	k: unknown;
-	/** Its message as it came, else '', a string clipped at MAX_M_LENGTH. */
-	m: unknown;
+export interface ErrorRow extends LogRow {
+	/** The envelope's KEY, never empty. */
+	rid: string;
+	/** The entry's `ts`, Unix seconds, else 0. */
+	ts: number;
+	/** Its category, else ''. */
+	k: string;
+	/** Its message, structured as JSON, clipped at MAX_M_LENGTH. */
+	m: string;
 	/** The record's breadcrumb. */
 	msgId: string;
 	/** The KEY debug mode shows. */
@@ -139,7 +142,7 @@ export class PerfErrorsViewNode extends LogStreamViewNode< ErrorRow > {
 	 *                `segment:offset:length` breadcrumb).
 	 * @return Row fields, or null to drop the envelope.
 	 */
-	shapeRow( message ): ErrorRow | null {
+	shapeRow( message: Message ): ErrorRow | null {
 		const rid = message[ KEY ];
 		if ( ! rid ) {
 			return null;
@@ -149,26 +152,27 @@ export class PerfErrorsViewNode extends LogStreamViewNode< ErrorRow > {
 			return null;
 		}
 		const value = message[ VALUE ];
-		if ( ! value || 'object' !== typeof value || Array.isArray( value ) ) {
+		if ( ! isRecord( value ) || Array.isArray( value ) ) {
 			return null;
 		}
 
-		let m = value.m || '';
-		if ( 'string' === typeof m && m.length > MAX_M_LENGTH ) {
-			m = m.substring( 0, MAX_M_LENGTH ) + '...';
-		}
-		const k = value.k || '';
+		const body = value.m || '';
+		const m = clip(
+			'string' === typeof body ? body : JSON.stringify( body ),
+			MAX_M_LENGTH
+		);
+		const k = asString( value.k );
 		const method = 'string' === typeof value.method ? value.method : '';
 		const rawUrl = 'string' === typeof value.url ? value.url : '';
 		// Read back before the clip, which could cut a moved path's escape.
 		const url = clip( requestedUrl( rawUrl ), MAX_URL_LENGTH );
 		const row: ErrorRow = {
 			rid,
-			ts: value.ts || 0,
+			ts: 'number' === typeof value.ts ? value.ts : 0,
 			k,
 			m,
 			msgId: 'string' === typeof message[ ID ] ? message[ ID ] : '',
-			key: 'string' === typeof rid ? rid : '',
+			key: rid,
 			raw: JSON.stringify( value ),
 			struct: true,
 			content: `${ rid } ${ k } ${ m }${ url ? ' ' + url : '' }`,

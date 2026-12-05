@@ -11,7 +11,6 @@
  */
 
 import { useMemo } from '@wordpress/element';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import { breakdownState } from '../AggregateTimeChart';
 import { BreakdownChart, LoadingPill } from '../components/BreakdownControls';
 import { answerSlots, chartDims, useBucketSelection } from '../chartSlots';
@@ -20,8 +19,9 @@ import {
 	SCOPED_BREAKDOWN_OPTIONS,
 } from '../constants';
 import { useChartQuestion, useFilter } from './pageQuestions';
-import { useSource } from '@newspack-nodes/shared/sources';
-import type { ChartModel, PageSlot } from '../sources';
+import { useModel } from '../hooks/useModel';
+import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { CHART_MODEL } from '../sources';
 
 /** What a chart says of an answer holding nothing to draw. */
 const NOTHING: ReturnType< typeof breakdownState > = {
@@ -35,10 +35,14 @@ const NOTHING: ReturnType< typeof breakdownState > = {
  */
 function View() {
 	const { params, canBreakDownByServer } = useChartQuestion();
-	const [ metric ] = usePageState( 'metric' ) as PageSlot< string >;
-	const [ buckets, setBuckets ] = useFilter< string >( 'buckets' );
-	const { model, loading, error } = useSource( 'eln/chart', params );
-	const answer = ( model as ChartModel | null )?.data ?? null;
+	const [ metric ] = usePageSlot( 'metric', isText );
+	const [ buckets, setBuckets ] = useFilter( 'buckets', isText );
+	const { model, loading, error } = useModel(
+		'eln/chart',
+		params,
+		CHART_MODEL
+	);
+	const answer = model?.data ?? null;
 	const dims = useMemo(
 		() => chartDims( { breakdown: params.breakdown, thenBy: params.then } ),
 		[ params.breakdown, params.then ]

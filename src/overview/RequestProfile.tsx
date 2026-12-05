@@ -38,7 +38,7 @@ const VISIBLE_ENTRY_COUNT = 10;
 type Entries = Record< string, number[] > | [];
 
 /** One category of a profile: its time, its count, and its origins. */
-export interface CategoryProfile {
+interface CategoryProfile {
 	time: number | null;
 	count: number | null;
 	entries: Entries;
@@ -46,6 +46,14 @@ export interface CategoryProfile {
 
 /** A request's or an average's profile, by category name; none is `[]`. */
 export type Profiles = Record< string, CategoryProfile > | [];
+
+/** A category as the table lists it: named, its absent figures read as 0. */
+interface ProfileRow {
+	state: string;
+	time: number;
+	count: number;
+	entries: Entries;
+}
 
 /**
  * Test whether a profile category names one wrapped listener rather than a
@@ -163,9 +171,7 @@ function ProfileEntries( {
  * @param profiles Category name to `{ time, count, entries }`.
  * @return The rows.
  */
-const sortProfiles = (
-	profiles: Profiles | null
-): Array< CategoryProfile & { state: string } > => {
+const sortProfiles = ( profiles: Profiles | null ): ProfileRow[] => {
 	if ( ! profiles || typeof profiles !== 'object' ) {
 		return [];
 	}
@@ -387,7 +393,9 @@ export default function RequestProfile( {
 	totaled?: boolean;
 } ) {
 	const headingId = useId();
-	const [ expandedState, setExpandedState ] = useState( null );
+	const [ expandedState, setExpandedState ] = useState< string | null >(
+		null
+	);
 
 	const sortedProfiles = useMemo(
 		() => sortProfiles( profiles ),
@@ -429,13 +437,22 @@ export default function RequestProfile( {
 	}
 
 	// A share of the wall clock, or null where nothing was measured.
-	const shareOf = ( time ) =>
-		totalMs > 0 && null !== time ? ( time / totalMs ) * 100 : null;
-	const shareText = ( share ) =>
+	const shareOf = ( time: number | null ): number | null =>
+		null !== totalMs && totalMs > 0 && null !== time
+			? ( time / totalMs ) * 100
+			: null;
+	const shareText = ( share: number | null ) =>
 		null === share ? '—' : `${ share.toFixed( 1 ) }%`;
 
-	const toggleExpand = ( state ) => {
+	const toggleExpand = ( state: string ) => {
 		setExpandedState( expandedState === state ? null : state );
+	};
+	const colourFor = ( state: string ): string => {
+		const colour = colourOf.get( state );
+		if ( undefined === colour ) {
+			throw new Error( 'RequestProfile: a category has no colour' );
+		}
+		return colour;
 	};
 
 	return (
@@ -459,7 +476,7 @@ export default function RequestProfile( {
 							title: `${ state }: ${ formatDuration(
 								time
 							) } (${ shareText( share ) })`,
-							fill: colourOf.get( state ),
+							fill: colourFor( state ),
 							onSelect: () => toggleExpand( state ),
 						},
 					];

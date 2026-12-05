@@ -12,6 +12,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { CheckboxControl } from '@wordpress/components';
 import { useMultiSelect } from '../../hooks/useMultiSelect';
 import SelectorModal from './SelectorModal';
+import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
 import '../styles/custom-event-selector.scss';
 
 /**
@@ -54,7 +55,7 @@ export default function CustomEventSelectorModal( {
 } ) {
 	const [ search, setSearch ] = useState( '' );
 	const chosen = useMultiSelect( { selected, isOpen } );
-	const handle = useRef( null );
+	const handle = useRef< DialogHandle | null >( null );
 
 	const allEvents = useMemo( () => Object.keys( CUSTOM_COLORS ), [] );
 
@@ -107,9 +108,14 @@ export default function CustomEventSelectorModal( {
 						type="button"
 						className="button button-primary"
 						onClick={ () =>
-							chosen.apply( onSelect, () =>
-								handle.current.close()
-							)
+							chosen.apply( onSelect, () => {
+								if ( ! handle.current ) {
+									throw new Error(
+										'CustomEventSelectorModal: dialog handle missing'
+									);
+								}
+								handle.current.close();
+							} )
 						}
 					>
 						{ sprintf(

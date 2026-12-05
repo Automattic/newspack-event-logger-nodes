@@ -20,6 +20,17 @@ import { GROUPS } from '../../overview/constants';
 import { localizeComposedPage } from '../../test-helpers/localizeComposedPage';
 import { renderComponent } from '../../test-helpers/renderHook';
 
+it( 'refuses to mount without the localized composition', () => {
+	localizeComposedPage( 'request-log' );
+	delete window.NewspackNodesComposition;
+	jest.isolateModules( () => {
+		expect( () => require( '../layout-editor' ) ).toThrow(
+			'log-pages: localized composition missing'
+		);
+	} );
+	expect( mountComposedEditor ).not.toHaveBeenCalled();
+} );
+
 it( 'mounts the editor for the chosen page, on its group and its name', () => {
 	localizeComposedPage( 'error-log' );
 	const localized = { context: 'newspack-event-logger-nodes/error-log' };

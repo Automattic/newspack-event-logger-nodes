@@ -214,6 +214,59 @@ describe( 'a folded span row', () => {
 		] );
 	} );
 
+	it( 'gives a node restored without a key no rows, and keeps its children', () => {
+		// `Flame_Fold::flatten()` omits `k` and `l` from a node restored
+		// without them; it has no base to pair on.
+		const flame = {
+			name: 'request',
+			children: [
+				{
+					name: 'process',
+					k: 'process',
+					l: '',
+					count: 1,
+					value: 700,
+					t: 0,
+					children: [
+						{
+							name: 'pre_render: legacy',
+							count: 2,
+							merged: true,
+							value: 312.5,
+							t: 40.25,
+							children: [
+								{
+									name: 'wp_query',
+									k: 'wp_query',
+									l: '',
+									count: 3,
+									merged: true,
+									value: 81.75,
+									t: 52.5,
+									children: [],
+								},
+							],
+						},
+					],
+				},
+			],
+		};
+		const stored = [
+			{ n: 1, k: 'process (start)', ts: 2000 },
+			{ n: 2, k: 'entries (aggregated)', ts: 2000.01 },
+			{ n: 7000, k: 'process (complete)', ts: 2000.7 },
+		];
+
+		const rows = spliceFoldedSpans( stored, flame ).filter(
+			( e ) => e.fromFold
+		);
+
+		expect( rows.map( ( e ) => e.k ) ).toEqual( [
+			'wp_query (start)',
+			'wp_query (complete)',
+		] );
+	} );
+
 	it( 'numbers and stamps a folded pair from its first start and its last end', () => {
 		const flame = {
 			name: 'request',

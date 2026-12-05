@@ -34,12 +34,17 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { formatCommandArgs } from '@newspack-nodes/runtime';
+import {
+	formatCommandArgs,
+	isRecord,
+	isStringList,
+} from '@newspack-nodes/runtime';
 import { definePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import { registerSource } from '@newspack-nodes/shared/sources';
 import { readStorage } from '@newspack-nodes/shared/utils/storage';
 import { formatGroupedCount } from '@newspack-nodes/shared/utils/formatters';
 import { serverName } from '../log-table/urlIdentity';
+import type { ModelShape } from './hooks/useModel';
 import { chipRefusal, chipsOf } from './components/BreakdownControls';
 import { linkedSubject } from './detailSubject';
 import { thenUnder, windowSpan } from './chartSlots';
@@ -62,6 +67,10 @@ import {
 	categoryArgs,
 	chartArgs,
 	detailArgs,
+	isChartParams,
+	isDetailParams,
+	isScopeParams,
+	isUrlsParams,
 	isValidRequestId,
 	overviewArgs,
 	urlsArgs,
@@ -106,6 +115,33 @@ const URL_PARAMS = [ 'sort', 'order', 'q', 'workers', 'paged' ];
 const FILTERS = [ 'server', 'chips', 'buckets' ];
 
 /**
+ * A scalar key's param: the bar hands a list only to a key whose default is
+ * one.
+ *
+ * @param raw The param.
+ * @return It.
+ */
+const scalarParam = ( raw: string | string[] ): string => {
+	if ( Array.isArray( raw ) ) {
+		throw new Error( 'overview: a scalar key read a list' );
+	}
+	return raw;
+};
+
+/**
+ * A list key's param.
+ *
+ * @param raw The param.
+ * @return It.
+ */
+const listParam = ( raw: string | string[] ): string[] => {
+	if ( ! Array.isArray( raw ) ) {
+		throw new Error( 'overview: a list key read a scalar' );
+	}
+	return raw;
+};
+
+/**
  * A value one of `values`, else `fallback`.
  *
  * @param values   What the param may hold.
@@ -113,9 +149,14 @@ const FILTERS = [ 'server', 'chips', 'buckets' ];
  * @return The parse.
  */
 const oneOf =
-	( values: string[], fallback: string ): ( ( raw ) => string ) =>
-	( raw ) =>
-		values.includes( raw ) ? raw : fallback;
+	(
+		values: string[],
+		fallback: string
+	): ( ( raw: string | string[] ) => string ) =>
+	( raw ) => {
+		const value = scalarParam( raw );
+		return values.includes( value ) ? value : fallback;
+	};
 
 /** Every dimension the chart offers. */
 const BREAKDOWNS = CHART_BREAKDOWN_OPTIONS.map( ( option ) => option.value );
@@ -144,14 +185,17 @@ const chartParses = (
 	values: string[],
 	fallback: string,
 	breakdownKey: string
-): { breakdown: ( raw ) => string; then: ( raw ) => string } => {
+): {
+	breakdown: ( raw: string | string[] ) => string;
+	then: ( raw: string | string[] ) => string;
+} => {
 	const breakdown = oneOf( values, fallback );
 	const then = oneOf( values, '' );
 	return {
 		breakdown,
 		then: ( raw ) =>
 			thenUnder(
-				breakdown( getQueryParam( breakdownKey ) ),
+				breakdown( getQueryParam( breakdownKey ) ?? '' ),
 				then( raw )
 			),
 	};
@@ -192,12 +236,12 @@ definePageState( {
 	server: {
 		default: '',
 		query: 'server',
-		parse: serverName,
+		parse: ( raw ) => serverName( scalarParam( raw ) ),
 	},
 	chips: {
 		default: NO_CHIPS,
 		query: 'chip',
-		parse: ( raw: string[] ) => keptChips( raw, FILTER_FIELD_OPTIONS ),
+		parse: ( raw ) => keptChips( listParam( raw ), FILTER_FIELD_OPTIONS ),
 	},
 	buckets: { default: '', query: 'bucket' },
 	metric: {
@@ -254,9 +298,9 @@ definePageState( {
 	url_chips: {
 		default: NO_CHIPS,
 		query: 'url_chip',
-		parse: ( raw: string[] ) =>
+		parse: ( raw ) =>
 			keptChips(
-				raw,
+				listParam( raw ),
 				SUBJECT_CHIP_OPTIONS[ linkedSubject()?.field ?? 'url' ]
 			),
 	},
@@ -294,7 +338,7 @@ definePageState( {
 const figure = (
 	label: string,
 	format: ( n: number ) => string
-): { label: string; kind: FieldKind; format: ( n ) => string } => ( {
+): { label: string; kind: FieldKind; format: ( n: unknown ) => string } => ( {
 	label,
 	kind: 'value',
 	format: ( n ) => ( 'number' === typeof n ? format( n ) : '—' ),
@@ -387,20 +431,23 @@ interface LeaderboardCategory {
  * A category leaderboard, `leaderboard()`: the requests profiled, their
  * means, and each category by name, `[]` from PHP with none.
  */
-interface Leaderboard {
+export interface Leaderboard {
 	count: number;
 	total_time: number | null;
 	avg_ms: number | null;
 	categories: Record< string, LeaderboardCategory > | [];
 }
 
-/** Each owner's time per request, `owner_board()`. */
-type OwnerBoard = Array< {
+/** One owner's time per request, a row of `owner_board()`. */
+export interface AverageOwnerRow {
 	owner: string;
 	ms_per_request: number;
 	share: number;
 	calls_per_request: number;
-} >;
+}
+
+/** Each owner's time per request, `owner_board()`. */
+type OwnerBoard = AverageOwnerRow[];
 
 /**
  * The `overview` command's answer, `answer_overview()`; `totals` is null
@@ -483,7 +530,7 @@ export type UrlDetailModel = {
  * A listed row's measures, `measured()`: each mean and extreme null where
  * nothing was measured.
  */
-interface UrlMeasures {
+export interface UrlMeasures {
 	count: number;
 	timed_count: number;
 	count_2xx: number;
@@ -550,15 +597,141 @@ export interface UrlsAnswer {
 	available: boolean;
 }
 
-/** What `eln/urls` shows: its answer less `limit`, as its transform reads it. */
+/** The `urls` answer less `limit`, which this page's own args set. */
+type UrlsReply = Omit< UrlsAnswer, 'limit' >;
+
+/** `eln/urls`'s model, its `urls` answer less `limit`. */
 export interface UrlsModel {
-	data: UrlsAnswer[ 'data' ];
-	totals: UrlsAnswer[ 'totals' ] | null;
-	rows: number;
-	offset: number;
-	slowest: UrlsAnswer[ 'slowest' ];
-	filters: UrlsAnswer[ 'filters' ] | null;
+	data: UrlsReply | null;
 }
+
+/**
+ * Whether an answer is the `urls` envelope less `limit`: its lists, counts,
+ * totals and filters of their kinds, each row an object. A row's fields are
+ * `url_reply()`'s contract, which `PerformanceCITest` holds.
+ *
+ * @param answer The command's answer, less `limit`.
+ * @return Whether it is one.
+ */
+const isUrlsReply = ( answer: unknown ): answer is UrlsReply =>
+	isRecord( answer ) &&
+	Array.isArray( answer.data ) &&
+	answer.data.every( isRecord ) &&
+	Array.isArray( answer.slowest ) &&
+	answer.slowest.every( isRecord ) &&
+	'number' === typeof answer.rows &&
+	'number' === typeof answer.offset &&
+	( null === answer.totals || isRecord( answer.totals ) ) &&
+	isRecord( answer.filters );
+
+/**
+ * Whether an answer is `answer_query()`'s: its columns named, each row a
+ * list, and the selection it read.
+ *
+ * @param answer The command's answer.
+ * @return Whether it is one.
+ */
+const isQueryAnswer = ( answer: unknown ): answer is QueryAnswer =>
+	isRecord( answer ) &&
+	isStringList( answer.columns ) &&
+	Array.isArray( answer.rows ) &&
+	answer.rows.every( Array.isArray ) &&
+	isRecord( answer.filters ) &&
+	'string' === typeof answer.filters.bucket;
+
+/**
+ * Whether an answer is `answer_overview()`'s: its names listed, its
+ * leaderboard and owner rows of their kinds.
+ *
+ * @param answer The command's answer.
+ * @return Whether it is one.
+ */
+const isOverviewAnswer = ( answer: unknown ): answer is OverviewAnswer =>
+	isRecord( answer ) &&
+	isStringList( answer.servers ) &&
+	isStringList( answer.slots ) &&
+	isRecord( answer.leaderboard ) &&
+	Array.isArray( answer.owners ) &&
+	answer.owners.every( isRecord ) &&
+	( null === answer.totals || isRecord( answer.totals ) ) &&
+	'boolean' === typeof answer.available;
+
+/**
+ * Whether an answer is `dump_url`'s: its stats, its request rows, and its
+ * flame, profile and owners, each null or of its kind.
+ *
+ * @param answer The command's answer.
+ * @return Whether it is one.
+ */
+export const isUrlDetail = ( answer: unknown ): answer is UrlDetail =>
+	isRecord( answer ) &&
+	isRecord( answer.stats ) &&
+	Array.isArray( answer.requests ) &&
+	answer.requests.every( isRecord ) &&
+	'boolean' === typeof answer.requests_capped &&
+	( null === answer.aggregate_flame || isRecord( answer.aggregate_flame ) ) &&
+	'boolean' === typeof answer.flame_cut &&
+	( null === answer.aggregate_profiles ||
+		isRecord( answer.aggregate_profiles ) ) &&
+	Array.isArray( answer.aggregate_owners ) &&
+	answer.aggregate_owners.every( isRecord );
+
+/**
+ * The shape of an `answered` model: its answer null or passing `fits`, and
+ * a refusal naming the command.
+ *
+ * @param fits    The answer's guard.
+ * @param refusal The error a model failing it reads as.
+ * @return The shape.
+ */
+const answeredShape = < A >(
+	fits: ( answer: unknown ) => answer is A,
+	refusal: () => string
+): ModelShape< { data: A | null } > => ( {
+	fits: ( model ): model is { data: A | null } =>
+		isRecord( model ) && ( null === model.data || fits( model.data ) ),
+	refusal,
+} );
+
+/** A chart source's model, its `query` answer. */
+export const CHART_MODEL: ModelShape< ChartModel > = answeredShape(
+	isQueryAnswer,
+	() =>
+		__(
+			'query answered in a shape this page does not read.',
+			'newspack-event-logger-nodes'
+		)
+);
+
+/** `eln/overview`'s model, its `overview` answer. */
+export const OVERVIEW_MODEL: ModelShape< OverviewModel > = answeredShape(
+	isOverviewAnswer,
+	() =>
+		__(
+			'overview answered in a shape this page does not read.',
+			'newspack-event-logger-nodes'
+		)
+);
+
+/** `eln/url-detail`'s model, its `dump_url` answer. */
+export const URL_DETAIL_MODEL: ModelShape< UrlDetailModel > = answeredShape(
+	isUrlDetail,
+	() =>
+		__(
+			'dump_url answered a record this page does not read.',
+			'newspack-event-logger-nodes'
+		)
+);
+
+/** `eln/urls`'s model, its `urls` answer less `limit`. */
+export const URLS_MODEL: ModelShape< UrlsModel > = answeredShape(
+	isUrlsReply,
+	() =>
+		__(
+			'urls answered in a shape this page does not read.',
+			'newspack-event-logger-nodes'
+		)
+);
 
 /**
  * The subject a window's source is read for, so its model never stands in
@@ -568,28 +741,60 @@ export interface UrlsModel {
  * @return `<field>:<hash>`, or '' for none a command may carry.
  */
 const subjectScope = ( params: SourceParams ): string => {
+	if ( ! isRecord( params ) ) {
+		throw new Error( 'overview: source params malformed' );
+	}
 	const subject = windowSubject( params );
 	return subject?.valid ? `${ subject.field }:${ subject.hash }` : '';
 };
 
+/** Whether a source's params are the params a question reads. */
+type ParamsGuard< P extends object > = ( params: object ) => params is P;
+
+/**
+ * A source's args from a question over params of the shape it reads. The
+ * page builds every source's params, so any other shape is a defect here.
+ *
+ * @param fits Whether params are the params the question reads.
+ * @param ask  The question's args.
+ * @return The source's args.
+ */
+const asked =
+	< P extends object >(
+		fits: ParamsGuard< P >,
+		ask: ( params: P ) => string[]
+	): ( ( params: SourceParams ) => string[] ) =>
+	( params ) => {
+		if ( ! fits( params ) ) {
+			throw new Error( 'overview: source params malformed' );
+		}
+		return ask( params );
+	};
+
 /**
  * A window source's question, asking nothing without a subject.
  *
+ * @param fits     Whether a question is the one `ask` reads.
  * @param ask      The question's args.
  * @param question The question, from the params and the subject.
  * @return The source's args.
  */
-const ofSubject =
-	(
-		ask: ( question: object ) => string[],
-		question: ( params: Record< string, unknown > ) => object
-	): ( ( params: Record< string, unknown > ) => string[] | null ) =>
-	( params ) => {
+const ofSubject = < P extends object >(
+	fits: ParamsGuard< P >,
+	ask: ( question: P ) => string[],
+	question: ( params: Record< string, unknown > ) => object
+): ( ( params: SourceParams ) => string[] | null ) => {
+	const args = asked( fits, ask );
+	return ( params ) => {
+		if ( ! isRecord( params ) ) {
+			throw new Error( 'overview: source params malformed' );
+		}
 		const subject = windowSubject( params );
 		return subject?.valid
-			? ask( { subject, ...question( params ) } )
+			? args( { subject, ...question( params ) } )
 			: null;
 	};
+};
 
 /** What every poll on the page declares beside its question. */
 const POLL: Pick<
@@ -608,7 +813,7 @@ registerSource( 'eln/overview', {
 	label: __( 'Performance overview', 'newspack-event-logger-nodes' ),
 	group: GROUPS.overview,
 	command: 'overview',
-	args: overviewArgs,
+	args: asked( isScopeParams, overviewArgs ),
 	transform: answered,
 	params: [ 'server' ],
 } );
@@ -629,7 +834,12 @@ const total = (
 	shown?: ( n: number ) => boolean
 ) => ( {
 	...figure( label, format ),
-	value: ( { totals } ) => totals?.[ key ],
+	value: ( model: unknown ) =>
+		isRecord( model ) &&
+		isRecord( model.data ) &&
+		isRecord( model.data.totals )
+			? model.data.totals[ key ]
+			: undefined,
 	...( shown && { shown } ),
 } );
 
@@ -638,27 +848,23 @@ registerSource( 'eln/urls', {
 	label: __( 'Pages', 'newspack-event-logger-nodes' ),
 	group: GROUPS.overview,
 	command: 'urls',
-	args: urlsArgs,
-	// @longform The envelope less `limit`, which this page's own args set:
-	// `rows` counts what the filters left, 0 for an answer counting none,
-	// and `totals` is the same set's figures, null rather than zero for a
-	// malformed envelope, since a zero there reads as a measurement.
-	transform: ( answer ) => {
-		const urls = answer as UrlsAnswer | null;
-		return {
-			data: urls?.data ?? [],
-			totals: urls?.totals ?? null,
-			rows: urls?.rows ?? 0,
-			offset: urls?.offset ?? 0,
-			slowest: urls?.slowest ?? [],
-			filters: urls?.filters ?? null,
-		};
-	},
+	args: asked( isUrlsParams, urlsArgs ),
+	// The envelope less `limit`, which this page's own args set.
+	transform: ( answer ) =>
+		answered(
+			isRecord( answer )
+				? Object.fromEntries(
+						Object.entries( answer ).filter(
+							( [ key ] ) => 'limit' !== key
+						)
+				  )
+				: answer
+		),
 	params: [ ...FILTERS, ...URL_PARAMS ],
 	caption: () => {
 		const { window: buckets } = composedPage();
 		if ( 'number' !== typeof buckets ) {
-			return buckets?.error ?? null;
+			return buckets?.error ?? '';
 		}
 		return sprintf(
 			// translators: %s: the span the window covers, e.g. 2 hours.
@@ -709,7 +915,7 @@ registerSource( 'eln/chart', {
 	label: __( 'Request chart', 'newspack-event-logger-nodes' ),
 	group: GROUPS.overview,
 	command: 'query',
-	args: chartArgs,
+	args: asked( isChartParams, chartArgs ),
 	transform: answered,
 } );
 
@@ -718,7 +924,7 @@ registerSource( 'eln/categories', {
 	label: __( 'Category chart', 'newspack-event-logger-nodes' ),
 	group: GROUPS.overview,
 	command: 'query',
-	args: categoryArgs,
+	args: asked( isScopeParams, categoryArgs ),
 	transform: answered,
 	params: [ 'server' ],
 } );
@@ -740,7 +946,12 @@ const windowFigure = (
 	shown?: ( n: number ) => boolean
 ) => ( {
 	...figure( label, format ),
-	value: ( { data } ) => data?.stats?.[ key ],
+	value: ( model: unknown ) =>
+		isRecord( model ) &&
+		isRecord( model.data ) &&
+		isRecord( model.data.stats )
+			? model.data.stats[ key ]
+			: undefined,
 	...( shown && { shown } ),
 } );
 
@@ -749,7 +960,7 @@ registerSource( 'eln/url-detail', {
 	label: __( 'URL detail', 'newspack-event-logger-nodes' ),
 	group: GROUPS.url,
 	command: 'dump_url',
-	args: ofSubject( detailArgs, ( params ) => ( {
+	args: ofSubject( isDetailParams, detailArgs, ( params ) => ( {
 		server: params.server,
 		buckets: params.url_buckets,
 		chips: params.url_chips,
@@ -807,7 +1018,7 @@ registerSource( 'eln/url-chart', {
 	label: __( 'URL request chart', 'newspack-event-logger-nodes' ),
 	group: GROUPS.url,
 	command: 'query',
-	args: ofSubject( chartArgs, ( params ) => ( {
+	args: ofSubject( isChartParams, chartArgs, ( params ) => ( {
 		server: params.server,
 		chips: params.url_chips,
 		breakdown: params.url_breakdown,
@@ -823,7 +1034,7 @@ registerSource( 'eln/url-categories', {
 	label: __( 'URL category chart', 'newspack-event-logger-nodes' ),
 	group: GROUPS.url,
 	command: 'query',
-	args: ofSubject( categoryArgs, ( params ) => ( {
+	args: ofSubject( isScopeParams, categoryArgs, ( params ) => ( {
 		server: params.server,
 	} ) ),
 	transform: answered,
@@ -837,10 +1048,17 @@ registerSource( 'eln/request-detail', {
 	group: GROUPS.request,
 	ci: SERVER,
 	command: 'dump_request',
-	args: ( { request }: { request: string } ) =>
-		isValidRequestId( request ) ? formatCommandArgs( [ request ] ) : null,
+	args: ( params ) => {
+		const request = isRecord( params ) ? params.request : null;
+		return isValidRequestId( request )
+			? formatCommandArgs( [ request ] )
+			: null;
+	},
 	// Each request's record stands for its own request alone.
-	scope: ( { request = '' }: { request?: string } ) => request,
+	scope: ( params ) =>
+		isRecord( params ) && 'string' === typeof params.request
+			? params.request
+			: '',
 	params: [ 'request' ],
 } );
 

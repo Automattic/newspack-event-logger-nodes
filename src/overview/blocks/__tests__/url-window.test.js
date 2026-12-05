@@ -123,7 +123,12 @@ import {
 import { sourceDeclaration } from '@newspack-nodes/shared/sources';
 import { BLOCK_VIEWS } from '../../sources';
 import { SERIES_MEASURES } from '../../constants';
-import { renderComponent, act } from '../../../test-helpers/renderHook';
+import {
+	renderComponent,
+	renderHook,
+	act,
+} from '../../../test-helpers/renderHook';
+import { useUrlChart, useUrlDetail } from '../windowQuestions';
 import {
 	compileLocal,
 	compileShared,
@@ -182,6 +187,11 @@ const TWELVE_SLOTS = sliceOf(
 const baseUrlDetail = {
 	stats: { avg_ms: 100 },
 	requests: [],
+	requests_capped: false,
+	aggregate_flame: null,
+	flame_cut: false,
+	aggregate_profiles: null,
+	aggregate_owners: [],
 };
 
 const REQUESTS = [
@@ -964,6 +974,7 @@ describe( 'the URL window blocks', () => {
 					selectRequest: () => {},
 					requestSort: props.requestSort,
 					sortRequests: () => {},
+					revealRef: { current: null },
 					windowAsks: true,
 				} }
 			>
@@ -1002,6 +1013,7 @@ describe( 'the URL window blocks', () => {
 					selectRequest: onSelectRequest,
 					requestSort: { field: 'timestamp', dir: 'desc' },
 					sortRequests: () => {},
+					revealRef: { current: null },
 					windowAsks: true,
 				} }
 			>
@@ -1464,8 +1476,8 @@ describe( 'the URL window blocks', () => {
 	it( 'does not divide the averaged breakdown by a wall clock when the URL has no timed request', () => {
 		const { container, unmount } = mount( {
 			urlDetail: {
+				...baseUrlDetail,
 				stats: { avg_ms: null },
-				requests: [],
 				aggregate_profiles: {
 					categories: { hooks: { time: 10, count: 4 } },
 					count: 7,
@@ -1662,5 +1674,50 @@ describe( 'the URL window profile', () => {
 			'Average breakdown across 73 requests'
 		);
 		unmount();
+	} );
+} );
+
+describe( 'a dump_url answer of another shape', () => {
+	it( 'reads as no record, and names the defect as the error', () => {
+		mockState = { url: 'beef7941', page_hash: '', server: '' };
+		mockSources = {
+			'eln/url-detail': {
+				model: { data: { stats: 'kea-7941', requests: [] } },
+				loading: false,
+				error: null,
+				stale: false,
+			},
+		};
+		const { result } = renderHook( () => useUrlDetail() );
+		expect( result.current.data ).toBeNull();
+		expect( result.current.error ).toBe(
+			'dump_url answered a record this page does not read.'
+		);
+	} );
+} );
+
+describe( 'a query answer of another shape', () => {
+	it( 'charts nothing, and names the defect as the error', () => {
+		mockState = {
+			url: 'beef7942',
+			page_hash: '',
+			server: '',
+			url_breakdown: 'status_class',
+			url_then: '',
+			url_chips: [],
+		};
+		mockSources = {
+			'eln/url-chart': {
+				model: { data: { columns: 'kea-7942', rows: [] } },
+				loading: false,
+				error: null,
+				stale: false,
+			},
+		};
+		const { result } = renderHook( () => useUrlChart( true ) );
+		expect( result.current.answer ).toBeNull();
+		expect( result.current.error ).toBe(
+			'query answered in a shape this page does not read.'
+		);
 	} );
 } );

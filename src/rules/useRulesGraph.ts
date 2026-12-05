@@ -54,10 +54,22 @@ import {
 
 import { views } from './nodes/register';
 import { useCommandOnce } from '@newspack-nodes/shared/hooks/useCommandOnce';
-import { isSliceViewNode } from '@newspack-nodes/shared/nodes/slice-view-node';
+import {
+	holdsSlice,
+	isSliceViewNode,
+} from '@newspack-nodes/shared/nodes/slice-view-node';
 import { egressPath } from '@newspack-nodes/shared/helpers/egressPath';
 import { GROUPS } from '../overview/constants';
+import type { CommandInterpreterNode } from '@newspack-nodes/runtime';
+import type { CommandAnswer } from '@newspack-nodes/shared/hooks/useCommandOnce';
 import type { Rule } from './nodes/register';
+
+/** The `rules:view` render model. */
+interface RulesModel {
+	rules: Rule[];
+	loading: boolean;
+	error: string | null;
+}
 
 /** The ruleset table and the commands that change it. */
 interface RulesGraph {
@@ -124,13 +136,17 @@ export function useRulesGraph(
 	const optsRef = useRef( opts );
 	optsRef.current = opts;
 
-	const interpreterRef = useRef( null );
+	const interpreterRef = useRef< CommandInterpreterNode | null >( null );
 
 	// Bumped on every rebuild so useNodeField re-subscribes to the fresh view.
 	const [ , bumpBuild ] = useState( 0 );
 
 	useEffect( () => {
-		const build = ( { interpreter } ) => {
+		const build = ( {
+			interpreter,
+		}: {
+			interpreter: CommandInterpreterNode;
+		} ) => {
 			const recv = interpreter.makeNode( 'Tee', RECV );
 			interpreter.makeNode( views.RulesView, VIEW );
 			interpreter
@@ -165,8 +181,8 @@ export function useRulesGraph(
 	const onMutationRef = useRef( onMutation );
 	onMutationRef.current = onMutation;
 	const settle = useCallback(
-		( verb ) =>
-			( { error } ) => {
+		( verb: string ) =>
+			( { error }: CommandAnswer ) => {
 				if ( ! error ) {
 					fireDump();
 				}
@@ -211,17 +227,17 @@ export function useRulesGraph(
 
 	// save/upsert: the JSON is ONE token, the command's `rules` or `rule` arg.
 	const saveAll = useCallback(
-		( rules ) => saveOnce.run( [ JSON.stringify( rules ) ] ),
+		( rules: Rule[] ) => saveOnce.run( [ JSON.stringify( rules ) ] ),
 		[ saveOnce.run ] // eslint-disable-line react-hooks/exhaustive-deps
 	);
 
 	const upsert = useCallback(
-		( rule ) => upsertOnce.run( [ JSON.stringify( rule ) ] ),
+		( rule: Rule ) => upsertOnce.run( [ JSON.stringify( rule ) ] ),
 		[ upsertOnce.run ] // eslint-disable-line react-hooks/exhaustive-deps
 	);
 
 	const remove = useCallback(
-		( id ) => deleteOnce.run( formatCommandArgs( [ id ] ) ),
+		( id: string ) => deleteOnce.run( formatCommandArgs( [ id ] ) ),
 		[ deleteOnce.run ] // eslint-disable-line react-hooks/exhaustive-deps
 	);
 
@@ -230,9 +246,8 @@ export function useRulesGraph(
 		[ resetOnce.run ] // eslint-disable-line react-hooks/exhaustive-deps
 	);
 
-	const model = useNodeField( VIEW, isSliceViewNode, 'view' ) as
-		| { rules: Rule[]; loading: boolean; error: string | null }
-		| undefined;
+	const view = useNodeField( VIEW, isSliceViewNode, 'view' );
+	const model = holdsSlice< RulesModel >( view, 'rules' ) ? view : undefined;
 	return {
 		rules: model?.rules ?? [],
 		loading: model?.loading ?? true,

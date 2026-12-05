@@ -178,6 +178,14 @@ describe( 'logColumns', () => {
 	} );
 } );
 
+describe( 'logColumns refusing a column with no label', () => {
+	it( 'names the column neither the shared table nor the stream labels', () => {
+		expect( () => logColumns( { quebec_7: { width: '61px' } } ) ).toThrow(
+			'logTable: column quebec_7 has no label'
+		);
+	} );
+} );
+
 describe( 'toolbar labels', () => {
 	it( 'names shown over held only while a filter hides rows', () => {
 		expect(

@@ -211,6 +211,26 @@ test( 'drops an object VALUE missing rid (defensive)', () => {
 	expect( v.requests.size ).toBe( 0 );
 } );
 
+test( 'drops a record carrying a field not of the type its producer writes', () => {
+	const v = makeView( 'gyroscope:view' );
+	v.fill(
+		inflightEnvelope( {
+			rid: 'r-kilo-31',
+			url: '/kilo',
+			state: 'render',
+			est_ms: '412.5',
+		} )
+	);
+	v.fill(
+		inflightEnvelope( {
+			rid: 'r-lima-32',
+			url: 3207,
+			state: 'query',
+		} )
+	);
+	expect( v.requests.size ).toBe( 0 );
+} );
+
 test( 'drops an inflight record missing rid (defensive)', () => {
 	const v = makeView( 'gyroscope:view' );
 	v.fill( inflightEnvelope( { url: '/no-rid', state: 'process' } ) );

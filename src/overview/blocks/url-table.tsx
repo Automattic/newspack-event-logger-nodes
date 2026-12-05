@@ -11,18 +11,20 @@
  * block, and the block shows which row the window is open on.
  */
 
-import { useCallback } from '@wordpress/element';
+import { useCallback, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { usePage } from '@newspack-nodes/shared/composition/page';
+import { isStringList } from '@newspack-nodes/runtime';
 import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import { useQueryParamList } from '@newspack-nodes/shared/hooks/useQueryParamState';
 import UrlTable from '../UrlTable';
 import { NO_PAGE_KEYS, PAGE_KEY } from '../constants';
 import { serverName } from '../../log-table/urlIdentity';
 import { useChartSlots, useFilter, useUrlsParams } from './pageQuestions';
-import { useSource } from '@newspack-nodes/shared/sources';
-import type { PerformancePageValue } from '../performancePageData';
-import type { PageSlot, UrlsModel } from '../sources';
+import { useModel } from '../hooks/useModel';
+import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { usePerformancePage } from '../performancePageData';
+import { URLS_MODEL } from '../sources';
+import type { PageRow, UrlRow } from '../sources';
 
 /**
  * The linked `?expand=` values that name a page, each once, its server
@@ -46,15 +48,35 @@ const restoreExpanded = ( raw: string[] ): string[] => {
 };
 
 /** No rows, one array, so an unanswered table never re-lays out. */
-const NO_ROWS = [];
+const NO_ROWS: PageRow[] = [];
 
 /**
- * The list as it stands.
+ * The page rows a page listing holds: the table asks without `--page`, so
+ * `url_reply()` answers it page rows alone.
  *
- * @param keys The page keys.
- * @return They.
+ * @param rows The listing's rows.
+ * @return They, as page rows.
  */
-const asWritten = ( keys: string[] ): string[] => keys;
+const pageRows = ( rows: Array< PageRow | UrlRow > ): PageRow[] => {
+	if ( ! rows.every( ( row ): row is PageRow => 'page_hash' in row ) ) {
+		throw new Error( 'url-table: a page listing holds a URL row' );
+	}
+	return rows;
+};
+
+/**
+ * The `?expand=` slot's value, the list `restoreExpanded` made and the
+ * toggle keeps; it doubles as the param's encoder, which writes it as it is.
+ *
+ * @param value The slot's value.
+ * @return The page keys.
+ */
+const expandList = ( value: unknown ): string[] => {
+	if ( ! isStringList( value ) ) {
+		throw new Error( 'url-table: ?expand= holds no list of page keys' );
+	}
+	return value;
+};
 
 /**
  * The table's question and the setter its controls write it through: each
@@ -75,7 +97,7 @@ export function useUrlTableQuestion(): [
 	const [ , setPaged ] = usePageState( 'paged', { writes: true } );
 	const onQuestion = useCallback(
 		( patch: Record< string, unknown > ) => {
-			const setters = {
+			const setters: Record< string, ( next: unknown ) => void > = {
 				sort: setSort,
 				order: setOrder,
 				q: setQ,
@@ -98,26 +120,34 @@ export function useUrlTableQuestion(): [
  * @return The table.
  */
 function View() {
-	const page = usePage() as PerformancePageValue;
+	const page = usePerformancePage();
 	const [ question, onQuestion ] = useUrlTableQuestion();
-	const [ metric ] = usePageState( 'metric' ) as PageSlot< string >;
-	const [ , setBuckets ] = useFilter< string >( 'buckets' );
+	const [ metric ] = usePageSlot( 'metric', isText );
+	const [ , setBuckets ] = useFilter( 'buckets', isText );
 	const slots = useChartSlots();
-	const source = useSource( 'eln/urls', question );
-	const { loading, error } = source;
-	const model = source.model as UrlsModel | null;
-	const [ expanded, setExpanded ] = useQueryParamList(
+	const { model, loading, error } = useModel(
+		'eln/urls',
+		question,
+		URLS_MODEL
+	);
+	const [ expandValue, setExpanded ] = useQueryParamList(
 		'expand',
 		restoreExpanded,
-		asWritten
-	) as [ string[], ( next: ( keys: string[] ) => string[] ) => void ];
+		expandList
+	);
+	const rows = useMemo(
+		() => ( model?.data ? pageRows( model.data.data ) : NO_ROWS ),
+		[ model ]
+	);
+	const expanded = expandList( expandValue );
 	const toggleExpanded = useCallback(
 		( key: string ) =>
-			setExpanded( ( keys ) =>
-				keys.includes( key )
+			setExpanded( ( held: unknown ) => {
+				const keys = expandList( held );
+				return keys.includes( key )
 					? keys.filter( ( other ) => other !== key )
-					: [ ...keys, key ]
-			),
+					: [ ...keys, key ];
+			} ),
 		[ setExpanded ]
 	);
 	return (
@@ -133,7 +163,7 @@ function View() {
 				</div>
 				<div className="event-logger-card__body">
 					<UrlTable
-						urls={ model?.data ?? NO_ROWS }
+						urls={ rows }
 						selectedSubject={ page.selectedSubject ?? null }
 						onSelect={ page.openSubject }
 						expanded={ expanded }
@@ -143,7 +173,7 @@ function View() {
 						onQuestion={ onQuestion }
 						slots={ slots }
 						onBucketChange={ setBuckets }
-						totalRows={ model ? model.rows : null }
+						totalRows={ model?.data ? model.data.rows : null }
 						metric={ metric }
 						error={ error }
 						loading={ loading }

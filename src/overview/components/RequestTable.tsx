@@ -42,7 +42,7 @@ interface RowState {
 
 /** One Recent Requests column: its heading and how its cells draw. */
 interface RequestColumn {
-	field: string;
+	field: keyof UrlRequest;
 	label: string;
 	sortable?: boolean;
 	variant?: string;
@@ -50,7 +50,10 @@ interface RequestColumn {
 	render: ( req: UrlRequest, row: RowState ) => ReactNode;
 	tone?: ( req: UrlRequest, row: RowState ) => string | null;
 	style?: ( req: UrlRequest, row: RowState ) => CSSProperties;
-	dataStatus?: ( req: UrlRequest, row: RowState ) => number | undefined;
+	dataStatus?: (
+		req: UrlRequest,
+		row: RowState
+	) => number | null | undefined;
 }
 
 /** A request order: the field and `asc` or `desc`. */
@@ -265,6 +268,9 @@ const compareRequests = (
 			return 0;
 		}
 	}
+	if ( ! isColumnField( field ) ) {
+		return 0;
+	}
 	const aVal = a[ field ] ?? 0;
 	const bVal = b[ field ] ?? 0;
 	if ( aVal === bVal ) {
@@ -272,6 +278,16 @@ const compareRequests = (
 	}
 	return ( aVal > bVal ? 1 : -1 ) * ( 'asc' === dir ? 1 : -1 );
 };
+
+/**
+ * Whether a sort names a Recent Requests column; any other field leaves every
+ * pair of rows equal.
+ *
+ * @param field The sort's field.
+ * @return True for a column's field.
+ */
+const isColumnField = ( field: string ): field is keyof UrlRequest =>
+	REQUEST_COLUMNS.some( ( col ) => col.field === field );
 
 /**
  * The Recent Requests section.

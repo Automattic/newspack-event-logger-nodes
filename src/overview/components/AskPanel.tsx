@@ -36,7 +36,13 @@ import {
 } from '@newspack-nodes/shared/hooks/useAskPicker';
 import { useCommandOnce } from '@newspack-nodes/shared/hooks/useCommandOnce';
 import { formatCommandArgs, nodesData } from '@newspack-nodes/runtime';
-import { askClaudeUrl, briefToMarkdown, clipboardBrief } from '../askBrief';
+import {
+	askClaudeUrl,
+	briefToMarkdown,
+	clipboardBrief,
+	isBrief,
+} from '../askBrief';
+import type { Brief } from '../askBrief';
 import FindingList from './FindingList';
 import { GROUPS } from '../constants';
 import { filterTokens, withoutChips } from '../chartSlots';
@@ -45,6 +51,12 @@ import type { UrlsAnswer } from '../sources';
 
 /** The picker's state, as `useAsk` holds it. */
 export type AskState = ReturnType< typeof useAsk >;
+
+/** One standing pick; `brief` stays null until its answer arrives. */
+interface AskPick {
+	descriptor: string;
+	brief: Brief | null;
+}
 
 /** What the picker's trigger and its panel each take. */
 interface AskProps {
@@ -90,8 +102,7 @@ export function useAsk( {
 	 */
 	urlFilters?: Partial< UrlsAnswer[ 'filters' ] > | null;
 } = {} ) {
-	// One per standing pick; `brief` stays null until its answer arrives.
-	const [ picks, setPicks ] = useState( [] );
+	const [ picks, setPicks ] = useState< AskPick[] >( [] );
 
 	const onErrorRef = useRef( onError );
 	onErrorRef.current = onError;
@@ -123,6 +134,15 @@ export function useAsk( {
 				);
 				return;
 			}
+			if ( ! isBrief( result ) ) {
+				onErrorRef.current?.(
+					__(
+						'ask answered a brief this page does not read.',
+						'newspack-event-logger-nodes'
+					)
+				);
+				return;
+			}
 			setPicks( ( prior ) =>
 				prior.map( ( pick ) =>
 					pick.descriptor === args[ 0 ] && ! pick.brief
@@ -134,7 +154,7 @@ export function useAsk( {
 	} );
 
 	const handlePick = useCallback(
-		( descriptors ) => {
+		( descriptors: string[] ) => {
 			setPicks( ( prior ) => [
 				...prior,
 				{ descriptor: descriptors[ 0 ], brief: null },
@@ -171,7 +191,7 @@ export function useAsk( {
 		[ ask, serverFilter, urlFilters ]
 	);
 
-	const handleUnpick = useCallback( ( [ descriptor ] ) => {
+	const handleUnpick = useCallback( ( [ descriptor ]: string[] ) => {
 		setPicks( ( prior ) =>
 			prior.filter( ( pick ) => pick.descriptor !== descriptor )
 		);

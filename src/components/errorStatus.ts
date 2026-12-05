@@ -73,7 +73,9 @@ export const ERROR_STATUSES: Record< string, ErrorStatus > = {
  */
 export const errorStatus = (
 	code: string | null | undefined
-): ErrorStatus | null =>
-	Object.prototype.hasOwnProperty.call( ERROR_STATUSES, code ?? '' )
-		? ERROR_STATUSES[ code ]
+): ErrorStatus | null => {
+	const key = code ?? '';
+	return Object.prototype.hasOwnProperty.call( ERROR_STATUSES, key )
+		? ERROR_STATUSES[ key ]
 		: null;
+};

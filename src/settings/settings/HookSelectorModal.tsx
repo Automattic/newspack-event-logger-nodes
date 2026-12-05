@@ -16,6 +16,7 @@ import { useHookCatalogGraph } from '../hooks/useHookCatalogGraph';
 import '../styles/hook-selector.scss';
 import { useMultiSelect } from '../../hooks/useMultiSelect';
 import SelectorModal from './SelectorModal';
+import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
 
 /**
  * Hook names the tree stars and the "Recommended" button selects.
@@ -35,6 +36,15 @@ const RECOMMENDED_HOOKS = new Set( window.newspackNodesRecommendedHooks || [] );
  * the recommended one, already less every noisy name.
  */
 export const PLUGIN_TIME_HOOKS = window.newspackNodesOwnerTimeEvents || [];
+
+/** One category's counts: its bulk-selectable, chosen, total and starred. */
+interface CategoryCounts {
+	selectable: number;
+	selectableSelected: number;
+	selected: number;
+	total: number;
+	recommended: number;
+}
 
 /**
  * Hook Selector Modal component.
@@ -72,34 +82,29 @@ export default function HookSelectorModal( {
 	mode?: 'exclude' | 'include';
 } ) {
 	const [ search, setSearch ] = useState( '' );
-	const [ expandedCategories, setExpandedCategories ] = useState( new Set() );
+	const [ expandedCategories, setExpandedCategories ] = useState(
+		new Set< string >()
+	);
 	const chosen = useMultiSelect( { selected, isOpen } );
-	const handle = useRef( null );
+	const handle = useRef< DialogHandle | null >( null );
 
 	// The taxonomy arrives on a batched poll that `isOpen` gates.
-	const {
-		hooksByCategory,
-		descriptions = {},
-		noisy,
-		loading,
-	} = useHookCatalogGraph( { isOpen } );
+	const { hooksByCategory, descriptions, noisy, loading, error } =
+		useHookCatalogGraph( { isOpen } );
 
 	// `list_hooks` names the noisy hooks; bulk selections leave them out.
 	const noisySet = useMemo( () => new Set( noisy ), [ noisy ] );
 	const selectable = useCallback(
-		( hooks ) => hooks.filter( ( hook ) => ! noisySet.has( hook ) ),
+		( hooks: string[] ) =>
+			hooks.filter( ( hook ) => ! noisySet.has( hook ) ),
 		[ noisySet ]
 	);
 
-	// A malformed category value would throw in filter; skip it instead.
 	const filteredCategories = useMemo( () => {
 		const searchLower = search.toLowerCase();
-		const result = {};
+		const result: Record< string, string[] > = {};
 
 		Object.entries( hooksByCategory ).forEach( ( [ category, hooks ] ) => {
-			if ( ! Array.isArray( hooks ) ) {
-				return;
-			}
 			const filtered = hooks.filter( ( hook ) =>
 				hook.toLowerCase().includes( searchLower )
 			);
@@ -113,11 +118,8 @@ export default function HookSelectorModal( {
 
 	// Counts cover the whole category, so the badge ignores the search.
 	const categoryCounts = useMemo( () => {
-		const counts = {};
+		const counts: Record< string, CategoryCounts > = {};
 		Object.entries( hooksByCategory ).forEach( ( [ category, hooks ] ) => {
-			if ( ! Array.isArray( hooks ) ) {
-				return;
-			}
 			const bulk = selectable( hooks );
 			counts[ category ] = {
 				selectable: bulk.length,
@@ -263,9 +265,14 @@ export default function HookSelectorModal( {
 						type="button"
 						className="button button-primary"
 						onClick={ () =>
-							chosen.apply( onSelect, () =>
-								handle.current.close()
-							)
+							chosen.apply( onSelect, () => {
+								if ( null === handle.current ) {
+									throw new Error(
+										'HookSelectorModal: dialog handle missing'
+									);
+								}
+								handle.current.close();
+							} )
 						}
 					>
 						{ sprintf(
@@ -296,6 +303,11 @@ export default function HookSelectorModal( {
 					</span>
 				</div>
 			) }
+			{ error && (
+				<div className="hook-selector-error newspack-nodes-status is-error">
+					{ error }
+				</div>
+			) }
 			{ categoryOrder
 				.filter( ( cat ) => filteredCategories[ cat ] )
 				.map( ( category ) => {
@@ -306,6 +318,7 @@ export default function HookSelectorModal( {
 						selectableSelected: 0,
 						selected: 0,
 						total: 0,
+						recommended: 0,
 					};
 					const isExpanded = expandedCategories.has( category );
 					const allSelected =

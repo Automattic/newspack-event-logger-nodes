@@ -8,7 +8,7 @@
 import { useState, useCallback } from '@wordpress/element';
 
 /** The caret each sort direction draws. */
-const CARETS: Record< string, string > = { asc: '▲', desc: '▼' };
+const CARETS: Partial< Record< string, string > > = { asc: '▲', desc: '▼' };
 
 /**
  * One column header that sorts, carrying the caret for the current sort.
@@ -37,6 +37,7 @@ export default function SortHeaderButton( {
 	/** Receives `field` on click. */
 	onSort: ( field: string ) => void;
 } ) {
+	const caret = dir ? CARETS[ dir ] : undefined;
 	return (
 		<button
 			type="button"
@@ -47,9 +48,9 @@ export default function SortHeaderButton( {
 			onClick={ () => onSort( field ) }
 		>
 			{ label }
-			{ CARETS[ dir ] && (
+			{ caret && (
 				<span className="event-logger-table__sort-caret">
-					{ CARETS[ dir ] }
+					{ caret }
 				</span>
 			) }
 		</button>
@@ -76,7 +77,7 @@ export function useColumnSort( field: string ): {
 } {
 	const [ sort, setSort ] = useState( { field, dir: 'desc' } );
 	const onSort = useCallback(
-		( next ) =>
+		( next: string ) =>
 			setSort( ( current ) =>
 				current.field === next
 					? {
@@ -87,14 +88,20 @@ export function useColumnSort( field: string ): {
 			),
 		[]
 	);
-	const dirOf = ( name ) => ( sort.field === name ? sort.dir : null );
-	const sorted = ( rows, valueOf ) => {
+	const dirOf = ( name: string ) => ( sort.field === name ? sort.dir : null );
+	const sorted = < Row, >(
+		rows: Row[],
+		valueOf: ( row: Row, field: string ) => string | number
+	): Row[] => {
 		const sign = 'asc' === sort.dir ? 1 : -1;
 		return [ ...rows ].sort( ( a, b ) => {
 			const x = valueOf( a, sort.field );
 			const y = valueOf( b, sort.field );
 			return (
-				sign * ( 'string' === typeof x ? x.localeCompare( y ) : x - y )
+				sign *
+				( 'string' === typeof x
+					? x.localeCompare( String( y ) )
+					: x - Number( y ) )
 			);
 		} );
 	};

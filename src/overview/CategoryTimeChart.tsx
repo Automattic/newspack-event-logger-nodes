@@ -249,7 +249,7 @@ export default function CategoryTimeChart( {
 			CATEGORY_VIEWS.map(
 				( { mode } ) =>
 					() =>
-					( val ) =>
+					( val: number ) =>
 						formatYValue( val, mode )
 			),
 		[]

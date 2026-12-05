@@ -166,6 +166,8 @@ const INLINE_SEMANTIC_ALLOWLIST = new Map( [
 	// facts block under, as the `url:` brief names them: not a style.
 	[ 'overview/PerformancePage.tsx', [ /filter: detailChips,/ ] ],
 	[ 'overview/pageFacts.ts', [ /filter: detailChips,/ ] ],
+	// A brief's `filter` tokens, checked as the list `for_url()` sends.
+	[ 'overview/askBrief.ts', [ /filter: isStringList\b/ ] ],
 	// A legend item's `color` is series data handed to `ChartLegend`, the
 	// swatch the shared role paints from — not a style prop.
 	[

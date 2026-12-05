@@ -9,10 +9,1703 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T18:33:11+00:00\n"
+"POT-Creation-Date: 2026-12-05T08:00:01+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: newspack-event-logger-nodes\n"
+
+#: src/components/errorStatus.ts:37
+msgid "Fatal error"
+msgstr ""
+
+#: src/components/errorStatus.ts:41
+msgid "Timed out (orphaned request)"
+msgstr ""
+
+#: src/components/errorStatus.ts:48
+msgid "Aborted (worker stopped mid-request)"
+msgstr ""
+
+#: src/components/errorStatus.ts:55
+msgid "Incomplete (gap in the log)"
+msgstr ""
+
+#: src/components/LoadingFallback.tsx:28
+#: src/current-request/CurrentRequestTab.tsx:174
+#: src/overview/components/BreakdownControls.tsx:331
+msgid "Loading…"
+msgstr ""
+
+#: src/components/RequestSummary.tsx:52
+msgid "URL:"
+msgstr ""
+
+#: src/components/RequestSummary.tsx:55
+msgid "not recorded"
+msgstr ""
+
+#: src/components/RequestSummary.tsx:59
+msgid "Time:"
+msgstr ""
+
+#: src/components/RequestSummary.tsx:67
+msgid "Duration:"
+msgstr ""
+
+#: src/components/RequestSummary.tsx:74
+msgid "Memory:"
+msgstr ""
+
+#: src/components/RequestSummary.tsx:86
+msgid "Status:"
+msgstr ""
+
+#. translators: %s: the token's label.
+#: src/components/TokenInput.tsx:60
+#, js-format
+msgid "Remove %s"
+msgstr ""
+
+#: src/components/TokenInput.tsx:97
+msgid "Clear all"
+msgstr ""
+
+#: src/current-request/CurrentRequestTab.tsx:162
+msgid "No request to inspect on this page yet."
+msgstr ""
+
+#: src/current-request/CurrentRequestTab.tsx:191
+msgid "This request is still processing — it hasn’t been logged yet."
+msgstr ""
+
+#: src/current-request/CurrentRequestTab.tsx:211
+msgid "Request:"
+msgstr ""
+
+#: src/current-request/CurrentRequestTab.tsx:217
+msgid "View full trace"
+msgstr ""
+
+#: src/current-request/CurrentRequestTab.tsx:228
+#: src/overview/blocks/request-window.tsx:98
+msgid "Findings"
+msgstr ""
+
+#: src/current-request/index.ts:27
+msgid "Request"
+msgstr ""
+
+#: src/log-pages/GyroscopeControls.tsx:123
+msgid "Refresh interval (also press 0–9 keys)"
+msgstr ""
+
+#. translators: %s: the page's name, such as Request Log.
+#: src/log-pages/layout-editor.tsx:26
+#, js-format
+msgid "Edit the %s layout"
+msgstr ""
+
+#: src/log-pages/logPageData.tsx:34
+msgid "Request Log"
+msgstr ""
+
+#: src/log-pages/logPageData.tsx:40
+msgid "Error Log"
+msgstr ""
+
+#: src/log-pages/logPageData.tsx:46
+msgid "Gyroscope"
+msgstr ""
+
+#. translators: %s: requests-per-second rate, formatted to one decimal place.
+#: src/log-pages/sources.tsx:118
+#, js-format
+msgid "%s req/s"
+msgstr ""
+
+#. translators: %d: number of rows the ring holds.
+#. translators: %d: number of in-flight requests.
+#: src/log-pages/sources.tsx:133
+#: src/log-pages/sources.tsx:395
+#, js-format
+msgid "%d request"
+msgid_plural "%d requests"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: rows shown, 2: rows the ring holds.
+#: src/log-pages/sources.tsx:140
+#, js-format
+msgid "%1$d / %2$d request"
+msgid_plural "%1$d / %2$d requests"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/log-pages/sources.tsx:150
+msgid "Request log"
+msgstr ""
+
+#: src/log-pages/sources.tsx:159
+msgid "Filter by URL…"
+msgstr ""
+
+#: src/log-pages/sources.tsx:163
+msgid "Request completion time"
+msgstr ""
+
+#: src/log-pages/sources.tsx:177
+#: src/overview/components/RequestTable.tsx:129
+msgid "Duration"
+msgstr ""
+
+#: src/log-pages/sources.tsx:178
+msgid "Request duration"
+msgstr ""
+
+#. translators: %d: number of rows the ring holds.
+#: src/log-pages/sources.tsx:255
+#, js-format
+msgid "%d entry"
+msgid_plural "%d entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: rows shown, 2: rows the ring holds.
+#: src/log-pages/sources.tsx:262
+#, js-format
+msgid "%1$d / %2$d entry"
+msgid_plural "%1$d / %2$d entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/log-pages/sources.tsx:272
+msgid "Error log"
+msgstr ""
+
+#. translators: %s: entries-per-second rate, formatted to one decimal place.
+#: src/log-pages/sources.tsx:282
+#, js-format
+msgid "%s entries/s"
+msgstr ""
+
+#: src/log-pages/sources.tsx:284
+msgid "Filter by URL, keyword, message, or request ID…"
+msgstr ""
+
+#: src/log-pages/sources.tsx:290
+msgid "Error timestamp"
+msgstr ""
+
+#: src/log-pages/sources.tsx:299
+#: src/overview/components/LogEntriesTable.tsx:1616
+msgid "Keyword"
+msgstr ""
+
+#: src/log-pages/sources.tsx:300
+msgid "Error/warning keyword"
+msgstr ""
+
+#: src/log-pages/sources.tsx:308
+#: src/overview/components/LogEntriesTable.tsx:1622
+msgid "Message"
+msgstr ""
+
+#: src/log-pages/sources.tsx:309
+msgid "Error message"
+msgstr ""
+
+#: src/log-pages/sources.tsx:382
+msgid "In-flight requests"
+msgstr ""
+
+#: src/log-pages/sources.tsx:404
+msgid "No active requests."
+msgstr ""
+
+#: src/log-pages/sources.tsx:413
+msgid "State"
+msgstr ""
+
+#: src/log-pages/sources.tsx:414
+msgid "What the request is currently doing"
+msgstr ""
+
+#: src/log-pages/sources.tsx:422
+msgid "What"
+msgstr ""
+
+#: src/log-pages/sources.tsx:423
+msgid "Details: query text, template name, hook name, etc."
+msgstr ""
+
+#: src/log-pages/sources.tsx:437
+msgid "Est"
+msgstr ""
+
+#: src/log-pages/sources.tsx:438
+msgid "Estimated request duration (accounts for display delay)"
+msgstr ""
+
+#: src/log-pages/sources.tsx:446
+msgid "Request duration from server logs only (ignores display delay)"
+msgstr ""
+
+#: src/log-pages/sources.tsx:454
+msgid "Age"
+msgstr ""
+
+#: src/log-pages/sources.tsx:455
+msgid "Display delay - how far behind real-time this view is"
+msgstr ""
+
+#: src/log-pages/sources.tsx:463
+msgid "Lag"
+msgstr ""
+
+#: src/log-pages/sources.tsx:464
+msgid "Server processing delay - high values mean the log processor is backed up"
+msgstr ""
+
+#: src/log-table/logTable.tsx:47
+#: src/overview/CategoryTimeChart.tsx:69
+#: src/overview/components/BucketField.tsx:312
+#: src/overview/components/LogEntriesTable.tsx:1613
+#: src/overview/components/RequestTable.tsx:93
+#: src/overview/OwnerTable.tsx:117
+#: src/overview/RequestProfile.tsx:499
+msgid "Time"
+msgstr ""
+
+#: src/log-table/logTable.tsx:51
+#: src/overview/components/RequestTable.tsx:104
+msgid "Request ID"
+msgstr ""
+
+#: src/log-table/logTable.tsx:52
+msgid "Unique request identifier - click to view its full trace"
+msgstr ""
+
+#: src/log-table/logTable.tsx:59
+#: src/overview/UrlTable.tsx:214
+msgid "URL"
+msgstr ""
+
+#: src/log-table/logTable.tsx:60
+msgid "Request method and URL - click to view URL stats"
+msgstr ""
+
+#: src/log-table/logTable.tsx:67
+#: src/overview/components/RequestTable.tsx:112
+msgid "Status"
+msgstr ""
+
+#: src/log-table/logTable.tsx:68
+msgid "HTTP status code"
+msgstr ""
+
+#: src/log-table/logTable.tsx:72
+msgid "IP"
+msgstr ""
+
+#: src/log-table/logTable.tsx:73
+msgid "Client IP address"
+msgstr ""
+
+#: src/log-table/logTable.tsx:77
+msgid "UA"
+msgstr ""
+
+#: src/log-table/logTable.tsx:78
+msgid "Browser/client identifier"
+msgstr ""
+
+#: src/log-table/logTable.tsx:147
+msgid "View request trace"
+msgstr ""
+
+#: src/log-table/logTable.tsx:178
+msgid "View URL stats"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:297
+#: src/overview/constants.ts:54
+msgid "Request Volume"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:298
+#: src/overview/constants.ts:58
+msgid "Avg Response Time"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:299
+#: src/overview/constants.ts:62
+msgid "Cumulative Response Time"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:303
+#: src/overview/constants.ts:66
+#: src/overview/sources.ts:906
+msgid "Avg Peak Memory"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:309
+msgid "Requests per 5 min"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:310
+msgid "Time per 5 min"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:330
+msgid "Total of shown"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:331
+msgid "Total"
+msgstr ""
+
+#. translators: 1: metric name (e.g. Request Volume), 2: the span the axis covers (e.g. 2 hours).
+#: src/overview/AggregateTimeChart.tsx:336
+#, js-format
+msgid "%1$s (Last %2$s)"
+msgstr ""
+
+#: src/overview/AggregateTimeChart.tsx:338
+msgid "Chart"
+msgstr ""
+
+#: src/overview/blocks/breakdown-bar.tsx:50
+msgid "All Servers"
+msgstr ""
+
+#: src/overview/blocks/category-chart.tsx:59
+msgid "No category data in this window."
+msgstr ""
+
+#: src/overview/blocks/profile.tsx:28
+msgid "No request was profiled in this window."
+msgstr ""
+
+#. translators: %s: the server name being filtered by.
+#: src/overview/blocks/profile.tsx:44
+#, js-format
+msgid "Time Breakdown (%s)"
+msgstr ""
+
+#: src/overview/blocks/profile.tsx:50
+msgid "Global Time Breakdown"
+msgstr ""
+
+#: src/overview/blocks/request-window.tsx:58
+msgid "Error:"
+msgstr ""
+
+#: src/overview/blocks/request-window.tsx:104
+msgid "No log entries available for this request."
+msgstr ""
+
+#: src/overview/blocks/url-table.tsx:158
+msgid "Pages by Request Count"
+msgstr ""
+
+#. translators: %s: the bucket's local span, e.g. 7:05–7:10 AM.
+#: src/overview/blocks/url-window.tsx:95
+#, js-format
+msgid "The filters narrow the chart beneath them, the header and the list, which hold %s; the category charts and the profile describe every request to this URL."
+msgstr ""
+
+#: src/overview/blocks/url-window.tsx:101
+msgid "The filters narrow the chart beneath them, the header and the list; the category charts and the profile describe every request to this URL."
+msgstr ""
+
+#. translators: %s: the bucket's local span, e.g. 7:05–7:10 AM.
+#: src/overview/blocks/url-window.tsx:108
+#, js-format
+msgid "The charts and the profile describe every request to this URL; the header and the list below hold %s."
+msgstr ""
+
+#: src/overview/blocks/url-window.tsx:241
+msgid "Aggregate Flame Graph"
+msgstr ""
+
+#: src/overview/blocks/windowQuestions.ts:125
+msgid "Invalid URL hash format"
+msgstr ""
+
+#: src/overview/CategoryTimeChart.tsx:68
+msgid "Time by Category"
+msgstr ""
+
+#: src/overview/CategoryTimeChart.tsx:73
+msgid "Events by Category"
+msgstr ""
+
+#: src/overview/CategoryTimeChart.tsx:74
+#: src/rules/RulesAdmin.tsx:332
+msgid "Events"
+msgstr ""
+
+#: src/overview/CategoryTimeChart.tsx:78
+msgid "Average Time per Event"
+msgstr ""
+
+#: src/overview/CategoryTimeChart.tsx:79
+msgid "Time per Event"
+msgstr ""
+
+#. translators: %d: minutes the window spans.
+#: src/overview/chartSlots.ts:391
+#, js-format
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: whole hours the window spans.
+#: src/overview/chartSlots.ts:401
+#, js-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: whole hours, e.g. 3 hours, 2: the minutes past them, e.g. 5 minutes.
+#: src/overview/chartSlots.ts:412
+#, js-format
+msgid "%1$s %2$s"
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:130
+msgid "That answered with no brief. Nothing was assembled for what you picked."
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:139
+msgid "ask answered a brief this page does not read."
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:261
+msgid "Cancel — click anything to ask"
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:265
+msgid "Ask AI"
+msgstr ""
+
+#. translators: %s: the subject asked about.
+#: src/overview/components/AskPanel.tsx:315
+#, js-format
+msgid "About this %s"
+msgstr ""
+
+#. translators: %d: how many things were selected.
+#: src/overview/components/AskPanel.tsx:323
+#, js-format
+msgid "About %d selected things"
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:330
+#: src/overview/PerformancePage.tsx:1296
+#: src/rules/RuleEditModal.tsx:344
+#: src/settings/settings/SelectorModal.tsx:68
+msgid "Close"
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:343
+msgid "Copying puts this on your clipboard; Ask Claude carries it in the link, which browser history and any URL-logging proxy will keep. Both are a deliberate act — the picker click was not."
+msgstr ""
+
+#. translators: %s: the MCP endpoint URL.
+#: src/overview/components/AskPanel.tsx:352
+#, js-format
+msgid "This site can also expose these numbers to an agent over MCP, at %s. Connecting one is a deliberate act: issue a scoped session under Nodes → Sessions and configure your client with it."
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:362
+msgid "The brief that leaves this page"
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:373
+msgid "Copied."
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:383
+msgid "Ask Claude"
+msgstr ""
+
+#: src/overview/components/AskPanel.tsx:390
+msgid "Copy brief"
+msgstr ""
+
+#: src/overview/components/BreakdownControls.tsx:125
+msgid "Type a filter as field=value, or field!=value to leave it out."
+msgstr ""
+
+#. translators: %s: the field name typed.
+#: src/overview/components/BreakdownControls.tsx:135
+#, js-format
+msgid "No field %s to filter on."
+msgstr ""
+
+#: src/overview/components/BreakdownControls.tsx:223
+msgid "Filter"
+msgstr ""
+
+#: src/overview/components/BreakdownControls.tsx:224
+msgid "Filter, e.g. status_class=5xx"
+msgstr ""
+
+#: src/overview/components/BreakdownControls.tsx:271
+#: src/overview/constants.ts:93
+msgid "Server"
+msgstr ""
+
+#: src/overview/components/BreakdownControls.tsx:280
+msgid "Metric"
+msgstr ""
+
+#: src/overview/components/BreakdownControls.tsx:288
+msgid "Breakdown"
+msgstr ""
+
+#: src/overview/components/BreakdownControls.tsx:296
+msgid "Then by"
+msgstr ""
+
+#: src/overview/components/BreakdownControls.tsx:300
+msgid "None"
+msgstr ""
+
+#. translators: %s: the breakdown dimensions' labels, e.g. User Agent.
+#: src/overview/components/BreakdownControls.tsx:380
+#, js-format
+msgid "No %s data in this window."
+msgstr ""
+
+#. translators: 1: what was typed, 2: a time, 3: a range of times.
+#: src/overview/components/BucketField.tsx:146
+#, js-format
+msgid "\"%1$s\" is not a time: type %2$s, or %3$s."
+msgstr ""
+
+#. translators: %s: the range as typed.
+#: src/overview/components/BucketField.tsx:161
+#, js-format
+msgid "%s does not end after it starts."
+msgstr ""
+
+#. translators: 1: the range as typed, 2: the range reversed.
+#: src/overview/components/BucketField.tsx:177
+#, js-format
+msgid "%1$s runs backwards; did you mean %2$s?"
+msgstr ""
+
+#. translators: %s: a local time as typed, e.g. 17:30.
+#: src/overview/components/BucketField.tsx:197
+#, js-format
+msgid "No charted bucket closes at %s."
+msgstr ""
+
+#. translators: %s: a local time as typed, e.g. 16:55.
+#: src/overview/components/BucketField.tsx:210
+#, js-format
+msgid "No charted bucket opens at %s."
+msgstr ""
+
+#. translators: %s: a time.
+#: src/overview/components/BucketField.tsx:315
+#, js-format
+msgid "Time, e.g. %s"
+msgstr ""
+
+#. translators: 1: a time, 2: a 12-hour time, 3: a range of times.
+#: src/overview/components/BucketField.tsx:322
+#, js-format
+msgid "%1$s, %2$s or %3$s, in local time"
+msgstr ""
+
+#. translators: 1: a time, 2: a range of times.
+#: src/overview/components/BucketField.tsx:332
+#, js-format
+msgid "%1$s or %2$s, in local time"
+msgstr ""
+
+#. translators: %s: where the finding was measured.
+#: src/overview/components/FindingList.tsx:69
+#, js-format
+msgid "measured: %s"
+msgstr ""
+
+#: src/overview/components/FindingList.tsx:83
+msgid "— more visibility"
+msgstr ""
+
+#: src/overview/components/FindingList.tsx:87
+msgid "— less noise"
+msgstr ""
+
+#. translators: %s: how to reverse the proposed rule edit.
+#: src/overview/components/FindingList.tsx:95
+#, js-format
+msgid "undo: %s"
+msgstr ""
+
+#: src/overview/components/FindingList.tsx:126
+msgid "Nothing stands out in the numbers here."
+msgstr ""
+
+#. translators: 1: file:line the fatal was raised at, 2: plugin slug.
+#: src/overview/components/LogEntriesTable.tsx:419
+#, js-format
+msgid "%1$s (plugin %2$s)"
+msgstr ""
+
+#. translators: %d: rows a query selected, or a write touched.
+#: src/overview/components/LogEntriesTable.tsx:1216
+#, js-format
+msgid "%d row"
+msgid_plural "%d rows"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of nested log entries hidden inside this collapsed pair.
+#: src/overview/components/LogEntriesTable.tsx:1309
+#, js-format
+msgid "[%d entry]"
+msgid_plural "[%d entries]"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/overview/components/LogEntriesTable.tsx:1417
+#: src/overview/RequestProfile.tsx:332
+msgid "Show less"
+msgstr ""
+
+#: src/overview/components/LogEntriesTable.tsx:1418
+msgid "Show more"
+msgstr ""
+
+#. translators: %d: number of log entries in the request.
+#: src/overview/components/LogEntriesTable.tsx:1496
+#, js-format
+msgid "Log Entries (%d)"
+msgstr ""
+
+#: src/overview/components/LogEntriesTable.tsx:1507
+msgid "Fold All"
+msgstr ""
+
+#: src/overview/components/LogEntriesTable.tsx:1514
+msgid "Unfold All"
+msgstr ""
+
+#: src/overview/components/LogEntriesTable.tsx:1521
+msgid "Search entries"
+msgstr ""
+
+#: src/overview/components/LogEntriesTable.tsx:1525
+msgid "Search entries…"
+msgstr ""
+
+#: src/overview/components/LogEntriesTable.tsx:1554
+msgid "No matches"
+msgstr ""
+
+#. translators: %d: number of entries matching the search query.
+#. translators: %d: number of matching lines in the request.
+#: src/overview/components/LogEntriesTable.tsx:1567
+#: src/overview/components/PerformanceHeader.tsx:182
+#, js-format
+msgid "%d match"
+msgid_plural "%d matches"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/overview/components/LogEntriesTable.tsx:1581
+msgid "Previous match (p)"
+msgstr ""
+
+#: src/overview/components/LogEntriesTable.tsx:1593
+msgid "Next match (n)"
+msgstr ""
+
+#: src/overview/components/LogEntriesTable.tsx:1675
+msgid "Click to highlight pair"
+msgstr ""
+
+#. translators: %s: peak memory in megabytes, e.g. "94.25".
+#: src/overview/components/MemoryTrack.tsx:139
+#, js-format
+msgid "%s MB"
+msgstr ""
+
+#: src/overview/components/MemoryTrack.tsx:147
+msgid "Peak memory"
+msgstr ""
+
+#. translators: %s: peak memory, e.g. "94.25 MB".
+#: src/overview/components/MemoryTrack.tsx:157
+#, js-format
+msgid "Peak memory across the request, high-water mark %s"
+msgstr ""
+
+#: src/overview/components/MemoryTrack.tsx:187
+msgid "0"
+msgstr ""
+
+#: src/overview/components/PerformanceHeader.tsx:90
+msgid "Request ID or /url pattern"
+msgstr ""
+
+#: src/overview/components/PerformanceHeader.tsx:94
+msgid "Request ID or /url pattern…"
+msgstr ""
+
+#: src/overview/components/PerformanceHeader.tsx:113
+msgid "Searching…"
+msgstr ""
+
+#: src/overview/components/PerformanceHeader.tsx:131
+msgid "Refresh:"
+msgstr ""
+
+#: src/overview/components/PerformanceHeader.tsx:160
+msgid "Matches in recent traffic"
+msgstr ""
+
+#: src/overview/components/PerformanceHeader.tsx:197
+msgid "Showing first results — narrow your search for more."
+msgstr ""
+
+#: src/overview/components/RequestTable.tsx:99
+#: src/overview/constants.ts:120
+msgid "Method"
+msgstr ""
+
+#: src/overview/components/RequestTable.tsx:140
+#: src/overview/UrlTable.tsx:264
+msgid "Mem"
+msgstr ""
+
+#: src/overview/components/RequestTable.tsx:382
+msgid "Recent Requests"
+msgstr ""
+
+#. translators: %d: number of recent requests shown.
+#: src/overview/components/RequestTable.tsx:385
+#, js-format
+msgid "Recent Requests (%d)"
+msgstr ""
+
+#. translators: %s: the error message.
+#: src/overview/components/RequestTable.tsx:402
+#, js-format
+msgid "Could not list requests: %s"
+msgstr ""
+
+#: src/overview/components/RequestTable.tsx:438
+msgid "Loading requests…"
+msgstr ""
+
+#: src/overview/components/RequestTable.tsx:442
+msgid "No requests to display"
+msgstr ""
+
+#: src/overview/components/RequestTrace.tsx:50
+msgid "Request Trace"
+msgstr ""
+
+#: src/overview/components/RequestTrace.tsx:82
+msgid "Loading chart…"
+msgstr ""
+
+#: src/overview/components/RequestTrace.tsx:113
+msgid "The flame lookup ran out of time, so the trace is not shown here; one may still have been recorded."
+msgstr ""
+
+#: src/overview/constants.ts:98
+msgid "URL Hash"
+msgstr ""
+
+#: src/overview/constants.ts:104
+msgid "Page Hash"
+msgstr ""
+
+#: src/overview/constants.ts:110
+msgid "Status Code"
+msgstr ""
+
+#: src/overview/constants.ts:115
+msgid "Status Class"
+msgstr ""
+
+#: src/overview/constants.ts:125
+msgid "Country"
+msgstr ""
+
+#: src/overview/constants.ts:130
+msgid "User Agent"
+msgstr ""
+
+#: src/overview/constants.ts:135
+msgid "JA4 Hash"
+msgstr ""
+
+#: src/overview/constants.ts:140
+msgid "From"
+msgstr ""
+
+#: src/overview/constants.ts:145
+msgid "Worker"
+msgstr ""
+
+#: src/overview/constants.ts:150
+msgid "Profiled"
+msgstr ""
+
+#: src/overview/constants.ts:155
+msgid "Error"
+msgstr ""
+
+#. translators: %d: how many further lines the frame's message holds.
+#: src/overview/FlameGraph.tsx:164
+#, js-format
+msgid "… %d more lines"
+msgstr ""
+
+#. translators: 1: node name, 2: percent of parent, 3: percent of total, 4: duration in milliseconds.
+#: src/overview/FlameGraph.tsx:211
+#, js-format
+msgid "%1$s - %2$s%% of parent, %3$s%% of total, %4$sms"
+msgstr ""
+
+#. translators: 1: node name, 2: percent of total, 3: duration in milliseconds.
+#: src/overview/FlameGraph.tsx:223
+#, js-format
+msgid "%1$s - %2$s%%, %3$sms"
+msgstr ""
+
+#: src/overview/FlameGraph.tsx:1094
+msgid "No flame graph data available."
+msgstr ""
+
+#: src/overview/index.tsx:74
+msgid "An error occurred"
+msgstr ""
+
+#: src/overview/index.tsx:92
+msgid "Performance Overview"
+msgstr ""
+
+#: src/overview/index.tsx:114
+msgid "Loading dashboard…"
+msgstr ""
+
+#: src/overview/layout-editor.tsx:27
+msgid "Edit the URL window layout"
+msgstr ""
+
+#: src/overview/layout-editor.tsx:34
+msgid "Edit the request window layout"
+msgstr ""
+
+#: src/overview/layout-editor.tsx:48
+msgid "Edit the Performance layout"
+msgstr ""
+
+#: src/overview/OwnerTable.tsx:116
+msgid "Owner"
+msgstr ""
+
+#: src/overview/OwnerTable.tsx:118
+#: src/overview/RequestProfile.tsx:503
+msgid "% of Total"
+msgstr ""
+
+#: src/overview/OwnerTable.tsx:119
+#: src/overview/RequestProfile.tsx:510
+msgid "Count"
+msgstr ""
+
+#: src/overview/OwnerTable.tsx:125
+msgid "Time By Owner"
+msgstr ""
+
+#. translators: %d: number of additional owners that can be shown.
+#: src/overview/OwnerTable.tsx:195
+#, js-format
+msgid "Show %d more owner"
+msgid_plural "Show %d more owners"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/overview/OwnerTable.tsx:208
+#: src/overview/RequestProfile.tsx:612
+msgid "Total Profiled"
+msgstr ""
+
+#: src/overview/OwnerTable.tsx:233
+msgid "Self time by the code that ran it. Listeners on significant hooks, queries and HTTP calls (to the code that asked) and plugin loads are attributed; time in an unmarked hook counts toward the enclosing owner."
+msgstr ""
+
+#: src/overview/OwnerTable.tsx:238
+msgid "Times and counts are per request."
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:147
+msgid "Unknown URL"
+msgstr ""
+
+#. translators: %s: the request ID that was searched for.
+#: src/overview/PerformancePage.tsx:835
+#, js-format
+msgid "Request \"%s\" not found — prefix with / to search recent traffic"
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:904
+msgid "grep_requests answered in a shape this page does not read."
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:918
+msgid "No matches in recent traffic"
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:1078
+msgid "Could not save the logging rule."
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:1111
+msgid "Could not delete the logging rule."
+msgstr ""
+
+#. translators: %s: the request ID.
+#: src/overview/PerformancePage.tsx:1288
+#, js-format
+msgid "Request: %s"
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:1312
+msgid "Back to URL details"
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:1348
+msgid "Edit logging rule"
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:1352
+msgid "Log this URL"
+msgstr ""
+
+#. translators: %s: the error message.
+#: src/overview/PerformancePage.tsx:1378
+#, js-format
+msgid "Could not load this URL: %s"
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:1384
+msgid "Loading URL…"
+msgstr ""
+
+#. translators: %s: the error message.
+#: src/overview/PerformancePage.tsx:1416
+#, js-format
+msgid "Could not load this request: %s"
+msgstr ""
+
+#: src/overview/PerformancePage.tsx:1422
+msgid "Loading request…"
+msgstr ""
+
+#: src/overview/requestDetail.ts:85
+msgid "dump_request answered a record this dashboard does not read."
+msgstr ""
+
+#. translators: %s: the category the origins break down.
+#: src/overview/RequestProfile.tsx:117
+#, js-format
+msgid "%s by origin"
+msgstr ""
+
+#: src/overview/RequestProfile.tsx:132
+msgid "(anonymous)"
+msgstr ""
+
+#. translators: %d: number of additional entries not shown.
+#: src/overview/RequestProfile.tsx:153
+#, js-format
+msgid "… and %d more"
+msgstr ""
+
+#: src/overview/RequestProfile.tsx:363
+msgid "Time Breakdown"
+msgstr ""
+
+#: src/overview/RequestProfile.tsx:495
+msgid "Category"
+msgstr ""
+
+#. translators: %d: number of additional categories that can be shown.
+#: src/overview/RequestProfile.tsx:598
+#, js-format
+msgid "Show %d more category"
+msgid_plural "Show %d more categories"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of requests, 2: the server name.
+#: src/overview/RequestProfile.tsx:712
+#, js-format
+msgid "Average breakdown across %1$d request on %2$s"
+msgid_plural "Average breakdown across %1$d requests on %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of requests.
+#: src/overview/RequestProfile.tsx:723
+#, js-format
+msgid "Average breakdown across %d request"
+msgid_plural "Average breakdown across %d requests"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/overview/ResponseTimeChart.tsx:233
+msgid "Response Time"
+msgstr ""
+
+#. translators: %s: average response time, e.g. 68ms or 130s.
+#: src/overview/ResponseTimeChart.tsx:278
+#, js-format
+msgid "avg: %s"
+msgstr ""
+
+#. translators: %s: HTTP status code.
+#: src/overview/ResponseTimeChart.tsx:317
+#, js-format
+msgid "Status: %s"
+msgstr ""
+
+#: src/overview/ResponseTimeChart.tsx:320
+msgid "N/A"
+msgstr ""
+
+#. translators: %d: duration in milliseconds.
+#: src/overview/ResponseTimeChart.tsx:324
+#, js-format
+msgid "Duration: %dms"
+msgstr ""
+
+#: src/overview/ResponseTimeChart.tsx:330
+msgid "Click to view details"
+msgstr ""
+
+#: src/overview/ResponseTimeChart.tsx:350
+msgid "Response Times (Recent Requests)"
+msgstr ""
+
+#: src/overview/sources.ts:700
+msgid "query answered in a shape this page does not read."
+msgstr ""
+
+#: src/overview/sources.ts:710
+msgid "overview answered in a shape this page does not read."
+msgstr ""
+
+#: src/overview/sources.ts:720
+msgid "dump_url answered a record this page does not read."
+msgstr ""
+
+#: src/overview/sources.ts:730
+msgid "urls answered in a shape this page does not read."
+msgstr ""
+
+#: src/overview/sources.ts:813
+msgid "Performance overview"
+msgstr ""
+
+#: src/overview/sources.ts:848
+msgid "Pages"
+msgstr ""
+
+#. translators: %s: the span the window covers, e.g. 2 hours.
+#: src/overview/sources.ts:871
+#, js-format
+msgid "The last %s in five-minute buckets, the current one so far."
+msgstr ""
+
+#: src/overview/sources.ts:881
+msgid "Unique URLs"
+msgstr ""
+
+#: src/overview/sources.ts:886
+msgid "Total Requests"
+msgstr ""
+
+#: src/overview/sources.ts:891
+msgid "Total Errors"
+msgstr ""
+
+#: src/overview/sources.ts:896
+msgid "Avg Response"
+msgstr ""
+
+#: src/overview/sources.ts:901
+msgid "Req/s"
+msgstr ""
+
+#: src/overview/sources.ts:915
+msgid "Request chart"
+msgstr ""
+
+#: src/overview/sources.ts:924
+msgid "Category chart"
+msgstr ""
+
+#: src/overview/sources.ts:960
+msgid "URL detail"
+msgstr ""
+
+#: src/overview/sources.ts:974
+msgid "req/s"
+msgstr ""
+
+#: src/overview/sources.ts:979
+msgid "errors"
+msgstr ""
+
+#: src/overview/sources.ts:984
+msgid "err"
+msgstr ""
+
+#: src/overview/sources.ts:989
+msgid "avg"
+msgstr ""
+
+#: src/overview/sources.ts:994
+msgid "p50"
+msgstr ""
+
+#: src/overview/sources.ts:999
+msgid "p95"
+msgstr ""
+
+#: src/overview/sources.ts:1004
+msgid "p99"
+msgstr ""
+
+#: src/overview/sources.ts:1009
+msgid "mem"
+msgstr ""
+
+#: src/overview/sources.ts:1018
+msgid "URL request chart"
+msgstr ""
+
+#: src/overview/sources.ts:1034
+msgid "URL category chart"
+msgstr ""
+
+#: src/overview/sources.ts:1046
+msgid "Request detail"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:208
+msgid "Reqs"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:248
+msgid "Avg"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:253
+msgid "Min"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:258
+msgid "Max"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:271
+msgid "Last seen"
+msgstr ""
+
+#. translators: %s: the error message.
+#: src/overview/UrlTable.tsx:413
+#: src/overview/UrlTable.tsx:716
+#, js-format
+msgid "Could not load URLs: %s"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:418
+#: src/overview/UrlTable.tsx:719
+msgid "Loading URLs…"
+msgstr ""
+
+#. translators: %s: the URL search term.
+#: src/overview/UrlTable.tsx:423
+#, js-format
+msgid "No URLs match \"%s\""
+msgstr ""
+
+#: src/overview/UrlTable.tsx:426
+msgid "No URLs to display"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:974
+msgid "Search by whole URL word"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:978
+msgid "Search by whole URL word…"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:997
+msgid "Showing Workers"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:998
+msgid "Include Workers"
+msgstr ""
+
+#. translators: 1: how many URLs the page holds past those listed, 2: how many the server lists under one page.
+#: src/overview/UrlTable.tsx:1077
+#, js-format
+msgid "%1$s more URL, past the first %2$s the server lists"
+msgid_plural "%1$s more URLs, past the first %2$s the server lists"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: first row number on the page, 2: last row number on the page, 3: total number of pages listed.
+#: src/overview/UrlTable.tsx:1115
+#, js-format
+msgid "%1$s–%2$s of %3$s pages"
+msgstr ""
+
+#. translators: %s: number of pages in the table.
+#: src/overview/UrlTable.tsx:1129
+#, js-format
+msgid "%s page"
+msgid_plural "%s pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/overview/UrlTable.tsx:1146
+msgid "Prev"
+msgstr ""
+
+#. translators: 1: current page number, 2: total number of pages.
+#: src/overview/UrlTable.tsx:1151
+#, js-format
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: src/overview/UrlTable.tsx:1165
+msgid "Next"
+msgstr ""
+
+#: src/rules/constants.ts:54
+msgid "dump answered rules this editor does not read."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:91
+msgid "Group paths needs a prefix pattern, with no ?."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:97
+msgid "Group paths cannot fold every path on the site into one page."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:201
+msgid "Press Enter to add one. Each is timed per callback, and auto-disable never removes it."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:278
+msgid "Pattern is required."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:285
+msgid "Sample frequency must be a number from 0 to 1."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:341
+msgid "Edit rule"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:342
+msgid "Add rule"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:350
+msgid "URL pattern"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:354
+msgid "A prefix like /blog, or an exact match ending in ? (e.g. /about?)."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:366
+msgid "Group paths"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:370
+msgid "Lists every path under this prefix under the prefix's page, as though the rest of the path were its query string, so /author/sociales/page/2 is a shape of /author/sociales. Prefix patterns only."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:381
+#: src/rules/RulesAdmin.tsx:326
+msgid "Action"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:386
+#: src/rules/RulesAdmin.tsx:102
+msgid "Log"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:393
+#: src/rules/RulesAdmin.tsx:103
+msgid "Skip"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:411
+msgid "Sample frequency"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:415
+msgid "The share of matching requests this rule logs, from 0 to 1. 0.1 logs about 1 in 10; 1 logs every one."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:427
+#: src/rules/RulesAdmin.tsx:329
+msgid "Hooks"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:437
+msgid "Select Hooks"
+msgstr ""
+
+#. translators: %d: number of selected hooks.
+#. translators: %d: number of hooks on the rule.
+#: src/rules/RuleEditModal.tsx:445
+#: src/rules/RulesAdmin.tsx:131
+#, js-format
+msgid "%d hook"
+msgid_plural "%d hooks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/rules/RuleEditModal.tsx:458
+msgid "Custom events"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:470
+msgid "Select Events"
+msgstr ""
+
+#. translators: %d: number of selected custom events.
+#. translators: %d: number of custom events on the rule.
+#: src/rules/RuleEditModal.tsx:478
+#: src/rules/RulesAdmin.tsx:145
+#, js-format
+msgid "%d event"
+msgid_plural "%d events"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/rules/RuleEditModal.tsx:491
+#: src/settings/settings/HookSelectorModal.tsx:250
+msgid "Plugin time"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:501
+msgid "Measure plugin time"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:507
+msgid "Adds the lifecycle hooks, sql and http"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:519
+msgid "Significant events"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:536
+msgid "Auto-disable threshold"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:540
+msgid "Occurrence count before an event auto-disables. 0 = off."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:552
+msgid "Auto-protect time threshold (ms)"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:556
+msgid "Duration in ms above which a slow event is protected. 0 = off."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:568
+msgid "Log database queries"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:572
+msgid "Times every query as its own flame span. Each query adds two entries to the request's log, so a request running hundreds of them leaves a large record, which may be folded under memory pressure."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:582
+msgid "Log HTTP requests"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:586
+msgid "Times every outbound HTTP request as its own flame span. Each outbound call adds two entries to the request's log."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:596
+msgid "Log plugin load time"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:600
+msgid "Times each site-activated plugin as its own flame span. The measuring happens either way; this is two log entries per plugin, before the request does any work."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:610
+msgid "Log peak memory on every span"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:614
+msgid "Adds the process's peak memory to every span's close, so memory growth reads across the request's timeline. The request's own close carries it either way."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:624
+msgid "Log request context"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:628
+msgid "Adds one entry to the request's log naming the template WordPress included, the rewrite rule and query it matched, its query vars and the conditionals the main query answers true."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:638
+msgid "Log object cache counts"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:642
+msgid "Adds one entry to the request's log counting its object-cache hits and misses."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:652
+msgid "Log resource usage"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:656
+msgid "Adds two entries to the request's log, its CPU time, page faults, I/O blocks and context switches at the start and at the end. The CPU figures beside a finding's gaps come from these."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:666
+msgid "Log PHP errors"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:670
+msgid "Adds one entry to the request's log for each distinct PHP warning, notice or deprecation, and for each of WordPress's own deprecation and misuse notices, naming the file, the line and the plugin or theme that owns it. A repeat is counted, not logged, in one entry at the request's end. Errors PHP or WordPress would have hidden are logged too, and marked silenced."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:680
+msgid "Flush every line"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:684
+msgid "Writes each entry to disk as it is logged, so the last line before a crash or an out-of-memory kill survives. Costs one write per entry."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:695
+msgid "Trace hook callers"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:701
+msgid "Labels every hook span with who called it, so a hook that runs many times splits by caller in the flame graph. The number traces that many calls from each CALLER of a hook, query shape or outbound URL further, recording the twenty frames above each — expensive, so 1 already reaches every caller. At 0 every span still carries its label and none records a backtrace."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:705
+msgid "Labels every hook span with who called it, so a hook that runs many times splits by caller in the flame graph."
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:720
+msgid "Calls traced per caller of each hook, query shape and URL"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:729
+msgid "traced per caller of each hook, query shape and URL"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:759
+msgid "Confirm delete"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:763
+#: src/rules/RulesAdmin.tsx:356
+msgid "Delete rule"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:781
+#: src/rules/RulesAdmin.tsx:366
+#: src/rules/RulesAdmin.tsx:380
+msgid "Cancel"
+msgstr ""
+
+#: src/rules/RuleEditModal.tsx:784
+msgid "Save rule"
+msgstr ""
+
+#. translators: %d: auto-disable occurrence count.
+#: src/rules/RulesAdmin.tsx:48
+#, js-format
+msgid "disable @%d"
+msgstr ""
+
+#. translators: %s: auto-protect time threshold in ms.
+#: src/rules/RulesAdmin.tsx:57
+#, js-format
+msgid "protect @%sms"
+msgstr ""
+
+#. translators: %s: the share of matching requests logged, as a percentage.
+#: src/rules/RulesAdmin.tsx:109
+#, js-format
+msgid "%s sampled"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:119
+msgid "groups paths"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:162
+msgid "Edit"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:169
+#: src/rules/RulesAdmin.tsx:365
+msgid "Delete"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:253
+msgid "Loading rules…"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:276
+msgid "No rules configured."
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:299
+msgid "+ Add Rule"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:305
+#: src/rules/RulesAdmin.tsx:309
+msgid "Reset rules to defaults"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:323
+msgid "Pattern"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:335
+msgid "Auto-tune"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:338
+msgid "Actions"
+msgstr ""
+
+#. translators: %s: the rule's URL pattern.
+#: src/rules/RulesAdmin.tsx:359
+#, js-format
+msgid "Are you sure you want to delete the rule for %s?"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:374
+msgid "Reset rules"
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:375
+msgid "Are you sure you want to discard every rule you have configured and go back to the shipped defaults? This cannot be undone."
+msgstr ""
+
+#: src/rules/RulesAdmin.tsx:379
+msgid "Reset"
+msgstr ""
+
+#: src/settings/nodes/register.ts:102
+msgid "list_hooks answered a catalog this picker does not read."
+msgstr ""
+
+#: src/settings/settings/CustomEventSelectorModal.tsx:78
+msgid "Select Custom Events to Log"
+msgstr ""
+
+#: src/settings/settings/CustomEventSelectorModal.tsx:87
+msgid "Search events…"
+msgstr ""
+
+#: src/settings/settings/CustomEventSelectorModal.tsx:98
+#: src/settings/settings/HookSelectorModal.tsx:231
+msgid "Select All"
+msgstr ""
+
+#: src/settings/settings/CustomEventSelectorModal.tsx:105
+#: src/settings/settings/HookSelectorModal.tsx:262
+msgid "Clear All"
+msgstr ""
+
+#. translators: %d: number of currently selected events.
+#. translators: %d: number of currently selected hooks.
+#: src/settings/settings/CustomEventSelectorModal.tsx:123
+#: src/settings/settings/HookSelectorModal.tsx:280
+#, js-format
+msgid "Apply (%d)"
+msgstr ""
+
+#. translators: 1: number of selected events, 2: total number of events.
+#: src/settings/settings/CustomEventSelectorModal.tsx:133
+#, js-format
+msgid "%1$d of %2$d event selected"
+msgid_plural "%1$d of %2$d events selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/settings/settings/HookSelectorModal.tsx:203
+msgid "Select Hooks to Skip"
+msgstr ""
+
+#: src/settings/settings/HookSelectorModal.tsx:207
+msgid "Select Hooks to Log"
+msgstr ""
+
+#: src/settings/settings/HookSelectorModal.tsx:214
+msgid "Search hooks…"
+msgstr ""
+
+#. translators: %d: number of hooks matching the current search filter.
+#: src/settings/settings/HookSelectorModal.tsx:225
+#, js-format
+msgid "Select Matches (%d)"
+msgstr ""
+
+#: src/settings/settings/HookSelectorModal.tsx:243
+msgid "Recommended"
+msgstr ""
+
+#: src/settings/settings/HookSelectorModal.tsx:258
+msgid "Clear Matches"
+msgstr ""
+
+#: src/settings/settings/HookSelectorModal.tsx:299
+msgid "Loading registered hooks…"
+msgstr ""
+
+#: src/settings/settings/HookSelectorModal.tsx:419
+msgid "noisy"
+msgstr ""
+
+#: src/settings/settings/TagInputField.tsx:103
+msgid "Add a hook or event"
+msgstr ""
 
 #. Plugin Name of the plugin
 #: newspack-event-logger-nodes.php
@@ -113,1665 +1806,4 @@ msgstr ""
 #: newspack-event-logger-nodes.php:484
 #, php-format
 msgid "Newspack Event Logger Nodes published an empty %1$s list: %2$s"
-msgstr ""
-
-#: src/components/errorStatus.js:32
-msgid "Fatal error"
-msgstr ""
-
-#: src/components/errorStatus.js:36
-msgid "Timed out (orphaned request)"
-msgstr ""
-
-#: src/components/errorStatus.js:43
-msgid "Aborted (worker stopped mid-request)"
-msgstr ""
-
-#: src/components/errorStatus.js:50
-msgid "Incomplete (gap in the log)"
-msgstr ""
-
-#: src/components/LoadingFallback.js:29
-#: src/current-request/CurrentRequestTab.js:159
-#: src/overview/components/BreakdownControls.js:246
-msgid "Loading…"
-msgstr ""
-
-#: src/components/RequestSummary.js:31
-msgid "URL:"
-msgstr ""
-
-#: src/components/RequestSummary.js:34
-msgid "not recorded"
-msgstr ""
-
-#: src/components/RequestSummary.js:38
-msgid "Time:"
-msgstr ""
-
-#: src/components/RequestSummary.js:46
-msgid "Duration:"
-msgstr ""
-
-#: src/components/RequestSummary.js:53
-msgid "Memory:"
-msgstr ""
-
-#: src/components/RequestSummary.js:65
-msgid "Status:"
-msgstr ""
-
-#. translators: %s: the token's label.
-#: src/components/TokenInput.js:56
-#, js-format
-msgid "Remove %s"
-msgstr ""
-
-#: src/components/TokenInput.js:93
-msgid "Clear all"
-msgstr ""
-
-#: src/current-request/CurrentRequestTab.js:147
-msgid "No request to inspect on this page yet."
-msgstr ""
-
-#: src/current-request/CurrentRequestTab.js:176
-msgid "This request is still processing — it hasn’t been logged yet."
-msgstr ""
-
-#: src/current-request/CurrentRequestTab.js:196
-msgid "Request:"
-msgstr ""
-
-#: src/current-request/CurrentRequestTab.js:202
-msgid "View full trace"
-msgstr ""
-
-#: src/current-request/CurrentRequestTab.js:214
-#: src/overview/blocks/request-window.js:99
-msgid "Findings"
-msgstr ""
-
-#: src/current-request/index.js:27
-msgid "Request"
-msgstr ""
-
-#: src/log-pages/GyroscopeControls.js:123
-msgid "Refresh interval (also press 0–9 keys)"
-msgstr ""
-
-#. translators: %s: the page's name, such as Request Log.
-#: src/log-pages/layout-editor.js:25
-#, js-format
-msgid "Edit the %s layout"
-msgstr ""
-
-#: src/log-pages/logPageData.js:33
-msgid "Request Log"
-msgstr ""
-
-#: src/log-pages/logPageData.js:39
-msgid "Error Log"
-msgstr ""
-
-#: src/log-pages/logPageData.js:45
-msgid "Gyroscope"
-msgstr ""
-
-#. translators: %s: requests-per-second rate, formatted to one decimal place.
-#: src/log-pages/sources.js:89
-#, js-format
-msgid "%s req/s"
-msgstr ""
-
-#. translators: %d: number of rows the ring holds.
-#. translators: %d: number of in-flight requests.
-#: src/log-pages/sources.js:103
-#: src/log-pages/sources.js:358
-#, js-format
-msgid "%d request"
-msgid_plural "%d requests"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: 1: rows shown, 2: rows the ring holds.
-#: src/log-pages/sources.js:110
-#, js-format
-msgid "%1$d / %2$d request"
-msgid_plural "%1$d / %2$d requests"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/log-pages/sources.js:119
-msgid "Request log"
-msgstr ""
-
-#: src/log-pages/sources.js:128
-msgid "Filter by URL…"
-msgstr ""
-
-#: src/log-pages/sources.js:132
-msgid "Request completion time"
-msgstr ""
-
-#: src/log-pages/sources.js:146
-#: src/overview/components/RequestTable.js:99
-msgid "Duration"
-msgstr ""
-
-#: src/log-pages/sources.js:147
-msgid "Request duration"
-msgstr ""
-
-#. translators: %d: number of rows the ring holds.
-#: src/log-pages/sources.js:220
-#, js-format
-msgid "%d entry"
-msgid_plural "%d entries"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: 1: rows shown, 2: rows the ring holds.
-#: src/log-pages/sources.js:227
-#, js-format
-msgid "%1$d / %2$d entry"
-msgid_plural "%1$d / %2$d entries"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/log-pages/sources.js:236
-msgid "Error log"
-msgstr ""
-
-#. translators: %s: entries-per-second rate, formatted to one decimal place.
-#: src/log-pages/sources.js:246
-#, js-format
-msgid "%s entries/s"
-msgstr ""
-
-#: src/log-pages/sources.js:248
-msgid "Filter by URL, keyword, message, or request ID…"
-msgstr ""
-
-#: src/log-pages/sources.js:254
-msgid "Error timestamp"
-msgstr ""
-
-#: src/log-pages/sources.js:263
-#: src/overview/components/LogEntriesTable.js:1541
-msgid "Keyword"
-msgstr ""
-
-#: src/log-pages/sources.js:264
-msgid "Error/warning keyword"
-msgstr ""
-
-#: src/log-pages/sources.js:272
-#: src/overview/components/LogEntriesTable.js:1547
-msgid "Message"
-msgstr ""
-
-#: src/log-pages/sources.js:273
-msgid "Error message"
-msgstr ""
-
-#: src/log-pages/sources.js:346
-msgid "In-flight requests"
-msgstr ""
-
-#: src/log-pages/sources.js:366
-msgid "No active requests."
-msgstr ""
-
-#: src/log-pages/sources.js:375
-msgid "State"
-msgstr ""
-
-#: src/log-pages/sources.js:376
-msgid "What the request is currently doing"
-msgstr ""
-
-#: src/log-pages/sources.js:384
-msgid "What"
-msgstr ""
-
-#: src/log-pages/sources.js:385
-msgid "Details: query text, template name, hook name, etc."
-msgstr ""
-
-#: src/log-pages/sources.js:399
-msgid "Est"
-msgstr ""
-
-#: src/log-pages/sources.js:400
-msgid "Estimated request duration (accounts for display delay)"
-msgstr ""
-
-#: src/log-pages/sources.js:408
-msgid "Request duration from server logs only (ignores display delay)"
-msgstr ""
-
-#: src/log-pages/sources.js:416
-msgid "Age"
-msgstr ""
-
-#: src/log-pages/sources.js:417
-msgid "Display delay - how far behind real-time this view is"
-msgstr ""
-
-#: src/log-pages/sources.js:425
-msgid "Lag"
-msgstr ""
-
-#: src/log-pages/sources.js:426
-msgid "Server processing delay - high values mean the log processor is backed up"
-msgstr ""
-
-#: src/log-table/logTable.js:32
-#: src/overview/CategoryTimeChart.js:69
-#: src/overview/components/BucketField.js:288
-#: src/overview/components/LogEntriesTable.js:1538
-#: src/overview/components/RequestTable.js:63
-#: src/overview/OwnerTable.js:74
-#: src/overview/RequestProfile.js:413
-msgid "Time"
-msgstr ""
-
-#: src/log-table/logTable.js:36
-#: src/overview/components/RequestTable.js:74
-msgid "Request ID"
-msgstr ""
-
-#: src/log-table/logTable.js:37
-msgid "Unique request identifier - click to view its full trace"
-msgstr ""
-
-#: src/log-table/logTable.js:44
-#: src/overview/UrlTable.js:159
-msgid "URL"
-msgstr ""
-
-#: src/log-table/logTable.js:45
-msgid "Request method and URL - click to view URL stats"
-msgstr ""
-
-#: src/log-table/logTable.js:52
-#: src/overview/components/RequestTable.js:82
-msgid "Status"
-msgstr ""
-
-#: src/log-table/logTable.js:53
-msgid "HTTP status code"
-msgstr ""
-
-#: src/log-table/logTable.js:57
-msgid "IP"
-msgstr ""
-
-#: src/log-table/logTable.js:58
-msgid "Client IP address"
-msgstr ""
-
-#: src/log-table/logTable.js:62
-msgid "UA"
-msgstr ""
-
-#: src/log-table/logTable.js:63
-msgid "Browser/client identifier"
-msgstr ""
-
-#: src/log-table/logTable.js:119
-msgid "View request trace"
-msgstr ""
-
-#: src/log-table/logTable.js:146
-msgid "View URL stats"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:257
-#: src/overview/constants.js:53
-msgid "Request Volume"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:258
-#: src/overview/constants.js:57
-msgid "Avg Response Time"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:259
-#: src/overview/constants.js:61
-msgid "Cumulative Response Time"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:263
-#: src/overview/constants.js:65
-#: src/overview/sources.js:438
-msgid "Avg Peak Memory"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:269
-msgid "Requests per 5 min"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:270
-msgid "Time per 5 min"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:290
-msgid "Total of shown"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:291
-msgid "Total"
-msgstr ""
-
-#. translators: 1: metric name (e.g. Request Volume), 2: the span the axis covers (e.g. 2 hours).
-#: src/overview/AggregateTimeChart.js:296
-#, js-format
-msgid "%1$s (Last %2$s)"
-msgstr ""
-
-#: src/overview/AggregateTimeChart.js:298
-msgid "Chart"
-msgstr ""
-
-#: src/overview/blocks/breakdown-bar.js:45
-msgid "All Servers"
-msgstr ""
-
-#: src/overview/blocks/category-chart.js:54
-msgid "No category data in this window."
-msgstr ""
-
-#: src/overview/blocks/profile.js:28
-msgid "No request was profiled in this window."
-msgstr ""
-
-#. translators: %s: the server name being filtered by.
-#: src/overview/blocks/profile.js:44
-#, js-format
-msgid "Time Breakdown (%s)"
-msgstr ""
-
-#: src/overview/blocks/profile.js:50
-msgid "Global Time Breakdown"
-msgstr ""
-
-#: src/overview/blocks/request-window.js:55
-msgid "Error:"
-msgstr ""
-
-#: src/overview/blocks/request-window.js:106
-msgid "No log entries available for this request."
-msgstr ""
-
-#: src/overview/blocks/request-window.js:114
-msgid "Aggregated under load. This request logged more than the worker could hold alongside the others in flight, so repeated spans were merged into one frame each — counts and totals are exact, the sequence is not. Its opening and closing entries are kept in full, and the merged spans sit between them in the log, each showing how many instances it stands for."
-msgstr ""
-
-#: src/overview/blocks/url-table.js:123
-msgid "Pages by Request Count"
-msgstr ""
-
-#. translators: %s: the bucket's local span, e.g. 7:05–7:10 AM.
-#: src/overview/blocks/url-window.js:96
-#, js-format
-msgid "The filters narrow the chart beneath them, the header and the list, which hold %s; the category charts and the profile describe every request to this URL."
-msgstr ""
-
-#: src/overview/blocks/url-window.js:102
-msgid "The filters narrow the chart beneath them, the header and the list; the category charts and the profile describe every request to this URL."
-msgstr ""
-
-#. translators: %s: the bucket's local span, e.g. 7:05–7:10 AM.
-#: src/overview/blocks/url-window.js:109
-#, js-format
-msgid "The charts and the profile describe every request to this URL; the header and the list below hold %s."
-msgstr ""
-
-#: src/overview/blocks/url-window.js:241
-msgid "Aggregate Flame Graph"
-msgstr ""
-
-#: src/overview/blocks/windowQuestions.js:97
-msgid "Invalid URL hash format"
-msgstr ""
-
-#: src/overview/CategoryTimeChart.js:68
-msgid "Time by Category"
-msgstr ""
-
-#: src/overview/CategoryTimeChart.js:73
-msgid "Events by Category"
-msgstr ""
-
-#: src/overview/CategoryTimeChart.js:74
-#: src/rules/RulesAdmin.js:313
-msgid "Events"
-msgstr ""
-
-#: src/overview/CategoryTimeChart.js:78
-msgid "Average Time per Event"
-msgstr ""
-
-#: src/overview/CategoryTimeChart.js:79
-msgid "Time per Event"
-msgstr ""
-
-#. translators: %d: minutes the window spans.
-#: src/overview/chartSlots.js:349
-#, js-format
-msgid "%d minute"
-msgid_plural "%d minutes"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: whole hours the window spans.
-#: src/overview/chartSlots.js:359
-#, js-format
-msgid "%d hour"
-msgid_plural "%d hours"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: 1: whole hours, e.g. 3 hours, 2: the minutes past them, e.g. 5 minutes.
-#: src/overview/chartSlots.js:370
-#, js-format
-msgid "%1$s %2$s"
-msgstr ""
-
-#: src/overview/components/AskPanel.js:112
-msgid "That answered with no brief. Nothing was assembled for what you picked."
-msgstr ""
-
-#: src/overview/components/AskPanel.js:235
-msgid "Cancel — click anything to ask"
-msgstr ""
-
-#: src/overview/components/AskPanel.js:239
-msgid "Ask AI"
-msgstr ""
-
-#. translators: %s: the subject asked about.
-#: src/overview/components/AskPanel.js:291
-#, js-format
-msgid "About this %s"
-msgstr ""
-
-#. translators: %d: how many things were selected.
-#: src/overview/components/AskPanel.js:299
-#, js-format
-msgid "About %d selected things"
-msgstr ""
-
-#: src/overview/components/AskPanel.js:306
-#: src/overview/PerformancePage.js:1178
-#: src/rules/RuleEditModal.js:316
-#: src/settings/settings/SelectorModal.js:55
-msgid "Close"
-msgstr ""
-
-#: src/overview/components/AskPanel.js:319
-msgid "Copying puts this on your clipboard; Ask Claude carries it in the link, which browser history and any URL-logging proxy will keep. Both are a deliberate act — the picker click was not."
-msgstr ""
-
-#. translators: %s: the MCP endpoint URL.
-#: src/overview/components/AskPanel.js:328
-#, js-format
-msgid "This site can also expose these numbers to an agent over MCP, at %s. Connecting one is a deliberate act: issue a scoped session under Nodes → Sessions and configure your client with it."
-msgstr ""
-
-#: src/overview/components/AskPanel.js:338
-msgid "The brief that leaves this page"
-msgstr ""
-
-#: src/overview/components/AskPanel.js:349
-msgid "Copied."
-msgstr ""
-
-#: src/overview/components/AskPanel.js:359
-msgid "Ask Claude"
-msgstr ""
-
-#: src/overview/components/AskPanel.js:366
-msgid "Copy brief"
-msgstr ""
-
-#: src/overview/components/BreakdownControls.js:39
-msgid "Type a filter as field=value, or field!=value to leave it out."
-msgstr ""
-
-#. translators: %s: the field name typed.
-#: src/overview/components/BreakdownControls.js:49
-#, js-format
-msgid "No field %s to filter on."
-msgstr ""
-
-#: src/overview/components/BreakdownControls.js:124
-msgid "Filter"
-msgstr ""
-
-#: src/overview/components/BreakdownControls.js:125
-msgid "Filter, e.g. status_class=5xx"
-msgstr ""
-
-#: src/overview/components/BreakdownControls.js:186
-#: src/overview/constants.js:89
-msgid "Server"
-msgstr ""
-
-#: src/overview/components/BreakdownControls.js:195
-msgid "Metric"
-msgstr ""
-
-#: src/overview/components/BreakdownControls.js:203
-msgid "Breakdown"
-msgstr ""
-
-#: src/overview/components/BreakdownControls.js:211
-msgid "Then by"
-msgstr ""
-
-#: src/overview/components/BreakdownControls.js:215
-msgid "None"
-msgstr ""
-
-#. translators: %s: the breakdown dimensions' labels, e.g. User Agent.
-#: src/overview/components/BreakdownControls.js:307
-#, js-format
-msgid "No %s data in this window."
-msgstr ""
-
-#. translators: 1: what was typed, 2: a time, 3: a range of times.
-#: src/overview/components/BucketField.js:132
-#, js-format
-msgid "\"%1$s\" is not a time: type %2$s, or %3$s."
-msgstr ""
-
-#. translators: %s: the range as typed.
-#: src/overview/components/BucketField.js:148
-#, js-format
-msgid "%s does not end after it starts."
-msgstr ""
-
-#. translators: 1: the range as typed, 2: the range reversed.
-#: src/overview/components/BucketField.js:164
-#, js-format
-msgid "%1$s runs backwards; did you mean %2$s?"
-msgstr ""
-
-#. translators: %s: a local time as typed, e.g. 17:30.
-#: src/overview/components/BucketField.js:184
-#, js-format
-msgid "No charted bucket closes at %s."
-msgstr ""
-
-#. translators: %s: a local time as typed, e.g. 16:55.
-#: src/overview/components/BucketField.js:197
-#, js-format
-msgid "No charted bucket opens at %s."
-msgstr ""
-
-#. translators: %s: a time.
-#: src/overview/components/BucketField.js:291
-#, js-format
-msgid "Time, e.g. %s"
-msgstr ""
-
-#. translators: 1: a time, 2: a 12-hour time, 3: a range of times.
-#: src/overview/components/BucketField.js:298
-#, js-format
-msgid "%1$s, %2$s or %3$s, in local time"
-msgstr ""
-
-#. translators: 1: a time, 2: a range of times.
-#: src/overview/components/BucketField.js:308
-#, js-format
-msgid "%1$s or %2$s, in local time"
-msgstr ""
-
-#. translators: %s: where the finding was measured.
-#: src/overview/components/FindingList.js:51
-#, js-format
-msgid "measured: %s"
-msgstr ""
-
-#: src/overview/components/FindingList.js:65
-msgid "— more visibility"
-msgstr ""
-
-#: src/overview/components/FindingList.js:69
-msgid "— less noise"
-msgstr ""
-
-#. translators: %s: how to reverse the proposed rule edit.
-#: src/overview/components/FindingList.js:77
-#, js-format
-msgid "undo: %s"
-msgstr ""
-
-#: src/overview/components/FindingList.js:104
-msgid "Nothing stands out in the numbers here."
-msgstr ""
-
-#. translators: 1: file:line the fatal was raised at, 2: plugin slug.
-#: src/overview/components/LogEntriesTable.js:358
-#, js-format
-msgid "%1$s (plugin %2$s)"
-msgstr ""
-
-#. translators: %d: rows a query selected, or a write touched.
-#: src/overview/components/LogEntriesTable.js:1146
-#, js-format
-msgid "%d row"
-msgid_plural "%d rows"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: number of nested log entries hidden inside this collapsed pair.
-#: src/overview/components/LogEntriesTable.js:1236
-#, js-format
-msgid "[%d entry]"
-msgid_plural "[%d entries]"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/overview/components/LogEntriesTable.js:1340
-#: src/overview/RequestProfile.js:279
-msgid "Show less"
-msgstr ""
-
-#: src/overview/components/LogEntriesTable.js:1341
-msgid "Show more"
-msgstr ""
-
-#. translators: %d: number of log entries in the request.
-#: src/overview/components/LogEntriesTable.js:1419
-#, js-format
-msgid "Log Entries (%d)"
-msgstr ""
-
-#: src/overview/components/LogEntriesTable.js:1430
-msgid "Fold All"
-msgstr ""
-
-#: src/overview/components/LogEntriesTable.js:1437
-msgid "Unfold All"
-msgstr ""
-
-#: src/overview/components/LogEntriesTable.js:1444
-msgid "Search entries"
-msgstr ""
-
-#: src/overview/components/LogEntriesTable.js:1448
-msgid "Search entries…"
-msgstr ""
-
-#: src/overview/components/LogEntriesTable.js:1479
-msgid "No matches"
-msgstr ""
-
-#. translators: %d: number of entries matching the search query.
-#. translators: %d: number of matching lines in the request.
-#: src/overview/components/LogEntriesTable.js:1492
-#: src/overview/components/PerformanceHeader.js:154
-#, js-format
-msgid "%d match"
-msgid_plural "%d matches"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/overview/components/LogEntriesTable.js:1506
-msgid "Previous match (p)"
-msgstr ""
-
-#: src/overview/components/LogEntriesTable.js:1518
-msgid "Next match (n)"
-msgstr ""
-
-#: src/overview/components/LogEntriesTable.js:1600
-msgid "Click to highlight pair"
-msgstr ""
-
-#. translators: %s: peak memory in megabytes, e.g. "94.25".
-#: src/overview/components/MemoryTrack.js:127
-#, js-format
-msgid "%s MB"
-msgstr ""
-
-#: src/overview/components/MemoryTrack.js:135
-msgid "Peak memory"
-msgstr ""
-
-#. translators: %s: peak memory, e.g. "94.25 MB".
-#: src/overview/components/MemoryTrack.js:145
-#, js-format
-msgid "Peak memory across the request, high-water mark %s"
-msgstr ""
-
-#: src/overview/components/MemoryTrack.js:175
-msgid "0"
-msgstr ""
-
-#: src/overview/components/PerformanceHeader.js:59
-msgid "Request ID or /url pattern"
-msgstr ""
-
-#: src/overview/components/PerformanceHeader.js:63
-msgid "Request ID or /url pattern…"
-msgstr ""
-
-#: src/overview/components/PerformanceHeader.js:82
-msgid "Searching…"
-msgstr ""
-
-#: src/overview/components/PerformanceHeader.js:100
-msgid "Refresh:"
-msgstr ""
-
-#: src/overview/components/PerformanceHeader.js:132
-msgid "Matches in recent traffic"
-msgstr ""
-
-#: src/overview/components/PerformanceHeader.js:169
-msgid "Showing first results — narrow your search for more."
-msgstr ""
-
-#: src/overview/components/RequestTable.js:69
-#: src/overview/constants.js:116
-msgid "Method"
-msgstr ""
-
-#: src/overview/components/RequestTable.js:110
-#: src/overview/UrlTable.js:209
-msgid "Mem"
-msgstr ""
-
-#: src/overview/components/RequestTable.js:302
-msgid "Recent Requests"
-msgstr ""
-
-#. translators: %d: number of recent requests shown.
-#: src/overview/components/RequestTable.js:305
-#, js-format
-msgid "Recent Requests (%d)"
-msgstr ""
-
-#. translators: %s: the error message.
-#: src/overview/components/RequestTable.js:322
-#, js-format
-msgid "Could not list requests: %s"
-msgstr ""
-
-#: src/overview/components/RequestTable.js:358
-msgid "Loading requests…"
-msgstr ""
-
-#: src/overview/components/RequestTable.js:362
-msgid "No requests to display"
-msgstr ""
-
-#: src/overview/components/RequestTrace.js:53
-msgid "Request Trace"
-msgstr ""
-
-#: src/overview/components/RequestTrace.js:64
-msgid "Loading chart…"
-msgstr ""
-
-#: src/overview/components/RequestTrace.js:95
-msgid "The flame lookup ran out of time, so the trace is not shown here; one may still have been recorded."
-msgstr ""
-
-#: src/overview/constants.js:94
-msgid "URL Hash"
-msgstr ""
-
-#: src/overview/constants.js:100
-msgid "Page Hash"
-msgstr ""
-
-#: src/overview/constants.js:106
-msgid "Status Code"
-msgstr ""
-
-#: src/overview/constants.js:111
-msgid "Status Class"
-msgstr ""
-
-#: src/overview/constants.js:121
-msgid "Country"
-msgstr ""
-
-#: src/overview/constants.js:126
-msgid "User Agent"
-msgstr ""
-
-#: src/overview/constants.js:131
-msgid "JA4 Hash"
-msgstr ""
-
-#: src/overview/constants.js:136
-msgid "From"
-msgstr ""
-
-#: src/overview/constants.js:141
-msgid "Worker"
-msgstr ""
-
-#: src/overview/constants.js:146
-msgid "Profiled"
-msgstr ""
-
-#: src/overview/constants.js:151
-msgid "Error"
-msgstr ""
-
-#. translators: %d: how many further lines the frame's message holds.
-#: src/overview/FlameGraph.js:120
-#, js-format
-msgid "… %d more lines"
-msgstr ""
-
-#. translators: 1: node name, 2: percent of parent, 3: percent of total, 4: duration in milliseconds.
-#: src/overview/FlameGraph.js:167
-#, js-format
-msgid "%1$s - %2$s%% of parent, %3$s%% of total, %4$sms"
-msgstr ""
-
-#. translators: 1: node name, 2: percent of total, 3: duration in milliseconds.
-#: src/overview/FlameGraph.js:179
-#, js-format
-msgid "%1$s - %2$s%%, %3$sms"
-msgstr ""
-
-#: src/overview/FlameGraph.js:1002
-msgid "No flame graph data available."
-msgstr ""
-
-#: src/overview/index.js:74
-msgid "An error occurred"
-msgstr ""
-
-#: src/overview/index.js:92
-msgid "Performance Overview"
-msgstr ""
-
-#: src/overview/index.js:114
-msgid "Loading dashboard…"
-msgstr ""
-
-#: src/overview/layout-editor.js:24
-msgid "Edit the URL window layout"
-msgstr ""
-
-#: src/overview/layout-editor.js:31
-msgid "Edit the request window layout"
-msgstr ""
-
-#: src/overview/layout-editor.js:45
-msgid "Edit the Performance layout"
-msgstr ""
-
-#: src/overview/OwnerTable.js:73
-msgid "Owner"
-msgstr ""
-
-#: src/overview/OwnerTable.js:75
-#: src/overview/RequestProfile.js:417
-msgid "% of Total"
-msgstr ""
-
-#: src/overview/OwnerTable.js:76
-#: src/overview/RequestProfile.js:424
-msgid "Count"
-msgstr ""
-
-#: src/overview/OwnerTable.js:82
-msgid "Time By Owner"
-msgstr ""
-
-#. translators: %d: number of additional owners that can be shown.
-#: src/overview/OwnerTable.js:152
-#, js-format
-msgid "Show %d more owner"
-msgid_plural "Show %d more owners"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/overview/OwnerTable.js:165
-#: src/overview/RequestProfile.js:526
-msgid "Total Profiled"
-msgstr ""
-
-#: src/overview/OwnerTable.js:190
-msgid "Self time by the code that ran it. Listeners on significant hooks, queries and HTTP calls (to the code that asked) and plugin loads are attributed; time in an unmarked hook counts toward the enclosing owner."
-msgstr ""
-
-#: src/overview/OwnerTable.js:195
-msgid "Times and counts are per request."
-msgstr ""
-
-#: src/overview/PerformancePage.js:132
-msgid "Unknown URL"
-msgstr ""
-
-#. translators: %s: the request ID that was searched for.
-#: src/overview/PerformancePage.js:739
-#, js-format
-msgid "Request \"%s\" not found — prefix with / to search recent traffic"
-msgstr ""
-
-#: src/overview/PerformancePage.js:811
-msgid "No matches in recent traffic"
-msgstr ""
-
-#: src/overview/PerformancePage.js:964
-msgid "Could not save the logging rule."
-msgstr ""
-
-#: src/overview/PerformancePage.js:997
-msgid "Could not delete the logging rule."
-msgstr ""
-
-#. translators: %s: the request ID.
-#: src/overview/PerformancePage.js:1170
-#, js-format
-msgid "Request: %s"
-msgstr ""
-
-#: src/overview/PerformancePage.js:1194
-msgid "Back to URL details"
-msgstr ""
-
-#: src/overview/PerformancePage.js:1230
-msgid "Edit logging rule"
-msgstr ""
-
-#: src/overview/PerformancePage.js:1234
-msgid "Log this URL"
-msgstr ""
-
-#. translators: %s: the error message.
-#: src/overview/PerformancePage.js:1260
-#, js-format
-msgid "Could not load this URL: %s"
-msgstr ""
-
-#: src/overview/PerformancePage.js:1266
-msgid "Loading URL…"
-msgstr ""
-
-#. translators: %s: the error message.
-#: src/overview/PerformancePage.js:1298
-#, js-format
-msgid "Could not load this request: %s"
-msgstr ""
-
-#: src/overview/PerformancePage.js:1304
-msgid "Loading request…"
-msgstr ""
-
-#. translators: %s: the category the origins break down.
-#: src/overview/RequestProfile.js:86
-#, js-format
-msgid "%s by origin"
-msgstr ""
-
-#: src/overview/RequestProfile.js:101
-msgid "(anonymous)"
-msgstr ""
-
-#. translators: %d: number of additional entries not shown.
-#: src/overview/RequestProfile.js:122
-#, js-format
-msgid "… and %d more"
-msgstr ""
-
-#: src/overview/RequestProfile.js:316
-msgid "Time Breakdown"
-msgstr ""
-
-#: src/overview/RequestProfile.js:409
-msgid "Category"
-msgstr ""
-
-#. translators: %d: number of additional categories that can be shown.
-#: src/overview/RequestProfile.js:512
-#, js-format
-msgid "Show %d more category"
-msgid_plural "Show %d more categories"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: 1: number of requests, 2: the server name.
-#: src/overview/RequestProfile.js:610
-#, js-format
-msgid "Average breakdown across %1$d request on %2$s"
-msgid_plural "Average breakdown across %1$d requests on %2$s"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: %d: number of requests.
-#: src/overview/RequestProfile.js:621
-#, js-format
-msgid "Average breakdown across %d request"
-msgid_plural "Average breakdown across %d requests"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/overview/ResponseTimeChart.js:184
-msgid "Response Time"
-msgstr ""
-
-#. translators: %s: average response time, e.g. 68ms or 130s.
-#: src/overview/ResponseTimeChart.js:230
-#, js-format
-msgid "avg: %s"
-msgstr ""
-
-#. translators: %s: HTTP status code.
-#: src/overview/ResponseTimeChart.js:269
-#, js-format
-msgid "Status: %s"
-msgstr ""
-
-#: src/overview/ResponseTimeChart.js:271
-msgid "N/A"
-msgstr ""
-
-#. translators: %d: duration in milliseconds.
-#: src/overview/ResponseTimeChart.js:275
-#, js-format
-msgid "Duration: %dms"
-msgstr ""
-
-#: src/overview/ResponseTimeChart.js:281
-msgid "Click to view details"
-msgstr ""
-
-#: src/overview/ResponseTimeChart.js:301
-msgid "Response Times (Recent Requests)"
-msgstr ""
-
-#: src/overview/sources.js:354
-msgid "Performance overview"
-msgstr ""
-
-#: src/overview/sources.js:379
-msgid "Pages"
-msgstr ""
-
-#. translators: %s: the span the window covers, e.g. 2 hours.
-#: src/overview/sources.js:403
-#, js-format
-msgid "The last %s in five-minute buckets, the current one so far."
-msgstr ""
-
-#: src/overview/sources.js:413
-msgid "Unique URLs"
-msgstr ""
-
-#: src/overview/sources.js:418
-msgid "Total Requests"
-msgstr ""
-
-#: src/overview/sources.js:423
-msgid "Total Errors"
-msgstr ""
-
-#: src/overview/sources.js:428
-msgid "Avg Response"
-msgstr ""
-
-#: src/overview/sources.js:433
-msgid "Req/s"
-msgstr ""
-
-#: src/overview/sources.js:447
-msgid "Request chart"
-msgstr ""
-
-#: src/overview/sources.js:456
-msgid "Category chart"
-msgstr ""
-
-#: src/overview/sources.js:482
-msgid "URL detail"
-msgstr ""
-
-#: src/overview/sources.js:496
-msgid "req/s"
-msgstr ""
-
-#: src/overview/sources.js:501
-msgid "errors"
-msgstr ""
-
-#: src/overview/sources.js:506
-msgid "err"
-msgstr ""
-
-#: src/overview/sources.js:511
-msgid "avg"
-msgstr ""
-
-#: src/overview/sources.js:516
-msgid "p50"
-msgstr ""
-
-#: src/overview/sources.js:521
-msgid "p95"
-msgstr ""
-
-#: src/overview/sources.js:526
-msgid "p99"
-msgstr ""
-
-#: src/overview/sources.js:531
-msgid "mem"
-msgstr ""
-
-#: src/overview/sources.js:540
-msgid "URL request chart"
-msgstr ""
-
-#: src/overview/sources.js:556
-msgid "URL category chart"
-msgstr ""
-
-#: src/overview/sources.js:568
-msgid "Request detail"
-msgstr ""
-
-#: src/overview/UrlTable.js:153
-msgid "Reqs"
-msgstr ""
-
-#: src/overview/UrlTable.js:193
-msgid "Avg"
-msgstr ""
-
-#: src/overview/UrlTable.js:198
-msgid "Min"
-msgstr ""
-
-#: src/overview/UrlTable.js:203
-msgid "Max"
-msgstr ""
-
-#: src/overview/UrlTable.js:216
-msgid "Last seen"
-msgstr ""
-
-#. translators: %s: the error message.
-#: src/overview/UrlTable.js:341
-#: src/overview/UrlTable.js:600
-#, js-format
-msgid "Could not load URLs: %s"
-msgstr ""
-
-#: src/overview/UrlTable.js:346
-#: src/overview/UrlTable.js:603
-msgid "Loading URLs…"
-msgstr ""
-
-#. translators: %s: the URL search term.
-#: src/overview/UrlTable.js:351
-#, js-format
-msgid "No URLs match \"%s\""
-msgstr ""
-
-#: src/overview/UrlTable.js:354
-msgid "No URLs to display"
-msgstr ""
-
-#: src/overview/UrlTable.js:819
-msgid "Search by whole URL word"
-msgstr ""
-
-#: src/overview/UrlTable.js:823
-msgid "Search by whole URL word…"
-msgstr ""
-
-#: src/overview/UrlTable.js:842
-msgid "Showing Workers"
-msgstr ""
-
-#: src/overview/UrlTable.js:843
-msgid "Include Workers"
-msgstr ""
-
-#. translators: 1: how many URLs the page holds past those listed, 2: how many the server lists under one page.
-#: src/overview/UrlTable.js:922
-#, js-format
-msgid "%1$s more URL, past the first %2$s the server lists"
-msgid_plural "%1$s more URLs, past the first %2$s the server lists"
-msgstr[0] ""
-msgstr[1] ""
-
-#. translators: 1: first row number on the page, 2: last row number on the page, 3: total number of pages listed.
-#: src/overview/UrlTable.js:960
-#, js-format
-msgid "%1$s–%2$s of %3$s pages"
-msgstr ""
-
-#. translators: %s: number of pages in the table.
-#: src/overview/UrlTable.js:974
-#, js-format
-msgid "%s page"
-msgid_plural "%s pages"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/overview/UrlTable.js:991
-msgid "Prev"
-msgstr ""
-
-#. translators: 1: current page number, 2: total number of pages.
-#: src/overview/UrlTable.js:996
-#, js-format
-msgid "Page %1$d of %2$d"
-msgstr ""
-
-#: src/overview/UrlTable.js:1010
-msgid "Next"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:89
-msgid "Group paths needs a prefix pattern, with no ?."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:95
-msgid "Group paths cannot fold every path on the site into one page."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:175
-msgid "Press Enter to add one. Each is timed per callback, and auto-disable never removes it."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:250
-msgid "Pattern is required."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:257
-msgid "Sample frequency must be a number from 0 to 1."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:313
-msgid "Edit rule"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:314
-msgid "Add rule"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:322
-msgid "URL pattern"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:326
-msgid "A prefix like /blog, or an exact match ending in ? (e.g. /about?)."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:338
-msgid "Group paths"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:342
-msgid "Lists every path under this prefix under the prefix's page, as though the rest of the path were its query string, so /author/sociales/page/2 is a shape of /author/sociales. Prefix patterns only."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:353
-#: src/rules/RulesAdmin.js:307
-msgid "Action"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:358
-#: src/rules/RulesAdmin.js:94
-msgid "Log"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:365
-#: src/rules/RulesAdmin.js:95
-msgid "Skip"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:383
-msgid "Sample frequency"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:387
-msgid "The share of matching requests this rule logs, from 0 to 1. 0.1 logs about 1 in 10; 1 logs every one."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:399
-#: src/rules/RulesAdmin.js:310
-msgid "Hooks"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:409
-msgid "Select Hooks"
-msgstr ""
-
-#. translators: %d: number of selected hooks.
-#. translators: %d: number of hooks on the rule.
-#: src/rules/RuleEditModal.js:417
-#: src/rules/RulesAdmin.js:123
-#, js-format
-msgid "%d hook"
-msgid_plural "%d hooks"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/rules/RuleEditModal.js:430
-msgid "Custom events"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:442
-msgid "Select Events"
-msgstr ""
-
-#. translators: %d: number of selected custom events.
-#. translators: %d: number of custom events on the rule.
-#: src/rules/RuleEditModal.js:450
-#: src/rules/RulesAdmin.js:137
-#, js-format
-msgid "%d event"
-msgid_plural "%d events"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/rules/RuleEditModal.js:463
-#: src/settings/settings/HookSelectorModal.js:246
-msgid "Plugin time"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:473
-msgid "Measure plugin time"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:479
-msgid "Adds the lifecycle hooks, sql and http"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:491
-msgid "Significant events"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:508
-msgid "Auto-disable threshold"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:512
-msgid "Occurrence count before an event auto-disables. 0 = off."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:524
-msgid "Auto-protect time threshold (ms)"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:528
-msgid "Duration in ms above which a slow event is protected. 0 = off."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:540
-msgid "Log database queries"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:544
-msgid "Times every query as its own flame span. Each query adds two entries to the request's log, so a request running hundreds of them leaves a large record, which may be folded under memory pressure."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:554
-msgid "Log HTTP requests"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:558
-msgid "Times every outbound HTTP request as its own flame span. Each outbound call adds two entries to the request's log."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:568
-msgid "Log plugin load time"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:572
-msgid "Times each site-activated plugin as its own flame span. The measuring happens either way; this is two log entries per plugin, before the request does any work."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:582
-msgid "Log peak memory on every span"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:586
-msgid "Adds the process's peak memory to every span's close, so memory growth reads across the request's timeline. The request's own close carries it either way."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:596
-msgid "Log request context"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:600
-msgid "Adds one entry to the request's log naming the template WordPress included, the rewrite rule and query it matched, its query vars and the conditionals the main query answers true."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:610
-msgid "Log object cache counts"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:614
-msgid "Adds one entry to the request's log counting its object-cache hits and misses."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:624
-msgid "Log resource usage"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:628
-msgid "Adds two entries to the request's log, its CPU time, page faults, I/O blocks and context switches at the start and at the end. The CPU figures beside a finding's gaps come from these."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:638
-msgid "Log PHP errors"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:642
-msgid "Adds one entry to the request's log for each distinct PHP warning, notice or deprecation, and for each of WordPress's own deprecation and misuse notices, naming the file, the line and the plugin or theme that owns it. A repeat is counted, not logged, in one entry at the request's end. Errors PHP or WordPress would have hidden are logged too, and marked silenced."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:652
-msgid "Flush every line"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:656
-msgid "Writes each entry to disk as it is logged, so the last line before a crash or an out-of-memory kill survives. Costs one write per entry."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:667
-msgid "Trace hook callers"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:673
-msgid "Labels every hook span with who called it, so a hook that runs many times splits by caller in the flame graph. The number traces that many calls from each CALLER of a hook, query shape or outbound URL further, recording the twenty frames above each — expensive, so 1 already reaches every caller. At 0 every span still carries its label and none records a backtrace."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:677
-msgid "Labels every hook span with who called it, so a hook that runs many times splits by caller in the flame graph."
-msgstr ""
-
-#: src/rules/RuleEditModal.js:692
-msgid "Calls traced per caller of each hook, query shape and URL"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:701
-msgid "traced per caller of each hook, query shape and URL"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:731
-msgid "Confirm delete"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:735
-#: src/rules/RulesAdmin.js:337
-msgid "Delete rule"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:746
-#: src/rules/RulesAdmin.js:347
-#: src/rules/RulesAdmin.js:361
-msgid "Cancel"
-msgstr ""
-
-#: src/rules/RuleEditModal.js:749
-msgid "Save rule"
-msgstr ""
-
-#. translators: %d: auto-disable occurrence count.
-#: src/rules/RulesAdmin.js:48
-#, js-format
-msgid "disable @%d"
-msgstr ""
-
-#. translators: %s: auto-protect time threshold in ms.
-#: src/rules/RulesAdmin.js:57
-#, js-format
-msgid "protect @%sms"
-msgstr ""
-
-#. translators: %s: the share of matching requests logged, as a percentage.
-#: src/rules/RulesAdmin.js:101
-#, js-format
-msgid "%s sampled"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:111
-msgid "groups paths"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:154
-msgid "Edit"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:161
-#: src/rules/RulesAdmin.js:346
-msgid "Delete"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:234
-msgid "Loading rules…"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:257
-msgid "No rules configured."
-msgstr ""
-
-#: src/rules/RulesAdmin.js:280
-msgid "+ Add Rule"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:286
-#: src/rules/RulesAdmin.js:290
-msgid "Reset rules to defaults"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:304
-msgid "Pattern"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:316
-msgid "Auto-tune"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:319
-msgid "Actions"
-msgstr ""
-
-#. translators: %s: the rule's URL pattern.
-#: src/rules/RulesAdmin.js:340
-#, js-format
-msgid "Are you sure you want to delete the rule for %s?"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:355
-msgid "Reset rules"
-msgstr ""
-
-#: src/rules/RulesAdmin.js:356
-msgid "Are you sure you want to discard every rule you have configured and go back to the shipped defaults? This cannot be undone."
-msgstr ""
-
-#: src/rules/RulesAdmin.js:360
-msgid "Reset"
-msgstr ""
-
-#: src/settings/settings/CustomEventSelectorModal.js:74
-msgid "Select Custom Events to Log"
-msgstr ""
-
-#: src/settings/settings/CustomEventSelectorModal.js:83
-msgid "Search events…"
-msgstr ""
-
-#: src/settings/settings/CustomEventSelectorModal.js:94
-#: src/settings/settings/HookSelectorModal.js:227
-msgid "Select All"
-msgstr ""
-
-#: src/settings/settings/CustomEventSelectorModal.js:101
-#: src/settings/settings/HookSelectorModal.js:258
-msgid "Clear All"
-msgstr ""
-
-#. translators: %d: number of currently selected events.
-#. translators: %d: number of currently selected hooks.
-#: src/settings/settings/CustomEventSelectorModal.js:114
-#: src/settings/settings/HookSelectorModal.js:271
-#, js-format
-msgid "Apply (%d)"
-msgstr ""
-
-#. translators: 1: number of selected events, 2: total number of events.
-#: src/settings/settings/CustomEventSelectorModal.js:124
-#, js-format
-msgid "%1$d of %2$d event selected"
-msgid_plural "%1$d of %2$d events selected"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/settings/settings/HookSelectorModal.js:199
-msgid "Select Hooks to Skip"
-msgstr ""
-
-#: src/settings/settings/HookSelectorModal.js:203
-msgid "Select Hooks to Log"
-msgstr ""
-
-#: src/settings/settings/HookSelectorModal.js:210
-msgid "Search hooks…"
-msgstr ""
-
-#. translators: %d: number of hooks matching the current search filter.
-#: src/settings/settings/HookSelectorModal.js:221
-#, js-format
-msgid "Select Matches (%d)"
-msgstr ""
-
-#: src/settings/settings/HookSelectorModal.js:239
-msgid "Recommended"
-msgstr ""
-
-#: src/settings/settings/HookSelectorModal.js:254
-msgid "Clear Matches"
-msgstr ""
-
-#: src/settings/settings/HookSelectorModal.js:290
-msgid "Loading registered hooks…"
-msgstr ""
-
-#: src/settings/settings/HookSelectorModal.js:404
-msgid "noisy"
-msgstr ""
-
-#: src/settings/settings/TagInputField.js:92
-msgid "Add a hook or event"
 msgstr ""

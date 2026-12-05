@@ -4,7 +4,12 @@
  * caveat will invent a cause for the difference.
  */
 
-import { briefToMarkdown, askClaudeUrl, clipboardBrief } from '../askBrief';
+import {
+	briefToMarkdown,
+	askClaudeUrl,
+	clipboardBrief,
+	isBrief,
+} from '../askBrief';
 
 const REQUEST_BRIEF = {
 	subject: 'request',
@@ -988,16 +993,143 @@ test( 'a category brief with an unmeasured share shows a dash, not 0%', () => {
 	expect( md ).not.toContain( '0%' );
 } );
 
-// A subject this renderer has never heard of still gets its heading and caveat,
-// rather than throwing on the way to the clipboard.
-test( 'an unknown subject renders a heading and the caveat, nothing invented', () => {
-	const md = briefToMarkdown( {
-		subject: 'constellation',
-		caveat: 'It does not see SQL.',
-	} );
+// Each subject as `Ask_Assembler` sends it, with every field it always carries.
+const ASSEMBLED = {
+	request: {
+		subject: 'request',
+		url: 'https://kea-7959.example/',
+		duration_ms: 812.5,
+		status_code: 200,
+		env: { php_version: '8.4.1' },
+		flame: { top_level: [ { name: 'init', ms: 12.5, count: 2 } ] },
+		entries: [ { i: 0, n: 1, ts: 1771000000, k: 'init (start)', m: '' } ],
+		entries_truncated: false,
+		rule: { id: 'r-7959', resolved: false },
+		findings: [],
+		fetch: [ { tool: 'dump_request', arguments: { rid: 'r-7959' } } ],
+		caveat: 'c',
+	},
+	overview: {
+		subject: 'overview',
+		as_of: 1771000000,
+		server: '',
+		scope: 'every server',
+		filters: { search: '', filter: [], include_workers: false, bucket: '' },
+		stats: null,
+		pages: [],
+		categories: [ { name: 'db', avg_time_ms: 4.5, avg_count: null } ],
+		fetch: [],
+		caveat: 'c',
+	},
+	page: {
+		subject: 'page',
+		url: 'https://kea-7959.example/shop',
+		hash: 'p7959',
+		server: 'kea-7959.example',
+		filter: [ 'status_class=5' ],
+		bucket: '',
+		stats: {
+			count: 3,
+			errors: 1,
+			avg_ms: null,
+			max_ms: null,
+			max_peak_mb: 0,
+		},
+		worst_requests: [
+			{
+				rid: 'r-7960',
+				duration_ms: null,
+				status_code: 500,
+				error_status: 'F',
+			},
+		],
+		requests_capped: true,
+		rule: null,
+		findings: [],
+		fetch: [],
+		caveat: 'c',
+	},
+	span: {
+		subject: 'span',
+		name: 'wp_loaded hook',
+		ms: 791.5,
+		parent: 'request',
+		parent_ms: 1004,
+		elsewhere: { ms: 12, parents: [ 'do_blocks' ] },
+		siblings: [],
+		subtree: [],
+		url: 'https://kea-7959.example/',
+		rule: null,
+		fetch: [],
+		caveat: 'c',
+		scope: 'mean per request over 3 requests, every server',
+	},
+	entry: {
+		subject: 'entry',
+		entry: { i: 2, n: 3, ts: 1771000000, k: 'init (start)', m: '' },
+		span: {
+			name: 'init',
+			label: '',
+			message: null,
+			duration_ms: 3.5,
+			children: [],
+		},
+		neighbours: [],
+		gap_before_ms: 0.5,
+		gap_after_ms: null,
+		url: 'https://kea-7959.example/',
+		caveat: 'c',
+	},
+	category: {
+		subject: 'category',
+		scope: 'recent window',
+		name: 'db',
+		avg_time_ms: null,
+		avg_count: 2,
+		samples: 7,
+		share: null,
+		others: [],
+		caveat: 'c',
+	},
+};
 
-	expect( md ).toContain( '## constellation' );
-	expect( md ).toContain( 'It does not see SQL.' );
+test.each( Object.keys( ASSEMBLED ) )(
+	'the brief the assembler sends for a %s is a brief',
+	( subject ) => {
+		expect( isBrief( ASSEMBLED[ subject ] ) ).toBe( true );
+	}
+);
+
+test.each( [
+	[
+		'a subject the assembler never answers',
+		{ subject: 'constellation', caveat: 'c' },
+	],
+	[ 'no caveat', { ...ASSEMBLED.category, caveat: undefined } ],
+	[ 'findings of another kind', { ...ASSEMBLED.page, findings: 'kea' } ],
+	[ 'a fetch of another kind', { ...ASSEMBLED.page, fetch: [ 'kea' ] } ],
+	[ 'a flame without its spans', { ...ASSEMBLED.request, flame: {} } ],
+	[
+		'filters naming no list',
+		{ ...ASSEMBLED.overview, filters: { filter: 'kea' } },
+	],
+	[
+		'totals of another kind',
+		{ ...ASSEMBLED.overview, stats: { errors: '1' } },
+	],
+	[ 'a filter of another kind', { ...ASSEMBLED.page, filter: 'kea' } ],
+	[ 'a rule of another kind', { ...ASSEMBLED.span, rule: 'kea' } ],
+	[
+		'elsewhere naming no parents',
+		{ ...ASSEMBLED.span, elsewhere: { ms: 1 } },
+	],
+	[
+		'a span without its children',
+		{ ...ASSEMBLED.entry, span: { name: 'init' } },
+	],
+	[ 'rivals of another kind', { ...ASSEMBLED.category, others: [ 4 ] } ],
+] )( 'a brief with %s is not a brief', ( _name, answer ) => {
+	expect( isBrief( answer ) ).toBe( false );
 } );
 
 test( 'several briefs concatenate under one heading each', () => {

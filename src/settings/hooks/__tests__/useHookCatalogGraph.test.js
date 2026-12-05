@@ -80,9 +80,12 @@ beforeEach( () => {
 } );
 
 describe( 'useHookCatalogGraph — exospine + I/O boundary wiring', () => {
+	// Each wiring test unmounts before the wire answers, so no reply lands.
 	test( 'mounts the backbone + _http + the slice', () => {
 		installWire();
-		renderHook( () => useHookCatalogGraph( { isOpen: true } ) );
+		const { unmount } = renderHook( () =>
+			useHookCatalogGraph( { isOpen: true } )
+		);
 		const interpreter = Core.node( INTERPRETER );
 		expect( interpreter ).toBeTruthy();
 		expect( Core.node( ROUTER ) ).toBeTruthy();
@@ -93,6 +96,7 @@ describe( 'useHookCatalogGraph — exospine + I/O boundary wiring', () => {
 		expect( Core.node( FETCHER ).target ).toBe(
 			`hooks:shell/${ HTTP }/performance`
 		);
+		unmount();
 	} );
 
 	/** Opening the modal must not mint before /auth has landed. */
@@ -114,26 +118,35 @@ describe( 'useHookCatalogGraph — exospine + I/O boundary wiring', () => {
 
 	test( 'does NOT mount _output / _completion / _uptime / _cwd (dashboards are not REPLs)', () => {
 		installWire();
-		renderHook( () => useHookCatalogGraph( { isOpen: true } ) );
+		const { unmount } = renderHook( () =>
+			useHookCatalogGraph( { isOpen: true } )
+		);
 		for ( const name of [ '_output', '_completion', '_uptime', '_cwd' ] ) {
 			expect( Core.node( name ) ).toBeNull();
 		}
+		unmount();
 	} );
 
 	test( 'names every node `<subject>:<role>`, the subject hyphenated', () => {
 		installWire();
-		renderHook( () => useHookCatalogGraph( { isOpen: true } ) );
+		const { unmount } = renderHook( () =>
+			useHookCatalogGraph( { isOpen: true } )
+		);
 		for ( const role of [ 'timer', 'tee', 'fetch', 'in', 'view' ] ) {
 			expect( Core.node( `hook-catalog:${ role }` ) ).toBeTruthy();
 			expect( Core.node( `hookcatalog:${ role }` ) ).toBeNull();
 		}
+		unmount();
 	} );
 
 	test( 'mounts _http without injecting anything into it', () => {
 		installWire();
-		renderHook( () => useHookCatalogGraph( { isOpen: true } ) );
+		const { unmount } = renderHook( () =>
+			useHookCatalogGraph( { isOpen: true } )
+		);
 		// Closed, so nothing has posted yet — HttpOut defaults at first post.
 		expect( Core.node( HTTP ) ).toBeTruthy();
+		unmount();
 	} );
 
 	test( 'does NOT fire any command while isOpen is false', async () => {
@@ -238,8 +251,50 @@ describe( 'useHookCatalogGraph — fire on open routes through the exospine', ()
 	}, 25000 );
 } );
 
-describe( 'useHookCatalogGraph — fetch errors fall back to an empty map (mirrors old modal)', () => {
-	// A fetch failure clears loading + empties the catalog (no error UI).
+describe( 'useHookCatalogGraph — a catalog of another shape', () => {
+	test( 'publishes the refusal as the error, so the picker stops waiting', async () => {
+		const wire = installWire( {
+			list_hooks: { hooks_by_category: { Lifecycle: 'kea_7944' } },
+		} );
+		const { result } = renderHook( () =>
+			useHookCatalogGraph( { isOpen: true } )
+		);
+		await waitForBatch( wire );
+		await act( async () => {} );
+		expect( result.current.hooksByCategory ).toEqual( {} );
+		expect( result.current.loading ).toBe( false );
+		expect( result.current.error ).toBe(
+			'list_hooks answered a catalog this picker does not read.'
+		);
+	}, 15000 );
+
+	test( 'drops a description that is not text, and keeps the rest', async () => {
+		const wire = installWire( {
+			list_hooks: {
+				hooks_by_category: { Kea7963: [ 'kea_7963_init' ] },
+				category_descriptions: {
+					Kea7963: 'Kea 7963 hooks',
+					Weka7963: [ 'not', 'text' ],
+				},
+				noisy: [],
+			},
+		} );
+		const { result } = renderHook( () =>
+			useHookCatalogGraph( { isOpen: true } )
+		);
+		await waitForBatch( wire );
+		await act( async () => {} );
+		expect( result.current.hooksByCategory ).toEqual( {
+			Kea7963: [ 'kea_7963_init' ],
+		} );
+		expect( result.current.descriptions ).toEqual( {
+			Kea7963: 'Kea 7963 hooks',
+		} );
+	}, 15000 );
+} );
+
+describe( 'useHookCatalogGraph — a TM_ERROR before any taxonomy', () => {
+	// It clears loading and hands its message on, over an empty catalog.
 	test( 'an error reply clears loading without throwing', async () => {
 		installWire(
 			{ list_hooks: 'capability check failed' },
@@ -257,6 +312,7 @@ describe( 'useHookCatalogGraph — fetch errors fall back to an empty map (mirro
 			timeout: 6000,
 		} );
 		expect( result.current.hooksByCategory ).toEqual( {} );
+		expect( result.current.error ).toContain( 'capability check failed' );
 	}, 15000 );
 } );
 

@@ -20,6 +20,16 @@ import { mountComposedEditor } from '@newspack-nodes/shared/composition/page/mou
 import { GROUPS } from '../constants';
 import { renderComponent } from '../../test-helpers/renderHook';
 
+it( 'refuses to mount without the localized composition', () => {
+	delete window.NewspackNodesComposition;
+	jest.isolateModules( () => {
+		expect( () => require( '../layout-editor' ) ).toThrow(
+			'overview: localized composition missing'
+		);
+	} );
+	expect( mountComposedEditor ).not.toHaveBeenCalled();
+} );
+
 it( 'mounts the editor on the localized composition and this bundle’s views', () => {
 	const localized = { context: 'newspack-event-logger-nodes/performance' };
 	window.NewspackNodesComposition = localized;

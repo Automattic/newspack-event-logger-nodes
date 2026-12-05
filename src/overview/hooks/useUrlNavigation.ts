@@ -20,14 +20,24 @@ import {
 	useMemo,
 	useState,
 } from '@wordpress/element';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import {
 	getQueryParam,
 	setQueryParams,
 } from '@newspack-nodes/shared/utils/queryParams';
 import { findSubject, subjectLink, subjectOfLink } from '../detailSubject';
 import type { Subject, SubjectKey } from '../detailSubject';
-import type { PageRow, PageSlot, UrlRow } from '../sources';
+import { isText, usePageSlot } from './usePageSlot';
+import type { PageRow, UrlRow } from '../sources';
+
+/**
+ * One event's selection writes, before the effect flushes them: a subject
+ * writes `url` and `page` together, a request writes `request`.
+ */
+interface PendingWrite {
+	url?: string;
+	page?: string;
+	request?: string;
+}
 
 /**
  * A subject's key in the hook's records.
@@ -56,16 +66,16 @@ const keyOf = ( subject: SubjectKey ): string =>
  * @return Navigation state and callbacks.
  */
 export default function useUrlNavigation( urls: Array< PageRow | UrlRow > ) {
-	const [ url ] = usePageState( 'url' ) as PageSlot< string >;
-	const [ page ] = usePageState( 'page_hash' ) as PageSlot< string >;
-	const [ request ] = usePageState( 'request' ) as PageSlot< string >;
+	const [ url ] = usePageSlot( 'url', isText );
+	const [ page ] = usePageSlot( 'page_hash', isText );
+	const [ request ] = usePageSlot( 'request', isText );
 
 	// Writes of one event, flushed as one Back entry after the render.
-	const [ pending, setPending ] = useState( null );
+	const [ pending, setPending ] = useState< PendingWrite | null >( null );
 	// Titles the page named, subjects it opened, and links it answered.
-	const [ titles, setTitles ] = useState( () => new Map() );
-	const [ opened, setOpened ] = useState( () => new Set() );
-	const [ answered, setAnswered ] = useState( () => new Set() );
+	const [ titles, setTitles ] = useState( () => new Map< string, string >() );
+	const [ opened, setOpened ] = useState( () => new Set< string >() );
+	const [ answered, setAnswered ] = useState( () => new Set< string >() );
 	const [ initialSearchQuery, setInitialSearchQuery ] = useState( () =>
 		getQueryParam( 'search' )
 	);
@@ -147,10 +157,9 @@ export default function useUrlNavigation( urls: Array< PageRow | UrlRow > ) {
 		if ( subject ) {
 			const key = keyOf( subject );
 			setOpened( ( held ) => new Set( held ).add( key ) );
-			if ( undefined !== subject.url ) {
-				setTitles( ( held ) =>
-					new Map( held ).set( key, subject.url )
-				);
+			const title = subject.url;
+			if ( undefined !== title ) {
+				setTitles( ( held ) => new Map( held ).set( key, title ) );
 			}
 		}
 		const link = subjectLink( subject );
@@ -179,7 +188,7 @@ export default function useUrlNavigation( urls: Array< PageRow | UrlRow > ) {
 			return;
 		}
 		const write = { url, page_hash: page, request };
-		if ( undefined !== pending.url ) {
+		if ( undefined !== pending.url && undefined !== pending.page ) {
 			write.url = pending.url;
 			write.page_hash = pending.page;
 		}

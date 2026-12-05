@@ -8,7 +8,6 @@
 
 import { SearchControl } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import RefreshPicker from '@newspack-nodes/shared/components/RefreshPicker';
 import UnparseableLinesNotice from '@newspack-nodes/shared/components/UnparseableLinesNotice';
 import { writeStorage } from '@newspack-nodes/shared/utils/storage';
@@ -17,7 +16,7 @@ import type { AskState } from './AskPanel';
 import { DASHBOARD_REFRESH_OPTIONS } from '../constants';
 import { REFRESH_KEY } from '../sources';
 import { requestedUrl } from '../../log-table/urlIdentity';
-import type { PageSlot } from '../sources';
+import { isText, usePageSlot } from '../hooks/usePageSlot';
 
 /** One request a pattern search matched. */
 export interface GrepMatch {
@@ -70,9 +69,9 @@ function HeaderControls( {
 	searchLoading,
 	searchError,
 }: HeaderProps ) {
-	const [ refresh, setRefresh ] = usePageState( 'refresh', {
+	const [ refresh, setRefresh ] = usePageSlot( 'refresh', isText, {
 		writes: true,
-	} ) as PageSlot< string >;
+	} );
 	return (
 		<div
 			style={ {
@@ -136,8 +135,7 @@ function HeaderControls( {
 					options={ DASHBOARD_REFRESH_OPTIONS }
 					onChange={ ( next ) => {
 						writeStorage( REFRESH_KEY, String( next ) );
-						// Every DASHBOARD_REFRESH_OPTIONS value is a string.
-						setRefresh( next as string );
+						setRefresh( String( next ) );
 					} }
 				/>
 			</div>

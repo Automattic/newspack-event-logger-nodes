@@ -5,17 +5,16 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import { ProfileWithOwners } from '../OwnerTable';
+import { isText, usePageSlot } from '../hooks/usePageSlot';
 import { useSite } from './pageQuestions';
-import type { PageSlot } from '../sources';
 
 /**
  * @return The profile.
  */
 function View() {
-	const [ server ] = usePageState( 'server' ) as PageSlot< string >;
+	const [ server ] = usePageSlot( 'server', isText );
 	const { overview, loading, error } = useSite();
 	if ( error ) {
 		return <p className="newspack-nodes-status is-error">{ error }</p>;
@@ -23,7 +22,7 @@ function View() {
 	if ( loading && ! overview ) {
 		return <Skeleton shape="line" count={ 1 } />;
 	}
-	if ( ! ( overview?.leaderboard?.count > 0 ) ) {
+	if ( ! overview || ! ( ( overview.leaderboard?.count ?? 0 ) > 0 ) ) {
 		return (
 			<p className="newspack-nodes-status">
 				{ __(

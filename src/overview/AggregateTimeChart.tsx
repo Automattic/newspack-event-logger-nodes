@@ -59,6 +59,9 @@ import { DEFAULT_CHART_METRIC, SERIES_MEASURES } from './constants';
  */
 const CHART_HEIGHT = 280;
 
+/** No series colour fixed, so every series takes the skin's by rank. */
+const NO_COLORS: Partial< Record< string, string > > = {};
+
 /**
  * Requests, whole ones, and the integer tick ladder to match.
  *
@@ -244,13 +247,15 @@ export default function AggregateTimeChart( {
 	}
 	const axis = useMemo( () => buildChartSlots( slots ), [ slots ] );
 	const chartState = useMemo( () => {
-		if ( ! hasRows( series ) || 0 === axis.length ) {
-			return { lines: [], colorMap: {}, span: slotSpan( axis ) };
+		if ( null === series || ! hasRows( series ) || 0 === axis.length ) {
+			return { lines: [], colorMap: NO_COLORS, span: slotSpan( axis ) };
 		}
 
 		// Status classes take semantic colours, the rest the skin's by rank.
 		const byClass = 1 === dims.length && 'status_class' === dims[ 0 ];
-		const colorMap = byClass ? STATUS_COLORS : {};
+		const colorMap: Partial< Record< string, string > > = byClass
+			? STATUS_COLORS
+			: NO_COLORS;
 
 		const lines = series.names.map( ( label ) => ( {
 			label,
@@ -271,7 +276,7 @@ export default function AggregateTimeChart( {
 
 	// CRT paints each series its green by rank over that colour.
 	const colorAt = useCallback(
-		( label, index ) =>
+		( label: string, index: number ) =>
 			phosphorColor(
 				index,
 				chartState.colorMap[ label ] || chartColor( index )
@@ -288,7 +293,7 @@ export default function AggregateTimeChart( {
 		return null;
 	}
 
-	const metricLabels = {
+	const metricLabels: Record< string, string > = {
 		volume: __( 'Request Volume', 'newspack-event-logger-nodes' ),
 		avg: __( 'Avg Response Time', 'newspack-event-logger-nodes' ),
 		cumulative: __(
@@ -299,7 +304,7 @@ export default function AggregateTimeChart( {
 	};
 
 	// A title names a summed point's span; the ticks carry the unit.
-	const yLabels = {
+	const yLabels: Record< string, string > = {
 		...metricLabels,
 		volume: __( 'Requests per 5 min', 'newspack-event-logger-nodes' ),
 		cumulative: __( 'Time per 5 min', 'newspack-event-logger-nodes' ),

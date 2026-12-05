@@ -32,6 +32,7 @@ import { useEffect, useRef, useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import * as d3 from 'd3';
 import { flamegraph } from 'd3-flame-graph';
+import type { FlameGraph as FlameChart } from 'd3-flame-graph';
 import 'd3-flame-graph/dist/d3-flamegraph.css';
 import './styles/flame-graph.scss';
 import { useContainerRefit } from '@newspack-nodes/shared/hooks/useContainerRefit';
@@ -114,7 +115,7 @@ const frameName = ( d: LaidFrame ): string => d.data?.name || '';
  * @param b D3 hierarchy node.
  * @return Negative, zero or positive, per the comparator contract.
  */
-const compareFrames = ( a, b ): number => {
+const compareFrames = ( a: LaidFrame, b: LaidFrame ): number => {
 	const at = a.data?.t;
 	const bt = b.data?.t;
 	const aPositioned = typeof at === 'number';
@@ -261,11 +262,18 @@ type Tooltip = ( () => void ) & TooltipMembers;
  * @return Tooltip exposing .show(), .hide(), .restore(), .hasState(), .clearState() and .destroy().
  */
 const createTooltip = (): Tooltip => {
-	let tooltipEl = null;
-	let lastState = null;
+	let tooltipEl: d3.Selection<
+		HTMLDivElement,
+		unknown,
+		HTMLElement,
+		unknown
+	> | null = null;
+	let lastState: { text: string; left: number; top: number } | null = null;
 
 	/**
 	 * Create the tooltip element. d3-flame-graph calls this once, on attach.
+	 *
+	 * @return The element.
 	 */
 	const tip = function () {
 		tooltipEl = d3
@@ -275,6 +283,7 @@ const createTooltip = (): Tooltip => {
 			.style( 'display', 'none' )
 			.style( 'position', 'absolute' )
 			.style( 'pointer-events', 'none' );
+		return tooltipEl;
 	};
 
 	/**
@@ -288,9 +297,7 @@ const createTooltip = (): Tooltip => {
 			tip.hide();
 			return;
 		}
-		if ( ! tooltipEl ) {
-			tip();
-		}
+		const el = tooltipEl ?? tip();
 
 		const text = getTooltipText( d );
 
@@ -308,8 +315,7 @@ const createTooltip = (): Tooltip => {
 		const rightEdge = window.scrollX + viewportWidth - 10;
 
 		// Text and styles must land before the element can be measured.
-		tooltipEl
-			.style( 'max-width', maxWidth + 'px' )
+		el.style( 'max-width', maxWidth + 'px' )
 			.style( 'max-height', window.innerHeight - 20 + 'px' )
 			.style( 'overflow-y', 'auto' )
 			.style( 'white-space', 'pre-wrap' )
@@ -318,7 +324,10 @@ const createTooltip = (): Tooltip => {
 			.text( text )
 			.style( 'display', 'block' );
 
-		const tipNode = tooltipEl.node();
+		const tipNode = el.node();
+		if ( ! tipNode ) {
+			throw new Error( 'FlameGraph: tooltip element missing' );
+		}
 		const tipWidth = tipNode.offsetWidth;
 		const tipHeight = tipNode.offsetHeight;
 
@@ -343,7 +352,7 @@ const createTooltip = (): Tooltip => {
 			top = viewTop;
 		}
 
-		tooltipEl.style( 'left', left + 'px' ).style( 'top', top + 'px' );
+		el.style( 'left', left + 'px' ).style( 'top', top + 'px' );
 
 		lastState = { text, left, top };
 	};
@@ -429,10 +438,13 @@ export const framePlaces = (
 	const places = new Map( order.map( ( state, i ) => [ state, i ] ) );
 	return ( name ) => {
 		const base = spanBaseName( name );
-		if ( ! places.has( base ) ) {
-			places.set( base, places.size );
+		const known = places.get( base );
+		if ( undefined !== known ) {
+			return known;
 		}
-		return places.get( base );
+		const next = places.size;
+		places.set( base, next );
+		return next;
 	};
 };
 
@@ -470,12 +482,14 @@ export const applyFrameColors = ( container: Element, order: string[] ) => {
 			}
 			const place = placeOf( d?.data?.name ?? '' );
 			rect.style( 'fill', phosphorColor( place, fill ) );
-			label.style(
-				'color',
-				isColorParseable( fill )
-					? phosphorInk( place, pickLabelColor( fill ) )
-					: null
-			);
+			if ( isColorParseable( fill ) ) {
+				label.style(
+					'color',
+					phosphorInk( place, pickLabelColor( fill ) )
+				);
+			} else {
+				label.style( 'color', null );
+			}
 		} );
 };
 
@@ -525,8 +539,10 @@ const restamp = ( container: HTMLElement, order: string[] ) => {
  * @param d A d3 hierarchy node.
  * @return The frame's `i`.
  */
-const frameEntry = ( d: LaidFrame ): number | null =>
-	Number.isInteger( d?.data?.i ) ? d.data.i : null;
+const frameEntry = ( d: LaidFrame ): number | null => {
+	const i = d?.data?.i;
+	return 'number' === typeof i && Number.isInteger( i ) ? i : null;
+};
 
 /**
  * Build the root-to-node path, one node name per frame — what
@@ -538,7 +554,7 @@ const frameEntry = ( d: LaidFrame ): number | null =>
  */
 const getNodePath = ( d: LaidFrame ): string[] => {
 	const path: string[] = [];
-	let current = d;
+	let current: LaidFrame | null = d;
 	while ( current ) {
 		path.unshift( current.data?.name || 'unknown' );
 		current = current.parent;
@@ -690,7 +706,7 @@ export const pruneFlameGraph = (
 	values.sort( ( a, b ) => b - a );
 
 	// Value of the frame at rank maxNodes; 0 = fewer frames, keep everything.
-	const valueAtRank = ( maxNodes ) => values[ maxNodes - 2 ] ?? 0;
+	const valueAtRank = ( maxNodes: number ) => values[ maxNodes - 2 ] ?? 0;
 
 	// Keep frames in the top softMaxNodes OR >= minFraction of total.
 	let cutoff = Math.min( total * minFraction, valueAtRank( softMaxNodes ) );
@@ -705,6 +721,9 @@ export const pruneFlameGraph = (
 	return pruned;
 };
 
+/** A frame that knows its start and stands for a single span. */
+type PositionedNode = FlameNode & { t: number };
+
 /**
  * Whether a frame sits at one honest place on the axis: it must know its start,
  * and it must stand for a single span. `Flame_Fold` marks a node it folded
@@ -715,7 +734,7 @@ export const pruneFlameGraph = (
  * @param node Flame node.
  * @return True when the frame can be laid out from its own `t`.
  */
-const isPositioned = ( node: FlameNode ): boolean =>
+const isPositioned = ( node: FlameNode ): node is PositionedNode =>
 	typeof node.t === 'number' && ! node.merged;
 
 /**
@@ -744,7 +763,7 @@ const ABUT_TOLERANCE_MS = 0.01;
  */
 const placeChildren = (
 	node: FlameNode
-): { ordered: FlameNode[]; gaps: number[] } | null => {
+): { ordered: PositionedNode[]; gaps: number[] } | null => {
 	const children = node.children || [];
 	if ( ! isPositioned( node ) || ! children.every( isPositioned ) ) {
 		return null;
@@ -904,10 +923,10 @@ export default function FlameGraph( {
 		paintedOrderRef.current = orderRef.current.join( '\n' );
 		restamp( container, orderRef.current );
 	} ).current;
-	const chartRef = useRef( null );
-	const tooltipRef = useRef( null );
+	const chartRef = useRef< FlameChart | null >( null );
+	const tooltipRef = useRef< Tooltip | null >( null );
 	const metaClickRef = useRef( false ); // Cmd/Ctrl held at the last mousedown.
-	const zoomedNodeRef = useRef( null ); // zoomed path across refreshes.
+	const zoomedNodeRef = useRef< string[] | null >( null ); // zoomed path.
 
 	const prunedData = useMemo( () => pruneFlameGraph( data ), [ data ] );
 	// Spacers ride the same ceiling pruning enforces.

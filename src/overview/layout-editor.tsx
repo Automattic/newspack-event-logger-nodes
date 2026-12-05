@@ -21,24 +21,28 @@ import {
 } from './performancePageData';
 
 /** Each window's editor heading and group, by its context. */
-const WINDOWS = {
-	[ URL_WINDOW_CONTEXT ]: {
-		heading: __(
-			'Edit the URL window layout',
-			'newspack-event-logger-nodes'
-		),
-		group: GROUPS.url,
-	},
-	[ REQUEST_WINDOW_CONTEXT ]: {
-		heading: __(
-			'Edit the request window layout',
-			'newspack-event-logger-nodes'
-		),
-		group: GROUPS.request,
-	},
-};
+const WINDOWS: Partial< Record< string, { heading: string; group: string } > > =
+	{
+		[ URL_WINDOW_CONTEXT ]: {
+			heading: __(
+				'Edit the URL window layout',
+				'newspack-event-logger-nodes'
+			),
+			group: GROUPS.url,
+		},
+		[ REQUEST_WINDOW_CONTEXT ]: {
+			heading: __(
+				'Edit the request window layout',
+				'newspack-event-logger-nodes'
+			),
+			group: GROUPS.request,
+		},
+	};
 
 const localized = ( window as CompositionWindow ).NewspackNodesComposition;
+if ( ! localized ) {
+	throw new Error( 'overview: localized composition missing' );
+}
 
 const { heading, group } = WINDOWS[ localized.context ] ?? {
 	heading: __( 'Edit the Performance layout', 'newspack-event-logger-nodes' ),
@@ -72,7 +76,7 @@ function EditorPage( {
 			busySubject: null,
 			selectRequest: () => {},
 			requestSort,
-			sortRequests: ( field ) =>
+			sortRequests: ( field: string ) =>
 				setRequestSort( ( held ) => nextSort( held, field ) ),
 			revealRef,
 			windowAsks: true,

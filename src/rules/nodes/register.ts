@@ -8,6 +8,7 @@
  */
 
 import { registerSliceViews } from '@newspack-nodes/shared/nodes/slice-view-node';
+import { isRulesDump, rulesDumpRefusal } from '../constants';
 
 /**
  * One rule as the `rules` CI sends it, `Rule::to_array()` with its hooks
@@ -46,11 +47,6 @@ export interface Rule {
 	group_paths: boolean;
 }
 
-/** The `rules` CI's `dump` answer: every rule. */
-export interface RulesDump {
-	rules: Rule[];
-}
-
 /**
  * The view classes. `useRulesGraph` hands `makeNode` the class itself rather
  * than the name `RulesView`, because every bundle links its own copy of the
@@ -70,20 +66,16 @@ export const views = registerSliceViews( {
 	 * than a missing answer: no rule matching means nothing is logged, and
 	 * `RulesAdmin` renders "No rules configured." for it, so the table must
 	 * read "Loading rules…" until the one `dump` the graph fires at mount
-	 * lands. A payload carrying no `rules` array publishes an empty table
-	 * rather than throwing; a refusal arrives as TM_ERROR instead, and the
-	 * base keeps the list already on screen.
+	 * lands. An answer `isRulesDump()` refuses publishes an empty table and
+	 * says why; a refusal arrives as TM_ERROR instead, and the base keeps the
+	 * list already on screen.
 	 */
 	RulesView: {
 		description: 'Owns the per-URL logging-ruleset editor view model.',
 		empty: { rules: [], loading: true, error: null },
-		parse: ( payload ) => {
-			const dump = payload as RulesDump | null;
-			return {
-				rules: dump && Array.isArray( dump.rules ) ? dump.rules : [],
-				loading: false,
-				error: null,
-			};
-		},
+		parse: ( payload ) =>
+			isRulesDump( payload )
+				? { rules: payload.rules, loading: false, error: null }
+				: { rules: [], loading: false, error: rulesDumpRefusal() },
 	},
 } );

@@ -64,13 +64,19 @@ const MEAN_PLACE = 3;
  */
 const CHART_HEIGHT = 250;
 
+/** A status class, as `getStatusCategory()` names it. */
+type StatusClass = ReturnType< typeof getStatusCategory >;
+
+/** The classes the legend can carry, in its order. */
+const LEGEND_CLASSES: StatusClass[] = [ '2xx', '3xx', '4xx', '5xx' ];
+
 /** One request as the chart plots it. */
 interface ResponsePoint {
 	time: Date;
 	duration: number;
 	rid: string;
 	status: number;
-	klass: string;
+	klass: StatusClass;
 }
 
 /** One request row as the chart reads it. */
@@ -78,7 +84,7 @@ interface ResponseRow {
 	rid: string;
 	timestamp?: number;
 	duration_ms?: number | null;
-	status_code?: number;
+	status_code?: number | null;
 	error_status?: string | null;
 }
 
@@ -124,29 +130,36 @@ export default function ResponseTimeChart( {
 			return [];
 		}
 		return requests
-			.filter( ( r ) => r.timestamp && 'number' === typeof r.duration_ms )
-			.map( ( r ) => ( {
-				time: new Date( r.timestamp * 1000 ),
-				duration: r.duration_ms,
-				rid: r.rid,
-				status: r.status_code || 0,
-				klass: getStatusCategory( r.status_code || 0 ),
-			} ) )
+			.flatMap( ( r ): ResponsePoint[] => {
+				const { timestamp, duration_ms: duration } = r;
+				if ( ! timestamp || 'number' !== typeof duration ) {
+					return [];
+				}
+				return [
+					{
+						time: new Date( timestamp * 1000 ),
+						duration,
+						rid: r.rid,
+						status: r.status_code || 0,
+						klass: getStatusCategory( r.status_code || 0 ),
+					},
+				];
+			} )
 			.sort( ( a, b ) => a.time.getTime() - b.time.getTime() );
 	}, [ requests ] );
 
 	// The four classes only; a status-less dot is grey and unlegended.
 	const legendItems = useMemo( () => {
 		const present = new Set( allPoints.map( ( d ) => d.klass ) );
-		return [ '2xx', '3xx', '4xx', '5xx' ]
-			.filter( ( key ) => present.has( key ) )
-			.map( ( key ) => ( {
+		return LEGEND_CLASSES.filter( ( key ) => present.has( key ) ).map(
+			( key ) => ( {
 				color: phosphorColor(
 					STATUS_PLACE[ key ],
 					STATUS_COLORS[ key ]
 				),
 				label: key,
-			} ) );
+			} )
+		);
 	}, [ allPoints ] );
 	const labels = useMemo(
 		() => legendItems.map( ( i ) => i.label ),
@@ -185,22 +198,31 @@ export default function ResponseTimeChart( {
 				CHART_HEIGHT
 			);
 
+			const [ first, last ] = d3.extent( chartData, ( d ) => d.time );
+			const peak = d3.max( chartData, ( d ) => d.duration );
+			const avgDuration = d3.mean( chartData, ( d ) => d.duration );
+			if (
+				undefined === first ||
+				undefined === last ||
+				undefined === peak ||
+				undefined === avgDuration
+			) {
+				throw new Error( 'ResponseTimeChart: points missing' );
+			}
 			const x = d3
 				.scaleTime()
-				.domain( d3.extent( chartData, ( d ) => d.time ) )
+				.domain( [ first, last ] )
 				.range( [ 0, innerW ] );
 			const y = d3
 				.scaleLinear()
-				.domain( [ 0, d3.max( chartData, ( d ) => d.duration ) * 1.1 ] )
+				.domain( [ 0, peak * 1.1 ] )
 				.range( [ innerH, 0 ] );
 
 			// @longform Built from the domain, so the whole plot reads in one
 			// unit — milliseconds on a fast request, seconds on a slow one.
 			// The average line's label uses it too: ticks in seconds beside an
 			// `avg:` in milliseconds is the chart disagreeing with itself.
-			const formatDurationTick = axisDuration(
-				d3.max( chartData, ( d ) => d.duration )
-			);
+			const formatDurationTick = axisDuration( peak );
 
 			drawAxes( g, {
 				x,
@@ -233,7 +255,6 @@ export default function ResponseTimeChart( {
 					);
 			}
 
-			const avgDuration = d3.mean( chartData, ( d ) => d.duration );
 			g.append( 'line' )
 				.attr( 'x1', 0 )
 				.attr( 'x2', innerW )

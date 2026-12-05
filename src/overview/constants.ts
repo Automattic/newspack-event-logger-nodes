@@ -234,7 +234,7 @@ export const CELL_BASE = 'event-logger-table__cell newspack-nodes-table__cell';
  * Per-kind cell modifiers, for the URL table and the URL modal's requests;
  * `code` and a column naming no kind add none.
  */
-const CELL_CLASS = {
+const CELL_CLASS: Partial< Record< string, string > > = {
 	code: '',
 	mono: ' event-logger-table__cell--mono',
 	numeric: ' event-logger-table__cell--numeric',
@@ -249,7 +249,7 @@ const CELL_CLASS = {
  * @return `CELL_BASE` plus the kind's modifier.
  */
 export const cellClass = ( col: { kind?: string } ): string =>
-	`${ CELL_BASE }${ CELL_CLASS[ col.kind ] ?? '' }`;
+	`${ CELL_BASE }${ col.kind ? CELL_CLASS[ col.kind ] ?? '' : '' }`;
 
 /** The class a cell drawing its row's share bar adds; `tables.scss` paints it. */
 export const BAR_CELL = 'event-logger-table__cell--bar';

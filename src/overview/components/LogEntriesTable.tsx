@@ -49,8 +49,14 @@ import {
 	pairBaseName,
 	pairCompleteName,
 } from '../utils/logEntryUtils';
-import type { LogRow } from '../utils/logEntryUtils';
-import type { PerformancePageValue } from '../performancePageData';
+import type {
+	IndentedRow,
+	LogEntry,
+	MergedRow,
+	ShownRow,
+	VisibleRow,
+} from '../utils/logEntryUtils';
+import type { WindowPageValue } from '../performancePageData';
 import type {
 	CSSProperties,
 	MouseEvent,
@@ -60,7 +66,7 @@ import type {
 } from 'react';
 
 /** A row the table finds: by its pair's id, or by its place in `entries`. */
-type RowSelector = { pairId?: number; entryIdx?: number };
+type RowSelector = { pairId?: number | null; entryIdx?: number };
 
 /** The fatal a row draws: its message, then where it was raised. */
 interface Fatal {
@@ -74,7 +80,9 @@ interface Fatal {
  * @param entry Log entry.
  * @return True when duration_ms is set.
  */
-const hasDuration = ( entry: LogRow ): boolean =>
+const hasDuration = (
+	entry: VisibleRow
+): entry is VisibleRow & { duration_ms: number } =>
 	null !== entry.duration_ms && undefined !== entry.duration_ms;
 
 /**
@@ -84,7 +92,7 @@ const hasDuration = ( entry: LogRow ): boolean =>
  * @param pairId  The pair to look up.
  * @return Index of the start row, or -1.
  */
-const findStartIdx = ( entries: LogRow[], pairId: number ): number =>
+const findStartIdx = ( entries: IndentedRow[], pairId: number ): number =>
 	entries.findIndex(
 		( e ) => e.pairId === pairId && null !== pairBaseName( e.k )
 	);
@@ -97,7 +105,7 @@ const findStartIdx = ( entries: LogRow[], pairId: number ): number =>
  * @param entry Merged entry.
  * @return Time cell content.
  */
-const renderMergedTime = ( entry: LogRow ): ReactNode => {
+const renderMergedTime = ( entry: MergedRow ): ReactNode => {
 	if ( ! entry.startTs || ! entry.endTs ) {
 		return formatFullTimestamp( entry.startTs || entry.endTs );
 	}
@@ -132,7 +140,7 @@ const renderMergedTime = ( entry: LogRow ): ReactNode => {
  * @return Array of descendant pairIds (not including the parent).
  */
 const collectDescendantPairIds = (
-	entries: LogRow[],
+	entries: IndentedRow[],
 	startIdx: number,
 	pairId: number
 ): number[] => {
@@ -161,8 +169,8 @@ const collectDescendantPairIds = (
  */
 let activeHighlight: {
 	row: Element | null;
-	timer: ReturnType< typeof setTimeout > | null;
-} = { row: null, timer: null };
+	timer: ReturnType< typeof setTimeout > | undefined;
+} = { row: null, timer: undefined };
 
 /**
  * Drop the flashed row's `is-flash` and cancel the timer that would have
@@ -171,7 +179,7 @@ let activeHighlight: {
 const clearHighlight = () => {
 	activeHighlight.row?.classList.remove( 'is-flash' );
 	clearTimeout( activeHighlight.timer );
-	activeHighlight = { row: null, timer: null };
+	activeHighlight = { row: null, timer: undefined };
 };
 
 /**
@@ -326,14 +334,14 @@ export default function LogEntriesTable( {
 	request,
 }: {
 	/** Array of indented log entries (from computeIndentedEntries). */
-	entries: LogRow[];
+	entries: IndentedRow[];
 	/**
 	 * Count of real (non-placeholder) entries; the heading falls back to
 	 * entries.length.
 	 */
 	realCount?: number;
 	/** Ref the component fills with `reveal( n, path )`, the flame graph's way in. */
-	revealRef?: PerformancePageValue[ 'revealRef' ];
+	revealRef?: WindowPageValue[ 'revealRef' ];
 	/**
 	 * The record the entries belong to; its `fatal_*` fields render on the
 	 * request's terminal row, `(complete)` or `(aborted)`, whose stored entry
@@ -366,8 +374,11 @@ export default function LogEntriesTable( {
 	const [ searchQuery, setSearchQuery ] = useState( '' );
 	const [ matchedIndices, setMatchedIndices ] = useState< number[] >( [] );
 	const [ currentMatchIndex, setCurrentMatchIndex ] = useState( -1 );
-	const preSearchExpandedRef = useRef< Set< number > | null >( null );
-	const preSearchBodiesRef = useRef< Set< number > | null >( null );
+	// The fold and body state the first search navigation found.
+	const preSearchRef = useRef< {
+		expanded: Set< number >;
+		bodies: Set< number >;
+	} | null >( null );
 	// The body opened only to show the current match; put back on the next one.
 	const matchOpenedRef = useRef< number | null >( null );
 	const searchTimerRef = useRef< ReturnType< typeof setTimeout > | null >(
@@ -423,7 +434,7 @@ export default function LogEntriesTable( {
 	 * @return The fatal, or null.
 	 */
 	const fatalOf = useCallback(
-		( entry: LogRow ): Fatal | null =>
+		( entry: LogEntry ): Fatal | null =>
 			isRequestTerminal( entry.k ) ? fatal : null,
 		[ fatal ]
 	);
@@ -544,9 +555,11 @@ export default function LogEntriesTable( {
 			}
 
 			// Snapshot fold and body state before first search navigation.
-			if ( preSearchExpandedRef.current === null ) {
-				preSearchExpandedRef.current = new Set( expandedSet );
-				preSearchBodiesRef.current = new Set( expandedBodies );
+			if ( preSearchRef.current === null ) {
+				preSearchRef.current = {
+					expanded: new Set( expandedSet ),
+					bodies: new Set( expandedBodies ),
+				};
 			}
 
 			const entryIdx = matchedIndices[ matchIdx ];
@@ -620,11 +633,10 @@ export default function LogEntriesTable( {
 		setSearchQuery( '' );
 		setMatchedIndices( [] );
 		setCurrentMatchIndex( -1 );
-		if ( preSearchExpandedRef.current !== null ) {
-			setExpandedSet( preSearchExpandedRef.current );
-			setExpandedBodies( preSearchBodiesRef.current );
-			preSearchExpandedRef.current = null;
-			preSearchBodiesRef.current = null;
+		if ( preSearchRef.current !== null ) {
+			setExpandedSet( preSearchRef.current.expanded );
+			setExpandedBodies( preSearchRef.current.bodies );
+			preSearchRef.current = null;
 			matchOpenedRef.current = null;
 		}
 	}, [] );
@@ -778,7 +790,7 @@ export default function LogEntriesTable( {
 		( i: number | null, path: string[] ) => {
 			const opened =
 				null === i ? undefined : entries.find( ( e ) => e.i === i );
-			const targetPairId = hasPair( opened ?? {} )
+			const targetPairId = hasPair( opened )
 				? opened.pairId
 				: pairForPath( path );
 			if ( targetPairId === undefined ) {
@@ -936,7 +948,7 @@ export default function LogEntriesTable( {
 	 * @param event Click event.
 	 */
 	const handleSwatchClick = useCallback(
-		( entry: LogRow, idx: number, event: MouseEvent ) => {
+		( entry: VisibleRow, idx: number, event: MouseEvent ) => {
 			event.stopPropagation();
 			// No guard: `findPairRange` already refuses a row with no pairId.
 			const range = findPairRange( idx );
@@ -967,27 +979,29 @@ export default function LogEntriesTable( {
 	 * @param event Click event.
 	 */
 	const handleRowClick = useCallback(
-		( entry: LogRow, idx: number, event: MouseEvent ) => {
+		( entry: VisibleRow, idx: number, event: MouseEvent ) => {
 			const foldable =
 				entry.isMerged ||
 				( hasPair( entry ) &&
 					( isFoldablePairStart( entry.k ) ||
 						isFoldablePairComplete( entry.k ) ) );
-			const fullIdx = foldable
-				? findStartIdx( entries, entry.pairId )
-				: -1;
-			if ( fullIdx >= 0 ) {
-				const recursive = event.metaKey || event.ctrlKey;
-				if (
-					! recursive &&
-					! entry.isMerged &&
-					isFoldablePairComplete( entry.k ) &&
-					expandedSet.has( entry.pairId )
-				) {
-					centerAfterShrinkRef.current = { pairId: entry.pairId };
-				}
-				toggleFold( entry.pairId, fullIdx, recursive );
+			if ( ! foldable ) {
+				return;
 			}
+			const fullIdx = findStartIdx( entries, entry.pairId );
+			if ( fullIdx < 0 ) {
+				return;
+			}
+			const recursive = event.metaKey || event.ctrlKey;
+			if (
+				! recursive &&
+				! entry.isMerged &&
+				isFoldablePairComplete( entry.k ) &&
+				expandedSet.has( entry.pairId )
+			) {
+				centerAfterShrinkRef.current = { pairId: entry.pairId };
+			}
+			toggleFold( entry.pairId, fullIdx, recursive );
 		},
 		[ entries, expandedSet, toggleFold ]
 	);
@@ -1031,7 +1045,8 @@ export default function LogEntriesTable( {
 	useLayoutEffect( () => {
 		const selector = centerAfterShrinkRef.current;
 		centerAfterShrinkRef.current = null;
-		const row = selector && findRow( tableRef.current, selector );
+		const table = tableRef.current;
+		const row = selector && table && findRow( table, selector );
 		if ( ! row ) {
 			return;
 		}
@@ -1053,7 +1068,7 @@ export default function LogEntriesTable( {
 	 * @return Style object.
 	 */
 	const getRowStyle = useCallback(
-		( entry: LogRow, idx: number ): CSSProperties => {
+		( entry: VisibleRow, idx: number ): CSSProperties => {
 			const keyword = entry.k || '';
 			const isFoldable =
 				entry.isMerged ||
@@ -1092,7 +1107,7 @@ export default function LogEntriesTable( {
 	 * @param entry Log entry object.
 	 * @return Zero to two lines: the origin frame, then the callers.
 	 */
-	const traceLines = ( entry: LogRow ): string[] => {
+	const traceLines = ( entry: VisibleRow ): string[] => {
 		const lines: string[] = [];
 		if ( 'string' === typeof entry.l && entry.l ) {
 			lines.push( entry.l );
@@ -1113,7 +1128,7 @@ export default function LogEntriesTable( {
 	 * @param entry Log entry object.
 	 * @return Formatted message.
 	 */
-	const formatMessage = ( entry: LogRow ): string => {
+	const formatMessage = ( entry: VisibleRow ): string => {
 		if ( entry.isPlaceholder ) {
 			return '';
 		}
@@ -1136,7 +1151,7 @@ export default function LogEntriesTable( {
 	 * @param entry Entry object.
 	 * @return Keyword content.
 	 */
-	const renderKeyword = ( entry: LogRow ): ReactNode => {
+	const renderKeyword = ( entry: VisibleRow ): ReactNode => {
 		if ( entry.isPlaceholder ) {
 			return '';
 		}
@@ -1170,9 +1185,10 @@ export default function LogEntriesTable( {
 	 * @param entry Log entry; `http_method`, `duration_ms`, `rows` and `peak_mb` may be absent.
 	 * @return Stats span, or null.
 	 */
-	const renderStats = ( entry: LogRow ): ReactElement | null => {
-		const hasPeak = entry.peak_mb > 0;
-		const hasRows = Number.isFinite( entry.rows );
+	const renderStats = ( entry: VisibleRow ): ReactElement | null => {
+		const hasPeak = undefined !== entry.peak_mb && entry.peak_mb > 0;
+		const { rows } = entry;
+		const hasRows = 'number' === typeof rows;
 		const method =
 			'string' === typeof entry.http_method ? entry.http_method : '';
 		if ( ! hasDuration( entry ) && ! hasPeak && ! hasRows && ! method ) {
@@ -1200,10 +1216,10 @@ export default function LogEntriesTable( {
 							_n(
 								'%d row',
 								'%d rows',
-								entry.rows,
+								rows,
 								'newspack-event-logger-nodes'
 							),
-							entry.rows
+							rows
 						) }
 					</span>
 				) }
@@ -1230,7 +1246,7 @@ export default function LogEntriesTable( {
 	 * @return The line, or null.
 	 */
 	const renderStatsLine = (
-		entry: LogRow,
+		entry: VisibleRow,
 		extra: ReactNode = null
 	): ReactElement | null => {
 		const stats = renderStats( entry );
@@ -1255,7 +1271,7 @@ export default function LogEntriesTable( {
 	 * @param entry Log entry object.
 	 * @return One block per label line.
 	 */
-	const renderTraceLines = ( entry: LogRow ): ReactNode =>
+	const renderTraceLines = ( entry: VisibleRow ): ReactNode =>
 		traceLines( entry ).map( ( line ) => (
 			<div
 				className="log-entries-trace newspack-nodes-status is-muted"
@@ -1278,7 +1294,7 @@ export default function LogEntriesTable( {
 	 * @param entry Merged entry.
 	 * @return Message content.
 	 */
-	const renderMergedMessage = ( entry: LogRow ): ReactElement => {
+	const renderMergedMessage = ( entry: MergedRow ): ReactElement => {
 		const startMsg = formatMessage( entry );
 		const completeMsg = bodies.get( entry.completeMessage ) ?? '';
 		const childBadge = entry.childCount > 0 && (
@@ -1368,7 +1384,7 @@ export default function LogEntriesTable( {
 	 * @return The body, folded or whole.
 	 */
 	const renderFoldedBody = (
-		entry: LogRow,
+		entry: ShownRow | MergedRow,
 		msg: string,
 		key: number = entry.originalIdx
 	): ReactNode => {
@@ -1414,7 +1430,7 @@ export default function LogEntriesTable( {
 	 * @param entry Log entry object.
 	 * @return The mark, or null.
 	 */
-	const renderTruncatedMark = ( entry: LogRow ): ReactNode =>
+	const renderTruncatedMark = ( entry: VisibleRow ): ReactNode =>
 		entry.truncated ? (
 			<div className="log-entries-truncated newspack-nodes-status is-muted">
 				{ '[truncated]' }
@@ -1429,7 +1445,7 @@ export default function LogEntriesTable( {
 	 * @param entry Log entry object.
 	 * @return The fatal, or null.
 	 */
-	const renderFatal = ( entry: LogRow ): ReactNode => {
+	const renderFatal = ( entry: ShownRow | MergedRow ): ReactNode => {
 		const ended = fatalOf( entry );
 		return ended ? (
 			<div className="log-entries-fatal">
@@ -1451,7 +1467,7 @@ export default function LogEntriesTable( {
 	 * @param entry Entry object.
 	 * @return Message content.
 	 */
-	const renderEntryMessage = ( entry: LogRow ): ReactNode => {
+	const renderEntryMessage = ( entry: VisibleRow ): ReactNode => {
 		if ( entry.isPlaceholder ) {
 			return '';
 		}

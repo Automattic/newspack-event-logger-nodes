@@ -25,6 +25,7 @@ import {
 	SERVERS,
 	URL_ROWS,
 	URLS,
+	dumpedUrl,
 	filtersIn,
 	option,
 	replyFor,
@@ -239,15 +240,12 @@ it( 'opens a ?url= link on a layout that holds no URL table', async () => {
 	);
 	wire = installFakeCommandWire( ( m ) =>
 		'dump_url' === m[ VALUE ]?.name
-			? {
-					stats: {
-						hash: 'c0ffee7917',
-						url: 'https://kea-7911.example/kokako-7917/',
-						count: 3,
-						requests_per_second: 0.02,
-					},
-					requests: [],
-			  }
+			? dumpedUrl( {
+					hash: 'c0ffee7917',
+					url: 'https://kea-7911.example/kokako-7917/',
+					count: 3,
+					requests_per_second: 0.02,
+			  } )
 			: replyFor( m )
 	);
 	const container = await rendered();
@@ -472,14 +470,11 @@ describe( 'the URL window over the page', () => {
 		);
 		wire = installFakeCommandWire( ( m ) =>
 			'dump_url' === m[ VALUE ]?.name
-				? {
-						stats: {
-							hash: 'a17e',
-							url: URL_ROWS[ 0 ].url,
-							count: 137,
-						},
-						requests: [],
-				  }
+				? dumpedUrl( {
+						hash: 'a17e',
+						url: URL_ROWS[ 0 ].url,
+						count: 137,
+				  } )
 				: replyFor( m )
 		);
 	};

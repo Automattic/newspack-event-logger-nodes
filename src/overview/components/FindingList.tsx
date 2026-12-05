@@ -17,7 +17,7 @@ const TONE: Record< string, string > = {
 };
 
 /** One finding, as `Findings` computes it. */
-interface FindingRecord {
+export interface FindingRecord {
 	kind: string;
 	severity: string;
 	title: string;

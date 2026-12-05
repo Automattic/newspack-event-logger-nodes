@@ -1,8 +1,17 @@
 {
-  "$comment": "Type-check ONLY (noEmit). Not a build config — esbuild and jest never read it. It extends scripts/tsconfig.consumer.json, the paths, include and exclude every consumer shares, and checks the TypeScript sources alone: the tests and src/test-helpers stay JavaScript and are not read. strict and noImplicitAny stay off until the strict pass removes them. Run: npm run lint:types",
+  "$comment": "Type-check ONLY (noEmit). Not a build config — esbuild and jest never read it. It extends scripts/tsconfig.consumer.json, the paths and exclude every consumer shares, and checks the TypeScript sources alone, under the base's strict flags: the tests and src/test-helpers stay JavaScript and are not read. Its include repeats the shared one and adds the substrate's two @wordpress/block declarations, at both checkout paths, because the composition editor this plugin's layout editors pull in imports both packages and neither ships a declaration. Run: npm run lint:types",
   "extends": "./scripts/tsconfig.consumer.json",
-  "compilerOptions": {
-    "strict": false,
-    "noImplicitAny": false
-  }
+  "include": [
+    "${configDir}/src/**/*.js",
+    "${configDir}/src/**/*.jsx",
+    "${configDir}/src/**/*.ts",
+    "${configDir}/src/**/*.tsx",
+    "${configDir}/types/**/*.d.ts",
+    "${configDir}/../newspack-nodes/types/react-inert.d.ts",
+    "${configDir}/.newspack-nodes/types/react-inert.d.ts",
+    "${configDir}/../newspack-nodes/types/wordpress-block-editor.d.ts",
+    "${configDir}/.newspack-nodes/types/wordpress-block-editor.d.ts",
+    "${configDir}/../newspack-nodes/types/wordpress-blocks.d.ts",
+    "${configDir}/.newspack-nodes/types/wordpress-blocks.d.ts"
+  ]
 }

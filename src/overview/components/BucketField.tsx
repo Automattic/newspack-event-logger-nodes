@@ -132,7 +132,13 @@ const typedRun = (
 	const twelve = twelveHourClock();
 	const ends = pieces.map( ( piece ) => readTime( piece, twelve ) );
 	const periods = new Set( pieces.map( ( piece ) => PERIOD.test( piece ) ) );
-	if ( pieces.length > 2 || ends.includes( null ) || periods.size > 1 ) {
+	const [ from, to = from ] = ends;
+	if (
+		pieces.length > 2 ||
+		null === from ||
+		null === to ||
+		periods.size > 1
+	) {
 		return {
 			keys: [],
 			refusal: sprintf(
@@ -147,7 +153,6 @@ const typedRun = (
 			),
 		};
 	}
-	const [ from, to = from ] = ends;
 	if ( 2 === pieces.length && from === to ) {
 		return {
 			keys: [],

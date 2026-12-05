@@ -41,7 +41,10 @@ import { GROUPS } from '../overview/constants';
 import { views as requestViews } from './nodes/request-log-view-node';
 import { views as errorViews } from './nodes/perf-errors-view-node';
 import { views as gyroscopeViews } from './nodes/gyroscope-view-node';
+import { isRecord } from '@newspack-nodes/runtime';
 import type { GyroscopeRequest } from './nodes/gyroscope-view-node';
+import type { RequestRow } from './nodes/request-log-view-node';
+import type { ErrorRow } from './nodes/perf-errors-view-node';
 import type { CompositionViews } from '@newspack-nodes/shared/composition/CompositionView';
 import type { CSSProperties } from 'react';
 
@@ -50,6 +53,23 @@ interface RingStats {
 	total: number;
 	visible: number;
 }
+
+/**
+ * The stats `LogRowList` hands a stream source's `count`.
+ *
+ * @param stats What the log-stream block passes.
+ * @return The stats.
+ */
+const ringStats = ( stats: unknown ): RingStats => {
+	if (
+		isRecord( stats ) &&
+		'number' === typeof stats.total &&
+		'number' === typeof stats.visible
+	) {
+		return { total: stats.total, visible: stats.visible };
+	}
+	throw new Error( 'log-pages: ring stats missing' );
+};
 
 /**
  * The partition glob each log page's stream tails: its graph rides it, and
@@ -102,11 +122,12 @@ const requestRate = rateLabel(
  * The Request Log's count: requests shown over requests held while the
  * filter hides some, the plain total otherwise.
  *
- * @param stats Ring stats from `LogRowList`.
+ * @param ring Ring stats from `LogRowList`.
  * @return The label.
  */
-const requestCount = ( stats: RingStats ): string =>
-	countLabel(
+const requestCount = ( ring: unknown ): string => {
+	const stats = ringStats( ring );
+	return countLabel(
 		stats,
 		// translators: %d: number of rows the ring holds.
 		_n(
@@ -123,6 +144,7 @@ const requestCount = ( stats: RingStats ): string =>
 			'newspack-event-logger-nodes'
 		)
 	);
+};
 
 registerSource( 'eln/requests', {
 	label: __( 'Request log', 'newspack-event-logger-nodes' ),
@@ -136,7 +158,7 @@ registerSource( 'eln/requests', {
 	rate: requestRate,
 	placeholder: __( 'Filter by URL…', 'newspack-event-logger-nodes' ),
 	columnsKey: 'event-logger-stream-columns',
-	fields: logColumns( {
+	fields: logColumns< RequestRow >( {
 		time: {
 			tooltip: __(
 				'Request completion time',
@@ -222,11 +244,12 @@ const keywordCell = ( row: {
  * The Error Log's count: entries shown over entries held while the filter
  * hides some, the plain total otherwise.
  *
- * @param stats Ring stats from `LogRowList`.
+ * @param ring Ring stats from `LogRowList`.
  * @return The label.
  */
-const entryCount = ( stats: RingStats ): string =>
-	countLabel(
+const entryCount = ( ring: unknown ): string => {
+	const stats = ringStats( ring );
+	return countLabel(
 		stats,
 		// translators: %d: number of rows the ring holds.
 		_n(
@@ -243,6 +266,7 @@ const entryCount = ( stats: RingStats ): string =>
 			'newspack-event-logger-nodes'
 		)
 	);
+};
 
 registerSource( 'eln/errors', {
 	label: __( 'Error log', 'newspack-event-logger-nodes' ),
@@ -261,7 +285,7 @@ registerSource( 'eln/errors', {
 		'Filter by URL, keyword, message, or request ID…',
 		'newspack-event-logger-nodes'
 	),
-	fields: logColumns( {
+	fields: logColumns< ErrorRow >( {
 		time: {
 			tooltip: __( 'Error timestamp', 'newspack-event-logger-nodes' ),
 			cell: ( row ) => timeCell( row.ts ),
@@ -363,8 +387,9 @@ registerSource( 'eln/gyroscope', {
 	// Rows that predate a connection gap are stale.
 	clearOnOpen: true,
 	cadence: 'refresh',
-	count: ( { total } ) =>
-		countLabel(
+	count: ( ring ) => {
+		const { total } = ringStats( ring );
+		return countLabel(
 			{ total },
 			// translators: %d: number of in-flight requests.
 			_n(
@@ -373,11 +398,12 @@ registerSource( 'eln/gyroscope', {
 				total,
 				'newspack-event-logger-nodes'
 			)
-		),
+		);
+	},
 	rate: requestRate,
 	empty: __( 'No active requests.', 'newspack-event-logger-nodes' ),
 	columnsKey: 'event-logger-columns',
-	fields: logColumns( {
+	fields: logColumns< GyroscopeRequest >( {
 		rid: { cell: ( req ) => ridCell( req.rid ) },
 		url: {
 			cell: ( req ) => urlCell( req.method, req.url, urlHash( req.url ) ),

@@ -15,26 +15,27 @@ import { LOG_PAGES } from './logPageData';
 
 const { subtitle, group } = LOG_PAGES[ composedPage().page ];
 
-mountComposedEditor(
-	( window as CompositionWindow ).NewspackNodesComposition,
-	BLOCK_VIEWS,
-	{
-		heading: sprintf(
-			// translators: %s: the page's name, such as Request Log.
-			__( 'Edit the %s layout', 'newspack-event-logger-nodes' ),
-			subtitle
-		),
-		wrap: ( children ) => (
-			<ComposedPage.Provider
-				value={ {
-					group,
-					canTune: false,
-					operator: false,
-					onRestored: () => {},
-				} }
-			>
-				{ children }
-			</ComposedPage.Provider>
-		),
-	}
-);
+const localized = ( window as CompositionWindow ).NewspackNodesComposition;
+if ( ! localized ) {
+	throw new Error( 'log-pages: localized composition missing' );
+}
+
+mountComposedEditor( localized, BLOCK_VIEWS, {
+	heading: sprintf(
+		// translators: %s: the page's name, such as Request Log.
+		__( 'Edit the %s layout', 'newspack-event-logger-nodes' ),
+		subtitle
+	),
+	wrap: ( children ) => (
+		<ComposedPage.Provider
+			value={ {
+				group,
+				canTune: false,
+				operator: false,
+				onRestored: () => {},
+			} }
+		>
+			{ children }
+		</ComposedPage.Provider>
+	),
+} );

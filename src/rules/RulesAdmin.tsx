@@ -28,6 +28,7 @@ import RuleEditModal from './RuleEditModal';
 import { BLANK_RULE } from './constants';
 import { samplePercent } from './sampleRate';
 import type { Rule } from './nodes/register';
+import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
 
 /**
  * Render a rule's auto-tune thresholds as one line for the table cell.
@@ -189,30 +190,41 @@ function RuleRow( {
  */
 export default function RulesAdmin() {
 	// Rule open in the editor: null = closed, object = editing/adding.
-	const [ editing, setEditing ] = useState( null );
-	const editor = useRef( null );
+	const [ editing, setEditing ] = useState< Rule | null >( null );
+	const editor = useRef< DialogHandle | null >( null );
 	// The rule pending delete confirmation.
-	const [ deleting, setDeleting ] = useState( null );
+	const [ deleting, setDeleting ] = useState< Rule | null >( null );
 	// Whether the reset-to-defaults confirmation is open.
 	const [ resetting, setResetting ] = useState( false );
 	// A mutation's failure; `error` belongs to the table's own `dump`.
-	const [ mutationError, setMutationError ] = useState( null );
+	const [ mutationError, setMutationError ] = useState< string | null >(
+		null
+	);
 
 	// A refusal lands on the page; a saved rule closes the editor that asked.
-	const onMutation = useCallback( ( { verb, error: refusal } ) => {
-		if ( refusal ) {
-			setMutationError( refusal );
-		} else if ( 'upsert' === verb ) {
-			editor.current?.close();
-		}
-	}, [] );
+	const onMutation = useCallback(
+		( {
+			verb,
+			error: refusal,
+		}: {
+			verb: string;
+			error: string | null;
+		} ) => {
+			if ( refusal ) {
+				setMutationError( refusal );
+			} else if ( 'upsert' === verb ) {
+				editor.current?.close();
+			}
+		},
+		[]
+	);
 
 	const { rules, loading, error, upsert, remove, reset } = useRulesGraph( {
 		onMutation,
 	} );
 
 	// The editor stays open until its answer; a confirm closes on its yes.
-	const handleSave = ( draft ) => {
+	const handleSave = ( draft: Rule ) => {
 		setMutationError( null );
 		upsert( draft );
 	};

@@ -6,15 +6,18 @@
  * else due that tick, and `isOpen` gates the whole graph: a picker that is
  * never opened mounts no nodes and sends no request.
  *
- * An open picker keeps asking, which is what a modal carrying no error UI
- * needs. A refusal publishes an error rather than a taxonomy, so it clears the
- * spinner and leaves the next tick to fill the picker, and a plugin activated
- * while the picker is on screen reaches the taxonomy on the following tick.
+ * An open picker keeps asking. A refusal publishes an error, which clears the
+ * spinner and which the modal shows, and the next answer it reads fills the
+ * picker and clears the error; a plugin activated while the picker is on screen
+ * reaches the taxonomy on the following tick.
  */
 
 import { useNodeField } from '@newspack-nodes/runtime';
 import { useBatchedPoll } from '@newspack-nodes/shared/hooks/useBatchedPoll';
-import { isSliceViewNode } from '@newspack-nodes/shared/nodes/slice-view-node';
+import {
+	holdsSlice,
+	isSliceViewNode,
+} from '@newspack-nodes/shared/nodes/slice-view-node';
 import { addSliceFetcher } from '@newspack-nodes/shared/helpers/addSliceFetcher';
 import { views } from '../nodes/register';
 import { egressPath } from '@newspack-nodes/shared/helpers/egressPath';
@@ -64,7 +67,7 @@ const EMPTY: HookCatalogModel = {
  * @return The taxonomy as a map the modal subscripts before it lands, its
  *         category one-liners, the hook names no bulk selection takes, and
  *         whether the picker is still waiting — true until either a taxonomy
- *         or a refusal arrives.
+ *         or a refusal arrives — and the refusal, null while there is none.
  */
 export function useHookCatalogGraph(
 	opts: {
@@ -76,6 +79,7 @@ export function useHookCatalogGraph(
 	descriptions: Record< string, string >;
 	noisy: string[];
 	loading: boolean;
+	error: string | null;
 } {
 	const { isOpen } = opts;
 
@@ -96,10 +100,10 @@ export function useHookCatalogGraph(
 		intervalMs: POLL_INTERVAL_MS,
 	} );
 
-	const model =
-		( useNodeField( VIEW, isSliceViewNode, 'view' ) as
-			| HookCatalogModel
-			| undefined ) ?? EMPTY;
+	const view = useNodeField( VIEW, isSliceViewNode, 'view' );
+	const model = holdsSlice< HookCatalogModel >( view, 'hooksByCategory' )
+		? view
+		: EMPTY;
 
 	return {
 		hooksByCategory: model.hooksByCategory ?? {},
@@ -110,5 +114,6 @@ export function useHookCatalogGraph(
 			Boolean( isOpen ) &&
 			null === model.hooksByCategory &&
 			! model.error,
+		error: model.error,
 	};
 }

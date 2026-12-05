@@ -8,16 +8,50 @@
  * than by name.
  */
 
+import { __ } from '@wordpress/i18n';
+import { isRecord, isStringList } from '@newspack-nodes/runtime';
 import { registerSliceViews } from '@newspack-nodes/shared/nodes/slice-view-node';
 
-/** The `performance` CI's `list_hooks` answer. */
+/** The `performance` CI's `list_hooks` answer, as far as the picker reads. */
 interface HookCatalog {
-	total_hooks: number;
-	categories: Record< string, string >;
-	category_descriptions: Record< string, string >;
+	category_descriptions?: Record< string, unknown >;
 	hooks_by_category: Record< string, string[] >;
-	noisy: string[];
+	noisy?: string[];
 }
+
+/**
+ * Whether an answer is `list_hooks`'s as far as the picker reads it: each
+ * category a list of hook names, its descriptions absent or a map, and its
+ * noisy names absent or a list of names. A description is the site's own
+ * option merged unvalidated (`Hook_Categorizer::get_descriptions()`), so
+ * its values are read one by one.
+ *
+ * @param answer The answer.
+ * @return Whether it is one.
+ */
+const isHookCatalog = ( answer: unknown ): answer is HookCatalog =>
+	isRecord( answer ) &&
+	isRecord( answer.hooks_by_category ) &&
+	Object.values( answer.hooks_by_category ).every( isStringList ) &&
+	( undefined === answer.category_descriptions ||
+		isRecord( answer.category_descriptions ) ) &&
+	( undefined === answer.noisy || isStringList( answer.noisy ) );
+
+/**
+ * The descriptions that are text, by category.
+ *
+ * @param descriptions Category => its description, as the answer holds it.
+ * @return Category => its description.
+ */
+const textDescriptions = (
+	descriptions: Record< string, unknown >
+): Record< string, string > =>
+	Object.fromEntries(
+		Object.entries( descriptions ).filter(
+			( entry ): entry is [ string, string ] =>
+				'string' === typeof entry[ 1 ]
+		)
+	);
 
 /** The view classes, handed to `addSliceFetcher` as its `viewClass`. */
 export const views = registerSliceViews( {
@@ -36,12 +70,13 @@ export const views = registerSliceViews( {
 	 * this model declares no `loading` of its own. An empty map is an answer
 	 * like any other and settles the spinner.
 	 *
-	 * `error` serves that same spinner, not a display: the modal has no error
-	 * UI, and a refusal leaves `hooksByCategory` null, so the field is what
-	 * stops the picker spinning for as long as the refusals last. The poll is
-	 * what makes a refusal survivable — one tick publishes nothing and the
-	 * next fills the picker — so a payload whose `hooks_by_category` is not an
-	 * object returns null and keeps the last good taxonomy on screen.
+	 * `error` is the refusal the modal shows, and it also stops the spinner,
+	 * which a null `hooksByCategory` would otherwise keep turning. A TM_ERROR
+	 * is one refusal: it keeps the taxonomy on screen and adds its error. An
+	 * answer the picker does not read is the other: it empties the taxonomy
+	 * on screen and publishes its own error. Either way the poll recovers,
+	 * because the next answer the picker reads refills it and clears the
+	 * error.
 	 */
 	HookCatalogView: {
 		empty: {
@@ -50,16 +85,24 @@ export const views = registerSliceViews( {
 			noisy: [],
 			error: null,
 		},
-		parse: ( payload ) => {
-			const hooks = payload as HookCatalog | null;
-			return hooks && 'object' === typeof hooks.hooks_by_category
+		parse: ( payload ) =>
+			isHookCatalog( payload )
 				? {
-						hooksByCategory: hooks.hooks_by_category,
-						descriptions: hooks.category_descriptions ?? {},
-						noisy: hooks.noisy ?? [],
+						hooksByCategory: payload.hooks_by_category,
+						descriptions: textDescriptions(
+							payload.category_descriptions ?? {}
+						),
+						noisy: payload.noisy ?? [],
 						error: null,
 				  }
-				: null;
-		},
+				: {
+						hooksByCategory: null,
+						descriptions: {},
+						noisy: [],
+						error: __(
+							'list_hooks answered a catalog this picker does not read.',
+							'newspack-event-logger-nodes'
+						),
+				  },
 	},
 } );

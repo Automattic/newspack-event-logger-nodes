@@ -14,7 +14,10 @@ import {
 	VALUE,
 	ID,
 	CommandInterpreterNode,
+	asString,
+	isRecord,
 } from '@newspack-nodes/runtime';
+import type { Message } from '@newspack-nodes/runtime';
 import { requestedUrl, urlHash } from '../../log-table/urlIdentity';
 import { LogStreamViewNode } from '@newspack-nodes/shared/nodes/log-stream-view-node';
 import type { LogRow } from '@newspack-nodes/shared/nodes/log-stream-view-node';
@@ -22,26 +25,33 @@ import type { LogRow } from '@newspack-nodes/shared/nodes/log-stream-view-node';
 /** Rows the ring holds until a caller assigns `maxLines` of its own. */
 const DEFAULT_MAX_LINES = 1000;
 
+/**
+ * @param value A summary field `Request_Builder_Node` writes as a number.
+ * @return It, or 0 when it is not one.
+ */
+const numberOr0 = ( value: unknown ): number =>
+	'number' === typeof value ? value : 0;
+
 /** One Request Log row, as `shapeRow()` shapes it. */
-interface RequestRow extends LogRow {
-	/** The summary's `end_time` as it came, else 0. */
-	timestamp: unknown;
+export interface RequestRow extends LogRow {
+	/** The summary's `end_time`, Unix seconds, else 0. */
+	timestamp: number;
 	/** The request id, the envelope's KEY. */
 	rid: string;
-	/** Its method as it came. */
-	method: unknown;
+	/** Its method, else ''. */
+	method: string;
 	/** Its URL. */
 	url: string;
 	/** The URL's identity hash. */
 	urlHash: string;
-	/** How long it ran, as it came, else 0. */
-	duration_ms: unknown;
-	/** The status it answered, as it came, else 0. */
-	status_code: unknown;
-	/** The client's address as it came, else ''. */
-	remote_addr: unknown;
-	/** The client's user agent as it came, else ''. */
-	user_agent: unknown;
+	/** How long it ran, in milliseconds, else 0. */
+	duration_ms: number;
+	/** The status it answered, else 0. */
+	status_code: number;
+	/** The client's address, else ''. */
+	remote_addr: string;
+	/** The client's user agent, else ''. */
+	user_agent: string;
 	/** The record's breadcrumb. */
 	msgId: string;
 	/** The KEY debug mode shows. */
@@ -122,9 +132,9 @@ export class RequestLogViewNode extends LogStreamViewNode< RequestRow > {
 	 *                breadcrumb.
 	 * @return The row `LogRowList` renders, or null to drop it.
 	 */
-	shapeRow( message ): RequestRow | null {
+	shapeRow( message: Message ): RequestRow | null {
 		const req = message[ VALUE ];
-		if ( ! req || 'object' !== typeof req || Array.isArray( req ) ) {
+		if ( ! isRecord( req ) || Array.isArray( req ) ) {
 			return null;
 		}
 		if ( 'string' !== typeof req.url || ! req.url ) {
@@ -132,18 +142,18 @@ export class RequestLogViewNode extends LogStreamViewNode< RequestRow > {
 		}
 		const rid = 'string' === typeof message[ KEY ] ? message[ KEY ] : '';
 		const url = req.url;
-		const method = req.method;
-		const statusCode = req.status_code || 0;
+		const method = asString( req.method );
+		const statusCode = numberOr0( req.status_code );
 		return {
-			timestamp: req.end_time || 0,
+			timestamp: numberOr0( req.end_time ),
 			rid,
 			method,
 			url,
 			urlHash: urlHash( req.url ),
-			duration_ms: req.duration_ms || 0,
+			duration_ms: numberOr0( req.duration_ms ),
 			status_code: statusCode,
-			remote_addr: req.remote_addr || '',
-			user_agent: req.user_agent || '',
+			remote_addr: asString( req.remote_addr ),
+			user_agent: asString( req.user_agent ),
 			msgId: 'string' === typeof message[ ID ] ? message[ ID ] : '',
 			key: rid,
 			raw: JSON.stringify( req ),

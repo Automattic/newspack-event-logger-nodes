@@ -275,6 +275,35 @@ describe( 'useRulesGraph — dump populates rules', () => {
 	} );
 } );
 
+describe( 'useRulesGraph — a dump of another shape', () => {
+	test( 'publishes no rows, and names the defect as the error', async () => {
+		installWire( {
+			dump: { rules: [ { id: 7943, pattern: '/kea-7943' } ] },
+		} );
+		renderHook( () => useRulesGraph() );
+		await act( async () => {} );
+
+		const view = Core.node( VIEW );
+		expect( view.view.rules ).toEqual( [] );
+		expect( view.view.loading ).toBe( false );
+		expect( view.view.error ).toBe(
+			'dump answered rules this editor does not read.'
+		);
+	} );
+
+	test( 'names the defect when the answer holds no rule list', async () => {
+		installWire( { dump: { rulez: 'kea-7964' } } );
+		renderHook( () => useRulesGraph() );
+		await act( async () => {} );
+
+		const view = Core.node( VIEW );
+		expect( view.view.rules ).toEqual( [] );
+		expect( view.view.error ).toBe(
+			'dump answered rules this editor does not read.'
+		);
+	} );
+} );
+
 describe( 'useRulesGraph — mutations dispatch the command then re-dump', () => {
 	test( 'upsert sends the raw-JSON rule as arguments then re-dumps', async () => {
 		const wire = installWire( {
@@ -420,7 +449,7 @@ describe( 'useRulesGraph — errors', () => {
 
 	test( 'a refused upsert reaches onMutation, not the table banner', async () => {
 		installWire(
-			{ list: { rules: [] }, upsert: 'invalid rule' },
+			{ dump: { rules: [] }, upsert: 'invalid rule' },
 			{ errorVerbs: [ 'upsert' ] }
 		);
 		const onMutation = jest.fn();

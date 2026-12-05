@@ -7,7 +7,6 @@
 
 import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import CategoryTimeChart from '../CategoryTimeChart';
 import {
@@ -17,18 +16,23 @@ import {
 	useBucketSelection,
 } from '../chartSlots';
 import { CATEGORY_MEASURES } from '../constants';
-import { useSource } from '@newspack-nodes/shared/sources';
+import { useModel } from '../hooks/useModel';
+import { isText, usePageSlot } from '../hooks/usePageSlot';
 import { useFilter } from './pageQuestions';
-import type { ChartModel } from '../sources';
+import { CHART_MODEL } from '../sources';
 
 /**
  * @return The charts.
  */
 function View() {
-	const [ server ] = usePageState( 'server' );
-	const [ buckets, setBuckets ] = useFilter< string >( 'buckets' );
-	const { model, error } = useSource( 'eln/categories', { server } );
-	const answer = ( model as ChartModel | null )?.data ?? null;
+	const [ server ] = usePageSlot( 'server', isText );
+	const [ buckets, setBuckets ] = useFilter( 'buckets', isText );
+	const { model, error } = useModel(
+		'eln/categories',
+		{ server },
+		CHART_MODEL
+	);
+	const answer = model?.data ?? null;
 	const slots = useMemo( () => answerSlots( answer ), [ answer ] );
 	const [ selected, pick, pickRange ] = useBucketSelection(
 		buckets,

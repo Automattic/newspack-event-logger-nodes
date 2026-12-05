@@ -11,7 +11,7 @@
 
 import { formatCommandArgs } from '@newspack-nodes/runtime';
 import { getQueryParam } from '@newspack-nodes/shared/utils/queryParams';
-import type { PageRow } from './sources';
+import type { PageRow, UrlRow } from './sources';
 
 /** The window a subject names: its field and that field's hash. */
 export interface SubjectKey {
@@ -30,8 +30,9 @@ export interface Subject extends SubjectKey {
  * What `subjectOfRow()` reads of a page row or a shape's URL row, which a
  * `UrlRow` satisfies without the page's two fields.
  */
-type SubjectRow = Pick< PageRow, 'hash' | 'url' > &
-	Partial< Pick< PageRow, 'shapes' | 'page_hash' > >;
+type SubjectRow =
+	| Pick< UrlRow, 'hash' | 'url' >
+	| Pick< PageRow, 'hash' | 'url' | 'shapes' | 'page_hash' >;
 
 /**
  * Each subject field, to the address-bar param that links its window. A page
@@ -46,10 +47,15 @@ export const SUBJECT_PARAMS = { url: 'url', page: 'page_hash' };
  * @param row A page row, or a shape's URL row.
  * @return The subject.
  */
-export const subjectOfRow = ( row: SubjectRow ): Subject =>
-	1 < row.shapes
-		? { field: 'page', hash: row.page_hash, url: row.url }
-		: { field: 'url', hash: row.hash, url: row.url };
+export const subjectOfRow = ( row: SubjectRow ): Subject => {
+	if ( 'shapes' in row && 1 < row.shapes ) {
+		return { field: 'page', hash: row.page_hash, url: row.url };
+	}
+	if ( null === row.hash ) {
+		throw new Error( 'detailSubject: a one-shape row names no URL hash' );
+	}
+	return { field: 'url', hash: row.hash, url: row.url };
+};
 
 /**
  * Whether two subjects name one window: the same field and the same hash. A

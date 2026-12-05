@@ -20,19 +20,40 @@ import RequestProfile, {
 	useShowMore,
 } from './RequestProfile';
 import SortHeaderButton, { useColumnSort } from './components/SortHeaderButton';
+import type { Profiles } from './RequestProfile';
+import type { AverageOwnerRow, Leaderboard } from './sources';
 
 /** The owner the server names for time that is not claimed by any code. */
 const UNOWNED = '(unowned)';
 
-/** One owner's row, as the server ranks it. */
-export interface OwnerRow {
+/** One owner's time on one request, a row of `Findings::owners()`. */
+export interface RequestOwnerRow {
 	owner: string;
-	ms?: number;
-	ms_per_request?: number;
+	ms: number;
 	share: number;
-	calls?: number;
-	calls_per_request?: number;
+	calls: number;
 }
+
+/** One owner's row, as the server ranks it. */
+type OwnerRow = RequestOwnerRow | AverageOwnerRow;
+
+/**
+ * An owner's time, on its one request or per request.
+ *
+ * @param row An owner row.
+ * @return Milliseconds.
+ */
+const msOf = ( row: OwnerRow ): number =>
+	'ms' in row ? row.ms : row.ms_per_request;
+
+/**
+ * An owner's calls, on its one request or per request.
+ *
+ * @param row An owner row.
+ * @return The call count.
+ */
+const callsOf = ( row: OwnerRow ): number =>
+	'calls' in row ? row.calls : row.calls_per_request;
 
 /**
  * @param    props Component props.
@@ -55,7 +76,7 @@ export default function OwnerTable( {
 	 * A total and caption to close the table with in place of its own, as a
 	 * breakdown above it hands down; a null figure reads `—`.
 	 */
-	summary?: { ms: number | null; share: number | null; caption: string };
+	summary?: { ms: number | null; share: number | null; caption?: string };
 } ) {
 	const headingId = useId();
 	const { sorted, dirOf, onSort } = useColumnSort( 'ms' );
@@ -70,9 +91,6 @@ export default function OwnerTable( {
 			),
 		[ owners ]
 	);
-	const msOf = ( row ) => ( perRequest ? row.ms_per_request : row.ms );
-	const callsOf = ( row ) =>
-		perRequest ? row.calls_per_request : row.calls;
 	const more = useShowMore(
 		sorted( owners ?? [], ( row, field ) => {
 			if ( 'owner' === field ) {
@@ -107,13 +125,13 @@ export default function OwnerTable( {
 				{ __( 'Time By Owner', 'newspack-event-logger-nodes' ) }
 			</h3>
 			<ShareBar
-				segments={ owners.map( ( row ) => ( {
+				segments={ owners.map( ( row, index ) => ( {
 					key: row.owner,
 					share: row.share * 100,
 					title: `${ row.owner }: ${ formatDuration(
-						perRequest ? row.ms_per_request : row.ms
+						msOf( row )
 					) } (${ ( row.share * 100 ).toFixed( 1 ) }%)`,
-					fill: colourOf.get( row.owner ),
+					fill: chartColor( index ),
 				} ) ) }
 			/>
 			<table
@@ -246,10 +264,10 @@ export function ProfileWithOwners( {
 	serverName = '',
 }: {
 	/**
-	 * `{ categories }` for one request; an average adds `count` and
-	 * `total_time`.
+	 * `{ categories }` for one request; an average is a leaderboard, adding
+	 * `count` and `total_time`.
 	 */
-	profile;
+	profile: Leaderboard | { categories: Profiles } | null;
 	/**
 	 * Wall-clock duration, an average's per request, every share's
 	 * denominator.
@@ -264,18 +282,26 @@ export function ProfileWithOwners( {
 	/** Server the averages are scoped to; '' is site-wide. */
 	serverName?: string;
 } ) {
-	const profiled = ( perRequest ? profile?.count > 0 : profile )
-		? profile
-		: null;
-	const owned = null !== profiled && owners?.length > 0;
+	// An average stands only with a request profiled; one request's always.
+	const average =
+		perRequest &&
+		null !== profile &&
+		'count' in profile &&
+		profile.count > 0
+			? profile
+			: null;
+	const profiled = perRequest ? average : profile;
+	const owned = null !== profiled && ( owners?.length ?? 0 ) > 0;
 	let total = null;
-	if ( null !== profiled ) {
-		total = perRequest
-			? profiled.total_time
-			: profiledTotal( profiled.categories );
+	if ( null !== average ) {
+		total = average.total_time;
+	} else if ( null !== profiled ) {
+		total = profiledTotal( profiled.categories );
 	}
 	const share =
-		owned && null !== total && totalMs > 0 ? total / totalMs : null;
+		owned && null !== total && null !== totalMs && totalMs > 0
+			? total / totalMs
+			: null;
 	let breakdown = null;
 	if ( profiled && ( owned || ! perRequest ) ) {
 		breakdown = (
@@ -287,13 +313,13 @@ export function ProfileWithOwners( {
 				totaled={ ! owned }
 			/>
 		);
-	} else if ( profiled ) {
+	} else if ( average ) {
 		breakdown = (
 			<ProfileWithCaption
-				profiles={ profiled.categories }
+				profiles={ average.categories }
 				totalMs={ totalMs }
 				totalProfiledTime={ total }
-				count={ profiled.count }
+				count={ average.count }
 				heading={ heading }
 				serverName={ serverName }
 			/>
@@ -310,9 +336,9 @@ export function ProfileWithOwners( {
 						? {
 								ms: total,
 								share,
-								caption: perRequest
+								caption: average
 									? averageCaption(
-											profiled.count,
+											average.count,
 											serverName
 									  )
 									: undefined,

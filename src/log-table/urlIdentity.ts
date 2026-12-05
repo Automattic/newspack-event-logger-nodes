@@ -28,7 +28,7 @@ function urlIdentity( url: string ): string {
  * @param url A stored URL, or nothing.
  * @return Its 12-character hash.
  */
-export function urlHash( url: string | null ): string {
+export function urlHash( url: string | null | undefined ): string {
 	return fnv1a( urlIdentity( url || '' ) );
 }
 
@@ -36,7 +36,7 @@ export function urlHash( url: string | null ): string {
 const ORIGIN = /^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i;
 
 /** A moved path's escapes read back, PHP `Url_Parts::MOVED_PATH_ESCAPES` flipped. */
-const MOVED_PATH_ESCAPES = {
+const MOVED_PATH_ESCAPES: Record< string, string > = {
 	'%2525': '%25',
 	'%2526': '%26',
 	'%253D': '%3D',
@@ -54,7 +54,7 @@ const MOVED_PATH_ESCAPES = {
  * @param url A stored URL, or nothing.
  * @return The path a rule matches it by.
  */
-export function rulePath( url: string | null ): string {
+export function rulePath( url: string | null | undefined ): string {
 	const local = ( url || '' ).replace( ORIGIN, '' );
 	const at = local.indexOf( '?' );
 	const path = at < 0 ? local : local.slice( 0, at );
@@ -79,7 +79,7 @@ export function rulePath( url: string | null ): string {
  * @param url A stored URL, or nothing.
  * @return The URL to show.
  */
-export function requestedUrl( url: string | null ): string {
+export function requestedUrl( url: string | null | undefined ): string {
 	const stored = url || '';
 	const origin = stored.match( ORIGIN )?.[ 0 ] ?? '';
 	const at = stored.indexOf( '?', origin.length );

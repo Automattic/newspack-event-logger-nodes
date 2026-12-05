@@ -12,11 +12,323 @@
  * A prompt longer than this stops being a link and starts being a payload. The
  * budget counts percent-encoded characters, which is what the URL carries.
  */
+import { isRecord, isStringList } from '@newspack-nodes/runtime';
 import { escapeLt } from './pageFacts';
+import { isCount, isText } from './hooks/usePageSlot';
 import { bucketSpan } from './chartSlots';
 import { samplePercent } from '../rules/sampleRate';
+import type { FindingRecord } from './components/FindingList';
 
 const PROMPT_MAX = 6000;
+
+/** A span folded by name, as `top_spans()` writes it; an aggregate drops `count`. */
+interface SpanRow {
+	name: string;
+	ms: number;
+	count?: number;
+}
+
+/** One log entry, as `entry_shape()` writes it. */
+interface EntryRow {
+	i: number;
+	n: number;
+	ts: number;
+	k: string;
+	m: string;
+}
+
+/** A category's per-request means, as `board_rows()` writes them. */
+interface BoardRow {
+	name: string;
+	avg_time_ms: number | null;
+	avg_count: number | null;
+}
+
+/** The MCP call that fetches a brief again, as `fetch()` writes it. */
+interface FetchCall {
+	tool: string;
+	arguments: Record< string, string | string[] >;
+}
+
+/** A rule a record's stamp names that this ruleset does not hold. */
+interface UnresolvedRule {
+	id: string;
+	resolved: false;
+}
+
+/** The governing rule, as `rule_shape()` writes it. */
+interface BriefRule {
+	resolved?: undefined;
+	id: string;
+	pattern: string;
+	action: 'log' | 'skip';
+	hook_count: number | null;
+	custom_event_count: number;
+	significant_events: string[];
+	log_queries: boolean;
+	log_http: boolean;
+	log_plugin_loads: boolean;
+	log_memory: boolean;
+	log_context: boolean;
+	log_cache: boolean;
+	log_resources: boolean;
+	log_php_errors: boolean;
+	trace_hooks: boolean;
+	trace_callers: number;
+	sample_rate: number;
+	group_paths: boolean;
+}
+
+/** One frame of a finding's descent, the statement it ran riding with it. */
+interface ChainLink {
+	name: string;
+	ms: number;
+	share: number;
+	shape?: string;
+	[ key: string ]: unknown;
+}
+
+/** A finding's numbers: its statement and descent beside the rest. */
+interface FindingMetric {
+	shape?: string;
+	chain?: ChainLink[];
+	[ key: string ]: unknown;
+}
+
+/** One finding, as `Findings` computes it, its numbers included. */
+interface BriefFinding extends FindingRecord {
+	metric?: FindingMetric;
+}
+
+/** What every brief carries beside its subject's own fields. */
+interface Briefed {
+	caveat: string;
+	findings?: BriefFinding[];
+	fetch?: FetchCall[];
+}
+
+/** `Ask_Assembler::for_request()`. */
+interface RequestBrief extends Briefed {
+	subject: 'request';
+	url: string;
+	duration_ms: number;
+	status_code: number;
+	env: Record< string, string | number | boolean >;
+	flame: { top_level: SpanRow[] };
+	entries: EntryRow[];
+	entries_truncated: boolean;
+	rule: BriefRule | UnresolvedRule | null;
+}
+
+/** One page an overview brief lists, as `overview_page_shape()` writes it. */
+interface OverviewPage {
+	page_hash: string;
+	page: string;
+	server: string;
+	shapes: number;
+	busiest_hash: string;
+	count: number;
+	avg_ms: number | null;
+	max_ms: number | null;
+	errors: number;
+}
+
+/** `Ask_Assembler::for_overview()`. */
+interface OverviewBrief extends Briefed {
+	subject: 'overview';
+	as_of: number;
+	server: string;
+	scope: string;
+	filters: {
+		search: string;
+		filter: string[];
+		include_workers: boolean;
+		bucket: string;
+	};
+	stats: {
+		urls: number;
+		pages: number;
+		requests: number;
+		avg_ms: number | null;
+		avg_peak_mb: number | null;
+		requests_per_second: number;
+		errors: number;
+	} | null;
+	pages: OverviewPage[];
+	categories: BoardRow[];
+}
+
+/** `Ask_Assembler::for_url()`, for a URL or a page. */
+interface UrlBrief extends Briefed {
+	subject: 'url' | 'page';
+	url: string;
+	hash: string;
+	server: string;
+	filter: string[];
+	bucket: string;
+	stats: {
+		count: number;
+		errors: number;
+		avg_ms: number | null;
+		max_ms: number | null;
+		max_peak_mb: number;
+	};
+	worst_requests: Array< {
+		rid: string;
+		duration_ms: number | null;
+		status_code: number;
+		error_status: string;
+	} >;
+	requests_capped: boolean;
+	rule: BriefRule | null;
+}
+
+/** `Ask_Assembler::span_brief()`; a URL's aggregate adds `scope`. */
+interface SpanBrief extends Briefed {
+	subject: 'span';
+	name: string;
+	ms: number;
+	count?: number;
+	parent: string;
+	parent_ms: number;
+	elsewhere?: { ms: number; count?: number; parents: string[] };
+	siblings: SpanRow[];
+	subtree: SpanRow[];
+	url: string;
+	rule: BriefRule | UnresolvedRule | null;
+	scope?: string;
+}
+
+/** `Ask_Assembler::for_entry()`; a start row adds the span it opens. */
+interface EntryBrief extends Briefed {
+	subject: 'entry';
+	entry: EntryRow;
+	span?: {
+		name: string;
+		label: string;
+		message: string | null;
+		duration_ms: number;
+		children: SpanRow[];
+	};
+	neighbours: EntryRow[];
+	gap_before_ms: number | null;
+	gap_after_ms: number | null;
+	url: string;
+}
+
+/** `Ask_Assembler::category_brief()`; under a request or URL it adds `url`. */
+interface CategoryBrief extends Briefed {
+	subject: 'category';
+	scope: string;
+	name: string;
+	avg_time_ms: number | null;
+	avg_count: number | null;
+	samples: number;
+	share: number | null;
+	others: BoardRow[];
+	url?: string;
+}
+
+/** One brief the `performance` CI's `ask` command assembles. */
+export type Brief =
+	| RequestBrief
+	| OverviewBrief
+	| UrlBrief
+	| SpanBrief
+	| EntryBrief
+	| CategoryBrief;
+
+/** Whether a field holds what its brief reads there. */
+type Check = ( value: unknown ) => boolean;
+
+const isRecords: Check = ( value ) =>
+	Array.isArray( value ) && value.every( isRecord );
+const isRuleOrNone: Check = ( value ) => null === value || isRecord( value );
+const absentOr =
+	( fits: Check ): Check =>
+	( value ) =>
+		undefined === value || fits( value );
+const holds =
+	( checks: Record< string, Check > ): Check =>
+	( value ) =>
+		isRecord( value ) &&
+		Object.entries( checks ).every( ( [ key, fits ] ) =>
+			fits( value[ key ] )
+		);
+
+/** What a URL's or a page's brief reads. */
+const URL_FIELDS: Record< string, Check > = {
+	url: isText,
+	filter: isStringList,
+	stats: holds( { count: isCount, errors: isCount } ),
+	worst_requests: isRecords,
+	rule: isRuleOrNone,
+};
+
+/**
+ * Each subject the assembler answers, and the fields its rendering iterates
+ * or formats, so a brief of another shape is refused before it is drawn.
+ */
+const BRIEF_FIELDS: Record< Brief[ 'subject' ], Record< string, Check > > = {
+	request: {
+		url: isText,
+		env: isRecord,
+		flame: holds( { top_level: isRecords } ),
+		entries: isRecords,
+		rule: isRuleOrNone,
+	},
+	overview: {
+		scope: isText,
+		filters: holds( { filter: isStringList } ),
+		stats: ( value ) =>
+			null === value ||
+			holds( {
+				urls: isCount,
+				pages: isCount,
+				requests: isCount,
+				errors: isCount,
+			} )( value ),
+		pages: isRecords,
+		categories: isRecords,
+	},
+	url: URL_FIELDS,
+	page: URL_FIELDS,
+	span: {
+		name: isText,
+		elsewhere: absentOr( holds( { parents: isStringList } ) ),
+		siblings: isRecords,
+		subtree: isRecords,
+		url: isText,
+		rule: isRuleOrNone,
+	},
+	entry: {
+		entry: isRecord,
+		span: absentOr( holds( { children: isRecords } ) ),
+		neighbours: isRecords,
+		url: isText,
+	},
+	category: { name: isText, others: isRecords },
+};
+
+const isSubject = ( subject: unknown ): subject is Brief[ 'subject' ] =>
+	'string' === typeof subject && Object.hasOwn( BRIEF_FIELDS, subject );
+
+/**
+ * Whether an `ask` answer is a brief of a subject the assembler answers,
+ * each field its rendering reads of the kind `Ask_Assembler` writes.
+ *
+ * @param answer The answer.
+ * @return Whether it is one.
+ */
+export const isBrief = ( answer: unknown ): answer is Brief =>
+	isRecord( answer ) &&
+	isSubject( answer.subject ) &&
+	holds( {
+		caveat: isText,
+		findings: absentOr( isRecords ),
+		fetch: absentOr( isRecords ),
+		...BRIEF_FIELDS[ answer.subject ],
+	} )( answer );
 
 /**
  * What a `<site-data>` value is. It rides on both prompts because a fence
@@ -137,7 +449,7 @@ function withUnit( value: unknown, unit: string ): string {
  * @return The pairs it reads as.
  */
 function metricPairs( key: string, value: unknown ): string[] {
-	if ( value && 'object' === typeof value ) {
+	if ( isRecord( value ) ) {
 		const members = Object.keys( value );
 		if ( 0 === members.length ) {
 			return [ `${ key }=${ Array.isArray( value ) ? '[]' : '{}' }` ];
@@ -214,7 +526,7 @@ function fields( pairs: Array< [ string, unknown, 'site'? ] > ): string[] {
  * @param rule The governing rule, `{ id, resolved: false }` for a stamp that did not resolve, or null.
  * @return Markdown list items.
  */
-function ruleLines( rule ): string[] {
+function ruleLines( rule: BriefRule | UnresolvedRule | null ): string[] {
 	if ( ! rule ) {
 		return [
 			'- **rule:** none — no rule governs this URL, so nothing about it is logged',
@@ -284,7 +596,7 @@ function ruleLines( rule ): string[] {
  * @param finding An assembled finding.
  * @return Markdown lines.
  */
-function findingLines( finding ): string[] {
+function findingLines( finding: BriefFinding ): string[] {
 	const lines = [ `### ${ finding.title }`, '' ];
 	if ( finding.detail ) {
 		lines.push( finding.detail, '' );
@@ -293,7 +605,7 @@ function findingLines( finding ): string[] {
 		`- **severity:** ${ finding.severity } · **measured:** ${ finding.measured }`
 	);
 	// A statement is the site's own text, so it takes a fenced line of its own.
-	const { shape, chain, ...rest } = finding.metric ?? {};
+	const { shape, chain, ...rest }: FindingMetric = finding.metric ?? {};
 	const steps = ( chain ?? [] ).map( ( { shape: ran, ...step } ) => step );
 	const metric = chain ? { ...rest, chain: steps } : rest;
 	const numbers = Object.keys( metric )
@@ -339,7 +651,7 @@ function findingLines( finding ): string[] {
  * @param span The `span` an entry brief carries, if any.
  * @return The children, or '' where nothing ran inside it.
  */
-function spanInside( span ): string {
+function spanInside( span: EntryBrief[ 'span' ] ): string {
 	return ( span?.children ?? [] )
 		.map(
 			( s ) =>
@@ -355,7 +667,7 @@ function spanInside( span ): string {
  * @param p A page entry of an overview brief.
  * @return A markdown list item.
  */
-function pageLine( p ): string {
+function pageLine( p: OverviewPage ): string {
 	const shapes =
 		1 === p.shapes
 			? `1 shape \`${ p.busiest_hash }\``
@@ -372,10 +684,9 @@ function pageLine( p ): string {
  * Subject-specific body, above the findings.
  *
  * @param brief An assembled brief.
- * @return Markdown list items; none for a subject this renderer does not
- *         know, which still gets its heading and caveat.
+ * @return Markdown list items.
  */
-function bodyLines( brief ): string[] {
+function bodyLines( brief: Brief ): string[] {
 	switch ( brief.subject ) {
 		case 'request':
 			return [
@@ -642,8 +953,6 @@ function bodyLines( brief ): string[] {
 						.join( ', ' ),
 				],
 			] );
-		default:
-			return [];
 	}
 }
 
@@ -656,7 +965,7 @@ function bodyLines( brief ): string[] {
  * @param brief An assembled brief.
  * @return Markdown list items.
  */
-function fetchLines( brief ): string[] {
+function fetchLines( brief: Brief ): string[] {
 	return ( brief.fetch ?? [] ).map( ( call ) => {
 		const args = Object.entries( call.arguments ?? {} )
 			.map( ( [ key, value ] ) => ` ${ key }="${ value }"` )
@@ -673,7 +982,10 @@ function fetchLines( brief ): string[] {
  *                 `fetch` lines above are addressable.
  * @return Markdown, or '' when there is nothing to say.
  */
-export function briefToMarkdown( briefs, endpoint: string = '' ): string {
+export function briefToMarkdown(
+	briefs: Brief | Brief[],
+	endpoint: string = ''
+): string {
 	const list = Array.isArray( briefs ) ? briefs : [ briefs ];
 	const sections = list.filter( Boolean ).map( ( brief ) => {
 		const lines = [

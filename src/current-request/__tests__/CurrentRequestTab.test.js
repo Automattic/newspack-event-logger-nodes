@@ -9,6 +9,7 @@
 import { Core, TO, FROM, ID, KEY, VALUE } from '@newspack-nodes/runtime';
 import { installFakeCommandWire } from '@newspack-nodes/shared/test-utils/fakeCommandWire';
 import { renderComponent, act } from '../../test-helpers/renderHook';
+import { dumpedRequest } from '../../test-helpers/performanceWire';
 import CurrentRequestTab from '../CurrentRequestTab';
 
 // Mock the d3-heavy FlameGraph + RequestProfile to sentinels — test the wiring.
@@ -32,12 +33,14 @@ jest.mock( '../../overview/RequestProfile', () => ( {
 } ) );
 
 // The tab's command rides the graph; this answers the wire, replying
-// TO = FROM the way the server does.
+// TO = FROM the way the server does, a record as `dump_request` sends it.
 let seen;
 function answerWith( payload, { error = false } = {} ) {
-	seen = jest.fn( () =>
-		error ? new Error( String( payload ) ) : payload
-	);
+	const answer =
+		null !== payload && 'object' === typeof payload
+			? dumpedRequest( payload )
+			: payload;
+	seen = jest.fn( () => ( error ? new Error( String( payload ) ) : answer ) );
 	return installFakeCommandWire( ( m ) => seen( m ) );
 }
 
@@ -256,7 +259,7 @@ test( 'renders the flame graph written after the record was found', async () => 
 		rid: 'lateflame42',
 		perfUrl: 'admin.php?page=event-logger-overview',
 	} );
-	const record = {
+	const record = dumpedRequest( {
 		rid: 'lateflame42',
 		url: '/wp-admin/upload.php',
 		duration_ms: 314.15,
@@ -264,7 +267,7 @@ test( 'renders the flame graph written after the record was found', async () => 
 		error_status: '-',
 		peak_mb: 96,
 		timestamp: 1760000000,
-	};
+	} );
 	// Nothing has folded a flame yet; the builder does that a beat later.
 	let flame = null;
 	installFakeCommandWire( () =>
@@ -303,14 +306,16 @@ test( 'renders the flame graph written after the record was found', async () => 
 // forever. The ask outlives the record by a few ticks, no more.
 test( 'stops asking a few ticks past the record when a flame never arrives', async () => {
 	setBlob( { rid: 'noflame13', perfUrl: 'admin.php?page=x' } );
-	const wire = installFakeCommandWire( () => ( {
-		rid: 'noflame13',
-		url: '/wp-admin/themes.php',
-		duration_ms: 55.5,
-		status_code: 418,
-		error_status: '-',
-		timestamp: 1760000001,
-	} ) );
+	const wire = installFakeCommandWire( () =>
+		dumpedRequest( {
+			rid: 'noflame13',
+			url: '/wp-admin/themes.php',
+			duration_ms: 55.5,
+			status_code: 418,
+			error_status: '-',
+			timestamp: 1760000001,
+		} )
+	);
 
 	let view;
 	await act( async () => {
@@ -497,4 +502,25 @@ test( 'ignores a dump_request reply that arrives after the tab unmounts', async 
 	expect( view.container.textContent ).toBe( '' );
 	// And it never reached the tab: the found-state heading would show it.
 	expect( view.container.textContent ).not.toContain( 'late1' );
+} );
+
+// A record of another shape is a defect, said once rather than asked forever.
+test( 'stops asking and says so when dump_request answers another shape', async () => {
+	setBlob( { rid: 'weka7937', perfUrl: 'admin.php?page=x' } );
+	const wire = answerWith( { rid: 'weka7937', duration_ms: '7937ms' } );
+
+	let view;
+	await act( async () => {
+		view = render( <CurrentRequestTab /> );
+	} );
+	await waitFor( () =>
+		expect( view.container.textContent ).toContain(
+			'dump_request answered a record this dashboard does not read.'
+		)
+	);
+	const asks = wire.batches.length;
+	for ( let i = 0; i < 4; i++ ) {
+		await tick();
+	}
+	expect( wire.batches.length ).toBe( asks );
 } );

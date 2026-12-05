@@ -40,7 +40,8 @@ jest.mock( '@newspack-nodes/shared/sources', () => ( {
 } ) );
 
 import * as React from 'react';
-import { Core } from '@newspack-nodes/runtime';
+import { Core, isStringList } from '@newspack-nodes/runtime';
+import { isText } from '../hooks/usePageSlot';
 import { PageStateProvider } from '@newspack-nodes/shared/composition/page/pageState';
 import '../sources';
 import { useFilter } from '../blocks/pageQuestions';
@@ -145,9 +146,9 @@ function Questioned( {
 } ) {
 	const [ question, onQuestion ] = useUrlTableQuestion();
 	const filters = {
-		server: [ server, ...useFilter( 'server' ) ],
-		chips: [ chips, ...useFilter( 'chips' ) ],
-		buckets: [ bucket, ...useFilter( 'buckets' ) ],
+		server: [ server, ...useFilter( 'server', isText ) ],
+		chips: [ chips, ...useFilter( 'chips', isStringList ) ],
+		buckets: [ bucket, ...useFilter( 'buckets', isText ) ],
 	};
 	// A filter prop writes when it moves, and on mount where the bar differs.
 	const written = React.useRef( {} );
@@ -1501,7 +1502,18 @@ describe( 'pages and their shapes', () => {
 	const shapesView = ( name, model ) => {
 		const page = name.split( ':' )[ 1 ];
 		mockShapeModels[ page ] = {
-			model: 'error' in model ? null : { offset: 0, ...model },
+			model:
+				'error' in model
+					? null
+					: {
+							data: {
+								offset: 0,
+								slowest: [],
+								totals: null,
+								filters: {},
+								...model,
+							},
+					  },
 			error: model.error ?? null,
 			loading: false,
 			stale: false,

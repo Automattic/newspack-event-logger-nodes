@@ -2,7 +2,7 @@
 /**
  * Tests for HookSelectorModal — renders a category-grouped checkbox tree from
  * the render model published by useHookCatalogGraph. The modal is purely
- * presentational over the hook's `{ hooksByCategory, loading }`
+ * presentational over the hook's `{ hooksByCategory, loading, error }`
  * shape, so these tests mock the hook directly. The hook's own tests
  * (../../hooks/__tests__/useHookCatalogGraph.test.js) cover the graph wiring.
  */
@@ -12,12 +12,15 @@ jest.mock( '../../hooks/useHookCatalogGraph', () => ( {
 	__esModule: true,
 	useHookCatalogGraph: jest.fn( ( opts ) => {
 		global.__hookcatalogLastIsOpen = opts ? opts.isOpen : undefined;
-		return (
-			global.__hookcatalogMockModel || {
-				hooksByCategory: {},
-				loading: false,
-			}
-		);
+		// The hook returns every field; a test names the ones it is about.
+		return {
+			hooksByCategory: {},
+			descriptions: {},
+			noisy: [],
+			loading: false,
+			error: null,
+			...global.__hookcatalogMockModel,
+		};
 	} ),
 } ) );
 
@@ -179,6 +182,24 @@ describe( 'HookSelectorModal', () => {
 		expect( document.body.textContent ).toContain(
 			'Loading registered hooks'
 		);
+	} );
+
+	it( 'shows the refusal the catalog publishes', () => {
+		global.__hookcatalogMockModel = {
+			hooksByCategory: {},
+			loading: false,
+			error: 'kea-8012 catalog refused',
+		};
+		mount( {
+			isOpen: true,
+			onClose: jest.fn(),
+			selected: [],
+			onSelect: jest.fn(),
+		} );
+		expect(
+			document.body.querySelector( '.hook-selector-error.is-error' )
+				?.textContent
+		).toBe( 'kea-8012 catalog refused' );
 	} );
 
 	it( 'pre-selects passed-in hooks (Apply emits exactly them)', () => {
@@ -381,10 +402,7 @@ describe( 'HookSelectorModal', () => {
 
 	it( 'category checkbox selects and clears every hook in that category', () => {
 		global.__hookcatalogMockModel = {
-			hooksByCategory: {
-				...HOOKS,
-				Broken: null,
-			},
+			hooksByCategory: HOOKS,
 			loading: false,
 		};
 		const onSelect = jest.fn();

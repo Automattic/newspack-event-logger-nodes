@@ -181,7 +181,7 @@ export default function RuleEditModal( {
 	/** Takes the editor's animated close. */
 	handleRef?: { current: DialogHandle | null };
 } ) {
-	const ownHandle = useRef( null );
+	const ownHandle = useRef< DialogHandle | null >( null );
 	const handle = handleRef ?? ownHandle;
 	const [ pattern, setPattern ] = useState( rule?.pattern ?? '' );
 	const [ action, setAction ] = useState< 'log' | 'skip' >(
@@ -250,7 +250,9 @@ export default function RuleEditModal( {
 	 * pending draft only; Save writes it.
 	 */
 	const measurePluginTime = () => {
-		const union = ( list, add ) => [ ...new Set( [ ...list, ...add ] ) ];
+		const union = ( list: string[], add: string[] ) => [
+			...new Set( [ ...list, ...add ] ),
+		];
 		setHooks( union( hooks, PLUGIN_TIME_HOOKS ) );
 		setSignificant(
 			union( significant, [ ...PLUGIN_TIME_HOOKS, 'sql', 'http' ] )
@@ -767,7 +769,14 @@ export default function RuleEditModal( {
 					<button
 						type="button"
 						className="button"
-						onClick={ () => handle.current.close() }
+						onClick={ () => {
+							if ( ! handle.current ) {
+								throw new Error(
+									'RuleEditModal: dialog handle missing'
+								);
+							}
+							handle.current.close();
+						} }
 					>
 						{ __( 'Cancel', 'newspack-event-logger-nodes' ) }
 					</button>

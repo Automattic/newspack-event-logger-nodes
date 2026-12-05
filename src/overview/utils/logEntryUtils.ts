@@ -41,37 +41,105 @@ import { formatGroupedCount } from '@newspack-nodes/shared/utils/formatters';
 import type { FlameNode } from '../FlameGraph';
 
 /**
- * One row of the table: a stored entry, a row the splice put back, a gap
- * placeholder, or the merged row standing in for a folded pair.
+ * A log entry: one `Request_Builder_Node` stored, which always carries `n`,
+ * `ts`, `k` and `m`, or one the splice put back from the merged tree.
  */
-export interface LogRow {
-	n?: number | string;
-	k?: string;
-	m?: unknown;
+export interface LogEntry {
+	/** The line number; '' where a spliced row has no place of its own. */
+	n: number | string;
+	/** The keyword. */
+	k: string;
+	/** The message. */
+	m: unknown;
+	/** Unix seconds; 0 where a spliced row has no place in the sequence. */
+	ts: number;
+	/** A span's stable label. */
 	l?: string;
-	ts?: number;
 	caller?: string;
+	/** `Log_Manager` trimmed the entry to fit. */
 	truncated?: boolean;
 	duration_ms?: number | null;
 	peak_mb?: number;
 	rows?: number;
 	error?: string;
 	http_method?: string;
-	/** The stored entry's place in the record. */
+	file?: string;
+	line?: number;
+	owner?: string;
+	silenced?: boolean;
+	/** The stored entry's place in the record; a spliced row has none. */
 	i?: number;
+	/** A row the splice put back from the merged tree. */
 	fromFold?: boolean;
-	indent?: number;
-	pairId?: number | null;
-	isPlaceholder?: boolean;
-	displayTime?: string;
-	startTs?: number;
+	/** Where a spliced `(complete)` ended, though it has no place. */
 	endTs?: number;
-	completeMessage?: unknown;
-	completeIdx?: number;
-	childCount?: number;
-	isMerged?: boolean;
-	originalIdx?: number;
 }
+
+/** A row `computeIndentedEntries()` places: an entry, or a gap placeholder. */
+interface PlacedEntry extends LogEntry {
+	indent: number;
+	/** The pair it opens, closes or sits in; null outside every pair. */
+	pairId: number | null;
+	isPlaceholder?: false;
+}
+
+/** A gap row: the ruler's dots or timestamp, standing for no entry. */
+interface GapRow extends LogEntry {
+	n: '';
+	k: '';
+	indent: number;
+	/** The pair the gap sits in; null outside every pair. */
+	pairId: number | null;
+	isPlaceholder: true;
+}
+
+/** A row `computeIndentedEntries()` places: an entry, or a gap row. */
+export type IndentedRow = PlacedEntry | GapRow;
+
+/** An entry `computeVisibleEntries()` shows as it is. */
+export type ShownRow = PlacedEntry & {
+	isMerged?: false;
+	/** The ruler's text for this row. */
+	displayTime?: string;
+	/** Its place in the indented rows. */
+	originalIdx: number;
+};
+
+/** A gap row `computeVisibleEntries()` lays out afresh. */
+type RulerRow = GapRow & {
+	isMerged?: false;
+	/** The dots or the timestamp. */
+	displayTime: string;
+	originalIdx?: undefined;
+};
+
+/** The row `computeVisibleEntries()` shows for a folded pair. */
+export type MergedRow = PlacedEntry & {
+	isMerged: true;
+	/** The folded pair. */
+	pairId: number;
+	/** The `(complete)`'s peak, or 0 where it carried none. */
+	peak_mb: number;
+	/** The ruler's text for this row. */
+	displayTime?: string;
+	/** Its `(start)`'s place in the indented rows. */
+	originalIdx: number;
+	/** The pair's start; its `ts` is its end. */
+	startTs: number;
+	endTs: number;
+	/** The folded `(complete)`'s message. */
+	completeMessage: unknown;
+	/** The folded `(complete)`'s place, where the pair has one. */
+	completeIdx?: number;
+	/** The rows it folds away. */
+	childCount: number;
+};
+
+/**
+ * A row `computeVisibleEntries()` shows: an entry, a gap row of the
+ * recomputed ruler, or the merged row standing in for a folded pair.
+ */
+export type VisibleRow = ShownRow | RulerRow | MergedRow;
 
 /** A span the pair walk holds open: its base name and its tree node name. */
 interface OpenFrame {
@@ -214,7 +282,9 @@ export const isRequestTerminal = ( keyword: string ): boolean =>
  * @param entry Log entry.
  * @return True when the entry carries a pairId.
  */
-export const hasPair = ( entry: LogRow | undefined ): boolean =>
+export const hasPair = < Row extends IndentedRow >(
+	entry: Row | undefined
+): entry is Row & { pairId: number } =>
 	null !== entry?.pairId && undefined !== entry?.pairId;
 
 /**
@@ -227,7 +297,7 @@ export const hasPair = ( entry: LogRow | undefined ): boolean =>
  * @return Index of the nearest logged entry, or -1 past the ends.
  */
 const skipPlaceholders = (
-	entries: LogRow[],
+	entries: IndentedRow[],
 	idx: number,
 	step: number
 ): number => {
@@ -252,7 +322,10 @@ const skipPlaceholders = (
  * @param idx     Index of the candidate `(start)`.
  * @return True when the pair is empty.
  */
-export const isEmptyPairStart = ( entries: LogRow[], idx: number ): boolean => {
+export const isEmptyPairStart = (
+	entries: IndentedRow[],
+	idx: number
+): boolean => {
 	const entry = entries[ idx ];
 	const next = entries[ skipPlaceholders( entries, idx, 1 ) ];
 	return (
@@ -273,7 +346,7 @@ export const isEmptyPairStart = ( entries: LogRow[], idx: number ): boolean => {
  * @return True when the pair is empty.
  */
 export const isEmptyPairComplete = (
-	entries: LogRow[],
+	entries: IndentedRow[],
 	idx: number
 ): boolean => isEmptyPairStart( entries, skipPlaceholders( entries, idx, -1 ) );
 
@@ -375,7 +448,7 @@ export interface IndentedEntries {
 	 * Rows with `indent`, `pairId`, the stored rows' `i`, and the inserted
 	 * `isPlaceholder` gap rows.
 	 */
-	entries: LogRow[];
+	entries: IndentedRow[];
 	/** Count of real (non-placeholder) entries. */
 	realCount: number;
 }
@@ -406,7 +479,7 @@ export interface IndentedEntries {
  * @return Frames still open, innermost last.
  */
 const walkPairs = (
-	entries: LogRow[],
+	entries: LogEntry[],
 	{
 		from = 0,
 		to = entries.length,
@@ -475,7 +548,7 @@ const walkPairs = (
  * @return Base name to the number of `(complete)` rows still to come.
  */
 const spansClosedAfter = (
-	entries: LogRow[],
+	entries: LogEntry[],
 	from: number
 ): Map< string, number > => {
 	const closed = new Map< string, number >();
@@ -512,7 +585,7 @@ const spansClosedAfter = (
 const pruneUnclosedAbove = (
 	pairStack: Array< { name: string } >,
 	matchedIdx: number,
-	entries: LogRow[],
+	entries: LogEntry[],
 	from: number
 ) => {
 	if ( pairStack.length - 1 <= matchedIdx ) {
@@ -549,7 +622,7 @@ const pruneUnclosedAbove = (
  */
 const pruneSeveredSpans = (
 	pairStack: Array< { name: string } >,
-	entries: LogRow[],
+	entries: LogEntry[],
 	from: number
 ) => {
 	const budget = spansClosedAfter( entries, from );
@@ -586,7 +659,7 @@ const pruneSeveredSpans = (
  * @return Indented rows and the real-entry count.
  */
 export const computeIndentedEntries = (
-	entries: LogRow[] | null | undefined
+	entries: LogEntry[] | null | undefined
 ): IndentedEntries => {
 	if ( ! entries?.length ) {
 		return { entries: [], realCount: 0 };
@@ -597,7 +670,7 @@ export const computeIndentedEntries = (
 	let pendingPrune: number | null = null;
 	let prevWasBreak = false;
 	let lastHundredth = -1;
-	const result: LogRow[] = [];
+	const result: IndentedRow[] = [];
 	let realCount = 0;
 	// Stack of { name, pairId } for LIFO start/complete matching.
 	const pairStack: Array< { name: string; pairId: number } > = [];
@@ -743,7 +816,7 @@ export const computeIndentedEntries = (
  * @param upto    Exclusive index to stop at.
  * @return Tree node names of the spans still open.
  */
-const openSpansAt = ( entries: LogRow[], upto: number ): string[] =>
+const openSpansAt = ( entries: LogEntry[], upto: number ): string[] =>
 	walkPairs( entries, { to: upto } ).map( ( frame ) => frame.name );
 
 /**
@@ -760,7 +833,7 @@ const openSpansAt = ( entries: LogRow[], upto: number ): string[] =>
  * @return Slash-joined tree-node-name path to the number of complete pairs
  *         kept.
  */
-const keptPairCounts = ( entries: LogRow[] ): Map< string, number > => {
+const keptPairCounts = ( entries: LogEntry[] ): Map< string, number > => {
 	const counts = new Map< string, number >();
 	// @longform A frame the record never closes is not on the TREE's path to
 	// these rows either — the fold ate its close, and the render prunes it —
@@ -817,7 +890,7 @@ const deepestByBase = ( flame: FlameNode | null ): Map< string, string > => {
 			const name = String( node.name );
 			const base = node.k;
 			const here = '' === path ? name : `${ path }/${ name }`;
-			if ( depth > ( depths.get( base ) ?? -1 ) ) {
+			if ( undefined !== base && depth > ( depths.get( base ) ?? -1 ) ) {
 				depths.set( base, depth );
 				deepest.set( base, here );
 			}
@@ -871,20 +944,22 @@ const foldedSpanEntries = (
 	drained: Map< string, string >,
 	originTs: number,
 	shown: Map< string, number[] >
-): LogRow[] => {
-	const rows: LogRow[] = [];
+): LogEntry[] => {
+	const rows: LogEntry[] = [];
 	const owedByName = new Map( tailEnds );
 	const unshown = new Map( kept );
 	// @longform The fold replays the kept head and folds the kept tail, so a
 	// node's first start or last end can be a row already on screen; that
 	// instance's number and time are not for this row to repeat.
 	const place = (
-		n: number | undefined,
+		n: number | null | undefined,
 		k: string,
-		offset: number | undefined
+		offset: number | null | undefined
 	): { n: number | string; ts: number } => {
 		const ts =
-			Number.isFinite( offset ) && Number.isFinite( originTs )
+			'number' === typeof offset &&
+			Number.isFinite( offset ) &&
+			Number.isFinite( originTs )
 				? originTs + offset / 1000
 				: 0;
 		// A nested render reuses n, so the time has to agree as well.
@@ -925,7 +1000,12 @@ const foldedSpanEntries = (
 			} else if ( merged < 1 && ! node.children?.length ) {
 				return;
 			}
-			const k = `${ node.k } (start)`;
+			// A node restored without its key has no base to pair on.
+			if ( undefined === base ) {
+				walk( node.children, depth + 1, claimed, here );
+				return;
+			}
+			const k = `${ base } (start)`;
 			rows.push( {
 				...place( node.n, k, node.t ),
 				k,
@@ -949,7 +1029,7 @@ const foldedSpanEntries = (
 				owedByName.set( base, owed - 1 );
 				return;
 			}
-			const end = `${ node.k } (complete)`;
+			const end = `${ base } (complete)`;
 			const closed = place( node.n_end, end, node.t_end );
 			rows.push( {
 				n: closed.n,
@@ -1011,14 +1091,16 @@ const mergedBody = ( node: FlameNode, merged: number ): string => {
  * @param entries Stored entries.
  * @return `n|k` to the times of the rows carrying it.
  */
-const keptTimes = ( entries: LogRow[] ): Map< string, number[] > => {
+const keptTimes = ( entries: LogEntry[] ): Map< string, number[] > => {
 	const times = new Map< string, number[] >();
 	for ( const e of entries ) {
 		const key = `${ e.n }|${ e.k }`;
-		if ( ! times.has( key ) ) {
-			times.set( key, [] );
+		const seen = times.get( key );
+		if ( seen ) {
+			seen.push( e.ts );
+		} else {
+			times.set( key, [ e.ts ] );
 		}
-		times.get( key ).push( e.ts );
 	}
 	return times;
 };
@@ -1035,7 +1117,10 @@ const keptTimes = ( entries: LogRow[] ): Map< string, number[] > => {
  * @param at      Index of the marker.
  * @return Base name to the completes the tree may still claim.
  */
-const owedToTree = ( entries: LogRow[], at: number ): Map< string, number > => {
+const owedToTree = (
+	entries: LogEntry[],
+	at: number
+): Map< string, number > => {
 	const owed = spansClosedAfter( entries, at );
 	walkPairs( entries, { to: at, outlive: true } ).forEach( ( frame ) => {
 		const left = owed.get( frame.base ) || 0;
@@ -1060,9 +1145,9 @@ const owedToTree = ( entries: LogRow[], at: number ): Map< string, number > => {
  * @return Entries numbered, with the merged spans spliced in.
  */
 export const spliceFoldedSpans = (
-	input: LogRow[] | null | undefined,
+	input: LogEntry[] | null | undefined,
 	flame: FlameNode | null | undefined
-): LogRow[] | undefined => {
+): LogEntry[] | undefined => {
 	const entries = input?.map( ( entry, i ) => ( { ...entry, i } ) );
 	if ( ! entries?.length || ! flame ) {
 		return entries;
@@ -1103,14 +1188,17 @@ export const spliceFoldedSpans = (
  * @return Visible rows, each collapsed pair replaced by one merged row.
  */
 export const computeVisibleEntries = (
-	entries: LogRow[] | null | undefined,
+	entries: IndentedRow[] | null | undefined,
 	expandedSet: Set< number >
-): LogRow[] => {
+): VisibleRow[] => {
 	if ( ! entries?.length ) {
 		return [];
 	}
 
-	const result: LogRow[] = [];
+	const result: Array<
+		| MergedRow
+		| ( IndentedRow & { originalIdx: number; displayTime?: string } )
+	> = [];
 	let i = 0;
 
 	while ( i < entries.length ) {
@@ -1118,7 +1206,7 @@ export const computeVisibleEntries = (
 		const keyword = entry.k || '';
 		const startMatch = keyword.match( START_REGEX );
 
-		if ( startMatch && hasPair( entry ) ) {
+		if ( startMatch && hasPair( entry ) && ! entry.isPlaceholder ) {
 			const baseName = startMatch[ 1 ];
 
 			if (
@@ -1127,7 +1215,7 @@ export const computeVisibleEntries = (
 			) {
 				// Collapsed: scan forward for complete, emit merged row.
 				let childCount = 0;
-				let completeEntry: LogRow | null = null;
+				let completeEntry: IndentedRow | null = null;
 				let j = i + 1;
 				while ( j < entries.length ) {
 					const inner = entries[ j ];
@@ -1188,7 +1276,7 @@ export const computeVisibleEntries = (
 	}
 
 	// Collapse placeholder rows and recompute displayTime (≤9 dots per row).
-	const collapsed: LogRow[] = [];
+	const collapsed: VisibleRow[] = [];
 	let lastH = -1;
 
 	for ( let idx = 0; idx < result.length; idx++ ) {
@@ -1332,7 +1420,7 @@ export const computeVisibleEntries = (
  */
 export const getAncestorPairIds = (
 	targetIdx: number,
-	indentedEntries: LogRow[]
+	indentedEntries: IndentedRow[]
 ): Set< number > => {
 	const ids = new Set< number >();
 	const targetEntry = indentedEntries[ targetIdx ];
@@ -1408,9 +1496,9 @@ export const prettyJson = ( value: object ): string =>
 		Array.isArray( value )
 			? value
 			: Object.fromEntries(
-					Object.keys( value )
-						.sort()
-						.map( ( k ) => [ k, value[ k ] ] )
+					Object.entries( value ).sort( ( [ a ], [ b ] ) =>
+						a < b ? -1 : 1
+					)
 			  ),
 		null,
 		2

@@ -6,7 +6,7 @@
  */
 
 let mockSite = {};
-let mockServer = null;
+let mockServer = '';
 let mockProfile = null;
 
 jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
@@ -27,7 +27,7 @@ const { View } = block;
 
 beforeEach( () => {
 	mockSite = {};
-	mockServer = null;
+	mockServer = '';
 	mockProfile = null;
 } );
 

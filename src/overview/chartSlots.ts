@@ -109,13 +109,13 @@ export const bucketsOf = ( spelling: string, max: number ): string[] => {
 	for ( const run of '' === spelling ? [] : spelling.split( ',' ) ) {
 		const cut = run.indexOf( '..' );
 		const first = selectedStart( -1 === cut ? run : run.slice( 0, cut ) );
-		const close = -1 === cut ? null : selectedStart( run.slice( cut + 2 ) );
+		const close =
+			-1 === cut ? first : selectedStart( run.slice( cut + 2 ) );
+		if ( null === first || null === close ) {
+			return [];
+		}
 		const last = -1 === cut ? first : close - BUCKET_MS;
-		if (
-			null === first ||
-			( -1 !== cut && null === close ) ||
-			last < first
-		) {
+		if ( last < first ) {
 			return [];
 		}
 		for (
@@ -144,7 +144,7 @@ export const runsOf = ( keys: string[] ): string[][] =>
 		if (
 			run &&
 			keyStart( key ).getTime() ===
-				keyStart( run.at( -1 ) ).getTime() + BUCKET_MS
+				keyStart( run[ run.length - 1 ] ).getTime() + BUCKET_MS
 		) {
 			run.push( key );
 		} else {
@@ -199,8 +199,8 @@ const sharePeriod = ( [
 	from,
 	to,
 ]: Intl.DateTimeFormatPart[][] ): Intl.DateTimeFormatPart[][] =>
-	'dayPeriod' === from.at( -1 ).type &&
-	from.at( -1 ).value === to.at( -1 ).value
+	'dayPeriod' === from[ from.length - 1 ].type &&
+	from[ from.length - 1 ].value === to[ to.length - 1 ].value
 		? [ from.slice( 0, -2 ), to ]
 		: [ from, to ];
 
@@ -214,7 +214,9 @@ const sharePeriod = ( [
  */
 export const runSpan = ( run: string[] ): string => {
 	const start = keyStart( run[ 0 ] );
-	const end = new Date( keyStart( run.at( -1 ) ).getTime() + BUCKET_MS );
+	const end = new Date(
+		keyStart( run[ run.length - 1 ] ).getTime() + BUCKET_MS
+	);
 	const lastMinute = new Date( end.getTime() - 60000 );
 	const parts = ( format: Intl.DateTimeFormat ) =>
 		[ start, end ].map( ( at ) => format.formatToParts( at ) );
@@ -245,7 +247,7 @@ export const bucketSpelling = ( keys: string[] ): string =>
 			1 === run.length
 				? run[ 0 ]
 				: `${ run[ 0 ] }..${ keyAt(
-						keyStart( run.at( -1 ) ).getTime() + BUCKET_MS
+						keyStart( run[ run.length - 1 ] ).getTime() + BUCKET_MS
 				  ) }`
 		)
 		.join( ',' );
@@ -716,7 +718,8 @@ export const decodeRows = (
 	byBucket: ByBucket;
 } | null => {
 	const columns = answer?.columns;
-	if ( ! Array.isArray( columns ) || ! Array.isArray( answer.rows ) ) {
+	const rows = answer?.rows;
+	if ( ! Array.isArray( columns ) || ! Array.isArray( rows ) ) {
 		return null;
 	}
 	const bucketAt = columns.indexOf( 'bucket' );
@@ -727,7 +730,7 @@ export const decodeRows = (
 	}
 	const names: string[] = [];
 	const byBucket: ByBucket = {};
-	for ( const row of answer.rows ) {
+	for ( const row of rows ) {
 		if (
 			! Array.isArray( row ) ||
 			columns.length !== row.length ||
@@ -785,4 +788,8 @@ export const answerSlots = (
 export const leavesSeriesOut = (
 	decoded: { names: string[] } | null,
 	groups: number | null
-): boolean => hasRows( decoded ) && groups > decoded.names.length;
+): boolean =>
+	null !== decoded &&
+	null !== groups &&
+	hasRows( decoded ) &&
+	groups > decoded.names.length;

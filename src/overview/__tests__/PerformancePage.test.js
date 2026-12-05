@@ -51,14 +51,30 @@ function mockSourceState( name ) {
 	}
 	const models = {
 		'eln/urls': () => ( {
-			data: slice.data ?? [],
-			totals: slice.totals ?? null,
-			rows: slice.rows ?? 0,
-			offset: slice.offset ?? 0,
-			slowest: slice.slowest ?? [],
-			filters: slice.filters ?? null,
+			data: {
+				data: slice.data ?? [],
+				totals: slice.totals ?? null,
+				rows: slice.rows ?? 0,
+				offset: slice.offset ?? 0,
+				slowest: slice.slowest ?? [],
+				filters: slice.filters ?? {},
+			},
 		} ),
 		'eln/request-detail': () => slice.data ?? null,
+		// `dump_url` sends every field; a fixture names the ones it is about.
+		'eln/url-detail': () => ( {
+			data: slice.data
+				? {
+						requests: [],
+						requests_capped: false,
+						aggregate_flame: null,
+						flame_cut: false,
+						aggregate_profiles: null,
+						aggregate_owners: [],
+						...slice.data,
+				  }
+				: null,
+		} ),
 	};
 	const state = {
 		model: (
@@ -419,6 +435,7 @@ import { localizeComposedPage } from '../../test-helpers/localizeComposedPage';
 import PerformancePage from '../PerformancePage';
 import { renderComponent, act } from '../../test-helpers/renderHook';
 import { slotsEndingAt } from '../../test-helpers/chartWire';
+import { dumpedUrl } from '../../test-helpers/performanceWire';
 
 /**
  * Flush React's async passive effects inside `act` so state updates settle
@@ -444,6 +461,8 @@ const overviewOf = ( servers, more = {} ) => ( {
 	slots: slotsEndingAt( '2026-09-29-14-35', 24 ),
 	servers,
 	leaderboard: { count: 0, total_time: null, avg_ms: null, categories: [] },
+	owners: [],
+	available: true,
 	...more,
 } );
 
@@ -910,7 +929,7 @@ describe( 'PerformancePage', () => {
 				await globalThis.__overviewProps.onSearch( 'r1' );
 			} );
 			answerCommand( SEARCH, {
-				result: { url_hash: 'a1', partition: 0 },
+				result: { rid: 'r1', url_hash: 'a1' },
 				args: [ 'r1' ],
 			} );
 
@@ -931,7 +950,7 @@ describe( 'PerformancePage', () => {
 				await globalThis.__overviewProps.onSearch( 'r1' );
 			} );
 			answerCommand( SEARCH, {
-				result: { url_hash: 'a1', partition: 0 },
+				result: { rid: 'r1', url_hash: 'a1' },
 				args: [ 'r1' ],
 			} );
 			await flushEffects();
@@ -1070,7 +1089,7 @@ describe( 'PerformancePage', () => {
 				expect( windowParams() ).toEqual( RESTORED );
 
 				answerCommand( DEEP_URL, {
-					result: { stats: { url: '/huia' } },
+					result: dumpedUrl( { url: '/huia' } ),
 					args: [ '--url=beef7743' ],
 				} );
 				await flushEffects();
@@ -1231,7 +1250,7 @@ describe( 'PerformancePage', () => {
 					await globalThis.__overviewProps.onSearch( 'r9' );
 				} );
 				answerCommand( SEARCH, {
-					result: { url_hash: 'cafe1234', partition: 0 },
+					result: { rid: 'r9', url_hash: 'cafe1234' },
 					args: [ 'r9' ],
 				} );
 				await flushEffects();
@@ -1255,7 +1274,7 @@ describe( 'PerformancePage', () => {
 					await globalThis.__overviewProps.onSearch( 'r9' );
 				} );
 				answerCommand( SEARCH, {
-					result: { url_hash: 'beef7743', partition: 0 },
+					result: { rid: 'r9', url_hash: 'beef7743' },
 					args: [ 'r9' ],
 				} );
 				await flushEffects();
@@ -1356,7 +1375,7 @@ describe( 'PerformancePage', () => {
 
 				// The found request resets the server in the same batch.
 				answerCommand( DEEP_REQUEST, {
-					result: { url_hash: 'beef7743', partition: 0 },
+					result: { rid: 'r1', url_hash: 'beef7743' },
 					args: [ 'r1' ],
 				} );
 				await flushEffects();
@@ -2355,7 +2374,7 @@ describe( 'PerformancePage', () => {
 		expect( sentTo( SEARCH ) ).toContainEqual( [ 'r1' ] );
 
 		answerCommand( SEARCH, {
-			result: { url_hash: 'a1', partition: 0 },
+			result: { rid: 'r1', url_hash: 'a1' },
 			args: [ 'r1' ],
 		} );
 		expect( mockNavState.selectSubject ).toHaveBeenCalledWith(
@@ -2383,12 +2402,48 @@ describe( 'PerformancePage', () => {
 			await globalThis.__overviewProps.onSearch( 'r1' );
 		} );
 		answerCommand( SEARCH, {
-			result: { url_hash: 'a1', partition: 0 },
+			result: { rid: 'r1', url_hash: 'a1' },
 			args: [ 'r1' ],
 		} );
 		await flushEffects();
 
 		expect( lastRead( 'eln/urls' ).server ).toBe( '' );
+		unmount();
+	} );
+
+	it( 'names the defect, and opens nothing, when search_requests answers another shape', async () => {
+		mockView = loadedView();
+		const { unmount } = mountDash();
+		await flushEffects();
+		await act( async () => {
+			await globalThis.__overviewProps.onSearch( 'kea-8022' );
+		} );
+		answerCommand( SEARCH, {
+			result: { rid: 'kea-8022', url_hash: 8022 },
+			args: [ 'kea-8022' ],
+		} );
+		expect( globalThis.__overviewProps.searchError ).toBe(
+			'search_requests answered in a shape this page does not read.'
+		);
+		expect( mockNavState.selectSubject ).not.toHaveBeenCalled();
+		unmount();
+	} );
+
+	it( 'shows a search_requests refusal that is not a miss in its own words', async () => {
+		mockView = loadedView();
+		const { unmount } = mountDash();
+		await flushEffects();
+		await act( async () => {
+			await globalThis.__overviewProps.onSearch( 'kea-8031' );
+		} );
+		answerCommand( SEARCH, {
+			result: null,
+			error: 'no request kea-8031: the stats rows did not open',
+			args: [ 'kea-8031' ],
+		} );
+		expect( globalThis.__overviewProps.searchError ).toBe(
+			'no request kea-8031: the stats rows did not open'
+		);
 		unmount();
 	} );
 
@@ -2401,7 +2456,11 @@ describe( 'PerformancePage', () => {
 		await act( async () => {
 			await globalThis.__overviewProps.onSearch( 'checkout' );
 		} );
-		answerCommand( SEARCH, { result: null, args: [ 'checkout' ] } );
+		answerCommand( SEARCH, {
+			result: null,
+			error: 'Request not found: rid=checkout',
+			args: [ 'checkout' ],
+		} );
 		expect( globalThis.__overviewProps.searchError ).toContain(
 			'prefix with / to search recent traffic'
 		);
@@ -2436,7 +2495,22 @@ describe( 'PerformancePage', () => {
 		unmount();
 	} );
 
-	// search_requests answers {rid, partition, url_hash} — never a url. A
+	it( 'a ?request= deep link answered in another shape selects nothing', async () => {
+		mockNavState.deepLink = { requestId: 'rid-kea-8023', subject: null };
+		mockView = loadedView();
+		const { unmount } = mountDash();
+		await flushEffects();
+		answerCommand( DEEP_REQUEST, {
+			result: { rid: 'rid-kea-8023', url_hash: 8023 },
+			args: [ 'rid-kea-8023' ],
+		} );
+		expect( mockNavState.selectSubject ).not.toHaveBeenCalled();
+		expect( mockNavState.selectRequest ).not.toHaveBeenCalled();
+		expect( mockNavState.clearDeepLink ).toHaveBeenCalledWith( 'request' );
+		unmount();
+	} );
+
+	// search_requests answers {rid, url_hash} — never a url. A
 	// deep-linked request whose URL is off the loaded page therefore has no
 	// title until the hash is looked up, which is what this asserts.
 	it( 'a deep link asks dump_url for a hash outside the loaded page', async () => {
@@ -2452,13 +2526,13 @@ describe( 'PerformancePage', () => {
 		const { unmount } = mountDash();
 		await flushEffects();
 		answerCommand( DEEP_REQUEST, {
-			result: { url_hash: '0ff9a9e', partition: 3 },
+			result: { rid: 'rid-offpage', url_hash: '0ff9a9e' },
 			args: [ 'rid-offpage' ],
 		} );
 		expect( sentTo( LOOKUP ) ).toContainEqual( [ '--url=0ff9a9e' ] );
 
 		answerCommand( LOOKUP, {
-			result: { stats: { url: '/quokka/census-2026' } },
+			result: dumpedUrl( { url: '/quokka/census-2026' } ),
 			args: [ '--url=0ff9a9e' ],
 		} );
 		expect( mockNavState.selectSubject ).toHaveBeenLastCalledWith( {
@@ -2466,6 +2540,25 @@ describe( 'PerformancePage', () => {
 			hash: '0ff9a9e',
 			url: '/quokka/census-2026',
 		} );
+		unmount();
+	} );
+
+	it( 'leaves a deep-linked URL untitled when its lookup answers another shape', async () => {
+		mockNavState.deepLink = { requestId: 'rid-offpage', subject: null };
+		mockView = loadedView();
+		const { unmount } = mountDash();
+		await flushEffects();
+		answerCommand( DEEP_REQUEST, {
+			result: { rid: 'rid-offpage', url_hash: '0ff97971' },
+			args: [ 'rid-offpage' ],
+		} );
+		answerCommand( LOOKUP, {
+			result: { stats: { url: '/kea-7971' } },
+			args: [ '--url=0ff97971' ],
+		} );
+		expect( mockNavState.selectSubject ).not.toHaveBeenCalledWith(
+			expect.objectContaining( { url: '/kea-7971' } )
+		);
 		unmount();
 	} );
 
@@ -2478,7 +2571,7 @@ describe( 'PerformancePage', () => {
 		const { unmount } = mountDash();
 		await flushEffects();
 		answerCommand( DEEP_REQUEST, {
-			result: { url_hash: '0ff9a9e', partition: 3 },
+			result: { rid: 'rid-offpage', url_hash: '0ff9a9e' },
 			args: [ 'rid-offpage' ],
 		} );
 		expect( mockNavState.selectSubject ).toHaveBeenCalledWith( {
@@ -2510,7 +2603,7 @@ describe( 'PerformancePage', () => {
 		expect( sentTo( DEEP_URL ) ).toContainEqual( [ '--url=e3e3' ] );
 
 		answerCommand( DEEP_URL, {
-			result: { stats: { url: '' } },
+			result: dumpedUrl( { url: '' } ),
 			args: [ '--url=e3e3' ],
 		} );
 		expect( mockNavState.selectSubject ).toHaveBeenCalledWith( {
@@ -2544,7 +2637,7 @@ describe( 'PerformancePage', () => {
 		await flushEffects();
 
 		answerCommand( DEEP_REQUEST, {
-			result: { url_hash: '0b1c', partition: 6 },
+			result: { rid: 'tqz9ldm3wp', url_hash: '0b1c' },
 			args: [ 'tqz9ldm3wp' ],
 		} );
 		expect( mockNavState.selectRequest ).not.toHaveBeenCalled();
@@ -2569,7 +2662,7 @@ describe( 'PerformancePage', () => {
 		await flushEffects();
 
 		answerCommand( DEEP_URL, {
-			result: { stats: { url: '/deep/sigma' } },
+			result: dumpedUrl( { url: '/deep/sigma' } ),
 			args: [ '--url=5a88' ],
 		} );
 		expect( mockNavState.selectSubject ).not.toHaveBeenCalled();
@@ -2586,7 +2679,11 @@ describe( 'PerformancePage', () => {
 			await globalThis.__overviewProps.onSearch( '   ' );
 			await globalThis.__overviewProps.onSearch( 'r1' );
 		} );
-		answerCommand( SEARCH, { result: null, args: [ 'r1' ] } );
+		answerCommand( SEARCH, {
+			result: null,
+			error: 'Request not found: rid=r1',
+			args: [ 'r1' ],
+		} );
 		expect( mockNavState.selectRequest ).not.toHaveBeenCalled();
 		unmount();
 	} );
@@ -2626,6 +2723,24 @@ describe( 'PerformancePage', () => {
 		expect( globalThis.__overviewProps.searchResultsTruncated ).toBe(
 			true
 		);
+		unmount();
+	} );
+
+	it( 'names a grep answer of another shape as the search error', async () => {
+		mockView = loadedView();
+		const { unmount } = mountDash();
+		await flushEffects();
+		await act( async () => {
+			await globalThis.__overviewProps.onSearch( '/kea-7938' );
+		} );
+		answerCommand( GREP, {
+			result: { results: 'kea-7938', truncated: false },
+			args: sentTo( GREP ).at( -1 ),
+		} );
+		expect( globalThis.__overviewProps.searchError ).toBe(
+			'grep_requests answered in a shape this page does not read.'
+		);
+		expect( globalThis.__overviewProps.searchResults ).toBeNull();
 		unmount();
 	} );
 
@@ -2709,7 +2824,11 @@ describe( 'PerformancePage', () => {
 		await act( async () => {
 			await globalThis.__overviewProps.onSearch( 'r404' );
 		} );
-		answerCommand( SEARCH, { result: null, args: [ 'r404' ] } );
+		answerCommand( SEARCH, {
+			result: null,
+			error: 'Request not found: rid=r404',
+			args: [ 'r404' ],
+		} );
 		expect( globalThis.__overviewProps.searchError ).toContain( 'r404' );
 
 		act( () => globalThis.__overviewProps.setSearchQuery( '' ) );
@@ -2727,7 +2846,7 @@ describe( 'PerformancePage', () => {
 		expect( globalThis.__overviewProps.searchQuery ).toBe( '' );
 
 		answerCommand( SEARCH, {
-			result: { url_hash: 'd0a', partition: 4 },
+			result: { rid: 'r-moa-3', url_hash: 'd0a' },
 			args: [ 'r-moa-3' ],
 		} );
 		expect( mockNavState.selectRequest ).toHaveBeenCalledWith( 'r-moa-3' );
@@ -2768,7 +2887,7 @@ describe( 'PerformancePage', () => {
 		expect( globalThis.__overviewProps.searchQuery ).toBe( '/hoiho-12' );
 
 		answerCommand( SEARCH, {
-			result: { url_hash: 'b0b0', partition: 6 },
+			result: { rid: 'r-hoiho', url_hash: 'b0b0' },
 			args: [ 'r-hoiho' ],
 		} );
 		expect( mockNavState.selectRequest ).toHaveBeenCalledWith( 'r-hoiho' );
@@ -2785,7 +2904,11 @@ describe( 'PerformancePage', () => {
 			await globalThis.__overviewProps.onSelectResult( 'r-pukeko' );
 		} );
 		act( () => globalThis.__overviewProps.setSearchQuery( '/pukeko-9' ) );
-		answerCommand( SEARCH, { result: null, args: [ 'r-pukeko' ] } );
+		answerCommand( SEARCH, {
+			result: null,
+			error: 'Request not found: rid=r-pukeko',
+			args: [ 'r-pukeko' ],
+		} );
 
 		expect( globalThis.__overviewProps.searchError ).toBeNull();
 		unmount();
@@ -2834,10 +2957,14 @@ describe( 'PerformancePage', () => {
 			await globalThis.__overviewProps.onSearch( 'r-kaka-9' );
 		} );
 		act( () => globalThis.__overviewProps.setSearchQuery( '' ) );
-		answerCommand( SEARCH, { result: null, args: [ 'r-kaka-9' ] } );
+		answerCommand( SEARCH, {
+			result: null,
+			error: 'Request not found: rid=r-kaka-9',
+			args: [ 'r-kaka-9' ],
+		} );
 		expect( globalThis.__overviewProps.searchError ).toBeNull();
 		answerCommand( SEARCH, {
-			result: { url_hash: 'caca', partition: 5 },
+			result: { rid: 'r-kaka-9', url_hash: 'caca' },
 			args: [ 'r-kaka-9' ],
 		} );
 		expect( mockNavState.selectRequest ).not.toHaveBeenCalled();
@@ -2872,7 +2999,7 @@ describe( 'PerformancePage', () => {
 		expect( sentTo( SEARCH ) ).toContainEqual( [ 'grep-rid' ] );
 
 		answerCommand( SEARCH, {
-			result: { url_hash: 'a9', partition: 0 },
+			result: { rid: 'grep-rid', url_hash: 'a9' },
 			args: [ 'grep-rid' ],
 		} );
 		expect( mockNavState.selectRequest ).toHaveBeenCalledWith( 'grep-rid' );
@@ -2995,7 +3122,20 @@ describe( 'PerformancePage', () => {
 		request.remove();
 		expect( sentTo( 'ask' ).at( -1 )[ 0 ] ).toBe( 'request:r1' );
 		answerCommand( 'ask', {
-			result: { subject: 'request', url: '/foo', findings: [] },
+			result: {
+				subject: 'request',
+				url: '/foo',
+				duration_ms: 50,
+				status_code: 200,
+				env: {},
+				flame: { top_level: [] },
+				entries: [],
+				entries_truncated: false,
+				rule: null,
+				findings: [],
+				fetch: [],
+				caveat: 'c',
+			},
 			args: sentTo( 'ask' ).at( -1 ),
 		} );
 
@@ -3141,6 +3281,8 @@ describe( 'PerformancePage', () => {
 				pattern: '/foo?',
 				action: 'log',
 				hooks: [ 'template_redirect' ],
+				significant_events: [],
+				custom_events: [],
 			};
 			mockView = urlModalView( '/foo' );
 			const { container, unmount } = mountDash();
@@ -3179,8 +3321,52 @@ describe( 'PerformancePage', () => {
 			unmount();
 		} );
 
+		it( 'reads no rule, offers none, and says why, when the dump answers rules of another shape', async () => {
+			const malformed = {
+				id: 'rule-7961',
+				pattern: '/foo?',
+				action: 'log',
+				hooks: 'kea-7961',
+				significant_events: [],
+				custom_events: [],
+			};
+			mockView = urlModalView( '/foo' );
+			const { container, unmount } = mountDash();
+			await flushEffects();
+			answerCommand( RULES_DUMP, { result: { rules: [ malformed ] } } );
+			const btn = container.querySelector(
+				'.event-logger-rule-control button'
+			);
+			expect( btn.textContent ).toContain( 'Log this URL' );
+			expect( btn.disabled ).toBe( true );
+			expect(
+				container.querySelector( '.event-logger-rule-error' )
+					?.textContent
+			).toBe( 'dump answered rules this editor does not read.' );
+			unmount();
+		} );
+
+		it( 'says why when the dump answers no rules and an empty error', async () => {
+			mockView = urlModalView( '/foo' );
+			const { container, unmount } = mountDash();
+			await flushEffects();
+			answerCommand( RULES_DUMP, { result: null, error: '' } );
+			expect(
+				container.querySelector( '.event-logger-rule-error' )
+					?.textContent
+			).toBe( 'dump answered rules this editor does not read.' );
+			unmount();
+		} );
+
 		it( 'editing an existing rule exposes onDelete: it removes and closes the editor', async () => {
-			const existing = { id: 'r-77', pattern: '/foo?', action: 'log' };
+			const existing = {
+				id: 'r-77',
+				pattern: '/foo?',
+				action: 'log',
+				hooks: [],
+				significant_events: [],
+				custom_events: [],
+			};
 			mockView = urlModalView( '/foo' );
 			const { container, unmount } = mountDash();
 			await flushEffects();
@@ -3268,7 +3454,16 @@ describe( 'PerformancePage', () => {
 			// The ruleset re-reads, so the label follows the SERVER.
 			answerCommand( RULES_DUMP, {
 				result: {
-					rules: [ { id: 'new-1', pattern: '/foo?', action: 'log' } ],
+					rules: [
+						{
+							id: 'new-1',
+							pattern: '/foo?',
+							action: 'log',
+							hooks: [],
+							significant_events: [],
+							custom_events: [],
+						},
+					],
 				},
 			} );
 			// The URL modal stays open; only the RuleEditModal closed.
@@ -3612,12 +3807,10 @@ describe( 'PerformancePage', () => {
 			expect( graphOpts().selectedSubject ).toBeNull();
 
 			answerCommand( DEEP_URL, {
-				result: {
-					stats: {
-						hash: 'd00dfeed6612',
-						url: 'https://hoiho-6610.example/weka-6612/',
-					},
-				},
+				result: dumpedUrl( {
+					hash: 'd00dfeed6612',
+					url: 'https://hoiho-6610.example/weka-6612/',
+				} ),
 				args: [ '--page=d00dfeed6612' ],
 			} );
 			await flushEffects();
@@ -3643,7 +3836,7 @@ describe( 'PerformancePage', () => {
 				'takahe6610rid',
 			] );
 			answerCommand( DEEP_REQUEST, {
-				result: { url_hash: '0ddba11c6611', partition: 4 },
+				result: { rid: 'takahe6610rid', url_hash: '0ddba11c6611' },
 				args: [ 'takahe6610rid' ],
 			} );
 			await flushEffects();
@@ -3676,7 +3869,7 @@ describe( 'PerformancePage', () => {
 			await flushEffects();
 
 			answerCommand( DEEP_REQUEST, {
-				result: { url_hash: '0ddba11c6615', partition: 5 },
+				result: { rid: 'weka6614rid', url_hash: '0ddba11c6615' },
 				args: [ 'weka6614rid' ],
 			} );
 			await flushEffects();
@@ -3689,7 +3882,9 @@ describe( 'PerformancePage', () => {
 			expect( sentTo( LOOKUP ) ).toEqual( [ [ '--page=d00dfeed6614' ] ] );
 
 			answerCommand( LOOKUP, {
-				result: { stats: { url: 'https://hoiho-6610.example/weka/' } },
+				result: dumpedUrl( {
+					url: 'https://hoiho-6610.example/weka/',
+				} ),
 				args: [ '--page=d00dfeed6614' ],
 			} );
 			await flushEffects();
@@ -3714,14 +3909,14 @@ describe( 'PerformancePage', () => {
 			await flushEffects();
 
 			answerCommand( DEEP_URL, {
-				result: { stats: { url: 'https://hoiho-6610.example/kea/' } },
+				result: dumpedUrl( { url: 'https://hoiho-6610.example/kea/' } ),
 				subject: '--url=d00dfeed6613',
 			} );
 			await flushEffects();
 			expect( graphOpts().selectedSubject ).toBeNull();
 
 			answerCommand( DEEP_URL, {
-				result: { stats: { url: 'https://hoiho-6610.example/kea/' } },
+				result: dumpedUrl( { url: 'https://hoiho-6610.example/kea/' } ),
 				subject: '--page=d00dfeed6613',
 			} );
 			await flushEffects();

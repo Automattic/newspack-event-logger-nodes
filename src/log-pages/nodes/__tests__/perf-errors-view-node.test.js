@@ -215,6 +215,24 @@ test( 'defaults missing optional VALUE fields (ts=0, k="", m="")', () => {
 	);
 } );
 
+test( 'reads a structured message as its JSON, and each field by its type', () => {
+	const v = makeView( 'perf-errors:view' );
+	v.fill(
+		envMsg( 'rid-oscar-9', {
+			ts: '1748962000',
+			k: 4413,
+			m: { code: 'papa-17', rows: [ 3, 5 ] },
+		} )
+	);
+	expect( v.lines[ 0 ] ).toEqual(
+		expect.objectContaining( {
+			ts: 0,
+			k: '4413',
+			m: '{"code":"papa-17","rows":[3,5]}',
+		} )
+	);
+} );
+
 test( 'clips long m at 1000 chars with ellipsis', () => {
 	const v = makeView( 'error-log:view' );
 	v.fill( envMsg( 'rid', { ts: 1, k: 'X', m: 'x'.repeat( 2000 ), n: 0 } ) );

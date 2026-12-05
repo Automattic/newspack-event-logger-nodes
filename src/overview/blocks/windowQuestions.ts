@@ -8,42 +8,29 @@
 
 import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { asString, isStringList } from '@newspack-nodes/runtime';
 import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
-import { sourceDeclaration, useSource } from '@newspack-nodes/shared/sources';
+import { sourceDeclaration } from '@newspack-nodes/shared/sources';
 import { answerSlots } from '../chartSlots';
 import { subjectOfLink } from '../detailSubject';
 import type { SubjectKey } from '../detailSubject';
-import type {
-	ChartModel,
-	QueryAnswer,
-	UrlDetail,
-	UrlDetailModel,
-} from '../sources';
+import { useModel } from '../hooks/useModel';
+import { CHART_MODEL, URL_DETAIL_MODEL } from '../sources';
+import type { QueryAnswer, UrlDetail, UrlDetailModel } from '../sources';
 import { isValidHash } from '../questions';
 import {
 	computeIndentedEntries,
 	spliceFoldedSpans,
 } from '../utils/logEntryUtils';
 import type { IndentedEntries } from '../utils/logEntryUtils';
+import { REQUEST_DETAIL_MODEL } from '../requestDetail';
+import type { RequestDetail } from '../requestDetail';
 
 /** The page state every URL window source is read with: its subject's. */
 export const WINDOW_PARAMS = [ 'url', 'page_hash', 'server' ];
 
 /** A read that asks nothing, for a window not yet open or not yet settled. */
 const SHUT = {};
-
-/** The page state a window source reads, as `definePageState` holds it. */
-interface WindowParams {
-	url: string;
-	page_hash: string;
-	server: string;
-	request?: string;
-	url_buckets?: string;
-	url_chips?: string[];
-	url_breakdown?: string;
-	url_then?: string;
-	[ param: string ]: unknown;
-}
 
 /**
  * Each chart answer's buckets, derived once however many blocks and mounts
@@ -61,10 +48,13 @@ function slotsOf( answer: QueryAnswer | null ): string[] | null {
 	if ( ! answer ) {
 		return answerSlots( answer );
 	}
-	if ( ! SLOTS.has( answer ) ) {
-		SLOTS.set( answer, answerSlots( answer ) );
+	const held = SLOTS.get( answer );
+	if ( undefined !== held ) {
+		return held;
 	}
-	return SLOTS.get( answer );
+	const slots = answerSlots( answer );
+	SLOTS.set( answer, slots );
+	return slots;
 }
 
 /**
@@ -74,13 +64,17 @@ function slotsOf( answer: QueryAnswer | null ): string[] | null {
  * @param source A window source.
  * @return Key => value.
  */
-function useWindowParams( source: string ): WindowParams {
+function useWindowParams( source: string ): Record< string, unknown > {
+	const keys = sourceDeclaration( source ).params;
+	if ( ! keys ) {
+		throw new Error( `windowQuestions: ${ source } names no params` );
+	}
 	const params: Record< string, unknown > = {};
-	for ( const key of sourceDeclaration( source ).params ) {
+	for ( const key of keys ) {
 		// eslint-disable-next-line react-hooks/rules-of-hooks -- keys fixed per source
 		params[ key ] = usePageState( key )[ 0 ];
 	}
-	return params as WindowParams;
+	return params;
 }
 
 /**
@@ -91,9 +85,12 @@ function useWindowParams( source: string ): WindowParams {
  * @return The subject.
  */
 export function windowSubject(
-	params
+	params: Record< string, unknown >
 ): ( SubjectKey & { valid: boolean } ) | null {
-	const subject = subjectOfLink( params.url, params.page_hash );
+	const subject = subjectOfLink(
+		asString( params.url ),
+		asString( params.page_hash )
+	);
 	return subject && { ...subject, valid: isValidHash( subject.hash ) };
 }
 
@@ -112,8 +109,12 @@ export function useUrlDetail( asking: boolean = true ): {
 	error: string | null;
 } {
 	const params = useWindowParams( 'eln/url-detail' );
-	const read = useSource( 'eln/url-detail', asking ? params : SHUT );
-	const model = read.model as UrlDetailModel | null;
+	const read = useModel(
+		'eln/url-detail',
+		asking ? params : SHUT,
+		URL_DETAIL_MODEL
+	);
+	const { model } = read;
 	const badHash = asking && false === windowSubject( params )?.valid;
 	return useMemo(
 		() => ( {
@@ -138,16 +139,24 @@ export function useUrlDetail( asking: boolean = true ): {
  */
 export function useUrlChart( asking: boolean ) {
 	const params = useWindowParams( 'eln/url-chart' );
-	const { model, loading, error } = useSource(
+	const { model, loading, error } = useModel(
 		'eln/url-chart',
-		asking ? params : SHUT
+		asking ? params : SHUT,
+		CHART_MODEL
 	);
-	const answer = ( model as ChartModel | null )?.data ?? null;
+	const answer = model?.data ?? null;
 	const {
 		url_breakdown: breakdown,
 		url_then: thenBy,
 		url_chips: chips,
 	} = params;
+	if (
+		'string' !== typeof breakdown ||
+		'string' !== typeof thenBy ||
+		! isStringList( chips )
+	) {
+		throw new Error( 'windowQuestions: eln/url-chart params malformed' );
+	}
 	const chart = useMemo(
 		() => ( { breakdown, thenBy, chips } ),
 		[ breakdown, thenBy, chips ]
@@ -171,11 +180,12 @@ export function useUrlChart( asking: boolean ) {
  */
 export function useUrlCategories( asking: boolean ) {
 	const params = useWindowParams( 'eln/url-categories' );
-	const { model, loading, error } = useSource(
+	const { model, loading, error } = useModel(
 		'eln/url-categories',
-		asking ? params : SHUT
+		asking ? params : SHUT,
+		CHART_MODEL
 	);
-	const answer = ( model as ChartModel | null )?.data ?? null;
+	const answer = model?.data ?? null;
 	return { answer, slots: slotsOf( answer ), loading, error };
 }
 
@@ -187,13 +197,14 @@ export function useUrlCategories( asking: boolean ) {
  * @return The slice.
  */
 export function useRequestDetail( asking: boolean = true ): {
-	data;
+	data: RequestDetail | null;
 	error: string | null;
 } {
 	const params = useWindowParams( 'eln/request-detail' );
-	const { model, error } = useSource(
+	const { model, error } = useModel(
 		'eln/request-detail',
-		asking ? params : SHUT
+		asking ? params : SHUT,
+		REQUEST_DETAIL_MODEL
 	);
 	return useMemo( () => ( { data: model, error } ), [ model, error ] );
 }
@@ -216,15 +227,19 @@ const NO_ENTRIES: IndentedEntries = { entries: [], realCount: 0 };
  * @param detail The `dump_request` answer.
  * @return The rows.
  */
-export function requestEntries( detail ): IndentedEntries {
+export function requestEntries(
+	detail: RequestDetail | null
+): IndentedEntries {
 	if ( ! detail ) {
 		return NO_ENTRIES;
 	}
-	if ( ! ENTRIES.has( detail ) ) {
-		const { entries, realCount } = computeIndentedEntries(
-			spliceFoldedSpans( detail.entries, detail.flame )
-		);
-		ENTRIES.set( detail, { entries, realCount } );
+	const held = ENTRIES.get( detail );
+	if ( held ) {
+		return held;
 	}
-	return ENTRIES.get( detail );
+	const rows = computeIndentedEntries(
+		spliceFoldedSpans( detail.entries, detail.flame )
+	);
+	ENTRIES.set( detail, rows );
+	return rows;
 }

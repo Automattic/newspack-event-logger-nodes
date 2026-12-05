@@ -6,7 +6,11 @@
  * `dump_request`.
  */
 
-import { formatCommandArgs } from '@newspack-nodes/runtime';
+import {
+	formatCommandArgs,
+	isRecord,
+	isStringList,
+} from '@newspack-nodes/runtime';
 import { chartDims, chipParts, filterTokens } from './chartSlots';
 import { subjectArgs } from './detailSubject';
 import type { SubjectKey } from './detailSubject';
@@ -28,8 +32,8 @@ interface ScopeParams {
 	subject?: SubjectKey | null;
 }
 
-/** What `urlsArgs()` asks the `urls` command from. */
-export interface UrlsParams {
+/** The `urls` command's question, less where in the list it reads. */
+export interface UrlsQuestion {
 	/** Server scope; '' means every server. */
 	server: string;
 	/** The chart's chips, each `field=value`. */
@@ -44,13 +48,112 @@ export interface UrlsParams {
 	q: string;
 	/** Whether worker traffic counts. */
 	workers: boolean;
-	/** The 1-based table page. */
-	paged: number;
-	/** The page whose shapes to list, by hash. */
-	page?: string;
-	/** The first of those shapes. */
-	offset?: number;
 }
+
+/** The table's question: the `urls` question at a 1-based table page. */
+export interface UrlsParams extends UrlsQuestion {
+	paged: number;
+	/** Absent, or undefined: a table page names no expanded page. */
+	page?: undefined;
+}
+
+/** An expanded page's question: the page by hash, from its first shape. */
+interface ShapesParams extends UrlsQuestion {
+	page: string;
+	offset: number;
+}
+
+/** What one question param holds: a `typeof`, or a list of strings. */
+type ParamKind = 'string' | 'number' | 'boolean' | 'strings';
+
+/**
+ * Whether params are a record holding each named param as its kind.
+ *
+ * @param params A source's params.
+ * @param kinds  Param name => its kind.
+ * @return Whether they do.
+ */
+const paramsHold = (
+	params: unknown,
+	kinds: Record< string, ParamKind >
+): params is Record< string, unknown > =>
+	isRecord( params ) &&
+	Object.entries( kinds ).every( ( [ name, kind ] ) =>
+		'strings' === kind
+			? isStringList( params[ name ] )
+			: kind === typeof params[ name ]
+	);
+
+/** What a subject holds. */
+const SUBJECT_KINDS: Record< string, ParamKind > = {
+	field: 'string',
+	hash: 'string',
+};
+
+/**
+ * @param subject A params' subject.
+ * @return Whether it is absent, or a `{ field, hash }`.
+ */
+const isScopeSubject = ( subject: unknown ): boolean =>
+	undefined === subject ||
+	null === subject ||
+	paramsHold( subject, SUBJECT_KINDS );
+
+/**
+ * @param params A source's params.
+ * @return Whether they are the scope a question asks under.
+ */
+export const isScopeParams = ( params: object ): params is ScopeParams =>
+	paramsHold( params, { server: 'string' } ) &&
+	isScopeSubject( params.subject );
+
+/**
+ * @param params A source's params.
+ * @return Whether they are a chart's question.
+ */
+export const isChartParams = (
+	params: object
+): params is Parameters< typeof chartArgs >[ 0 ] =>
+	isScopeParams( params ) &&
+	paramsHold( params, {
+		breakdown: 'string',
+		then: 'string',
+		chips: 'strings',
+	} );
+
+/**
+ * @param params A source's params.
+ * @return Whether they are the `urls` command's question: the table's at its
+ *         table page, or an expanded page's from its first shape.
+ */
+export const isUrlsParams = (
+	params: object
+): params is UrlsParams | ShapesParams =>
+	paramsHold( params, {
+		server: 'string',
+		chips: 'strings',
+		buckets: 'string',
+		sort: 'string',
+		order: 'string',
+		q: 'string',
+		workers: 'boolean',
+	} ) &&
+	( undefined !== params.page
+		? paramsHold( params, { page: 'string', offset: 'number' } )
+		: paramsHold( params, { paged: 'number' } ) );
+
+/**
+ * @param params A source's params.
+ * @return Whether they are the URL window's `dump_url` question.
+ */
+export const isDetailParams = (
+	params: object
+): params is Parameters< typeof detailArgs >[ 0 ] =>
+	paramsHold( params, {
+		server: 'string',
+		buckets: 'string',
+		chips: 'strings',
+	} ) && paramsHold( params.subject, SUBJECT_KINDS );
 
 /**
  * The `--filter=` values a chart asks under: its scope's, unless a chip names
@@ -188,7 +291,7 @@ export const overviewArgs = ( {
  * @param params The source's params.
  * @return The command token array.
  */
-export function urlsArgs( params: UrlsParams ): string[] {
+export function urlsArgs( params: UrlsParams | ShapesParams ): string[] {
 	const shapes = undefined !== params.page;
 	const offset = shapes ? params.offset : ( params.paged - 1 ) * URLS_PER_ASK;
 	const options: Record< string, string | number > = {};
@@ -259,7 +362,7 @@ export function detailArgs( {
  * @param h The candidate hash.
  * @return Whether it is a hex string.
  */
-export const isValidHash = ( h: unknown ): boolean =>
+export const isValidHash = ( h: unknown ): h is string =>
 	'string' === typeof h && /^[a-f0-9]+$/.test( h );
 
 /**
@@ -269,5 +372,5 @@ export const isValidHash = ( h: unknown ): boolean =>
  * @param r The candidate rid.
  * @return Whether it is alphanumeric with `_` and `-`.
  */
-export const isValidRequestId = ( r: unknown ): boolean =>
+export const isValidRequestId = ( r: unknown ): r is string =>
 	'string' === typeof r && /^[a-zA-Z0-9_-]+$/.test( r );

@@ -19,8 +19,11 @@
 
 import { useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { useEditing, usePage } from '@newspack-nodes/shared/composition/page';
+import { isStringList } from '@newspack-nodes/runtime';
+import { useEditing } from '@newspack-nodes/shared/composition/page';
 import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
+import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { useWindowPage } from '../performancePageData';
 import { SCOPED_BREAKDOWN_OPTIONS, SUBJECT_CHIP_OPTIONS } from '../constants';
 import { breakdownState } from '../AggregateTimeChart';
 import BreakdownControls from '../components/BreakdownControls';
@@ -39,7 +42,6 @@ import {
 } from '../chartSlots';
 import { useUrlCategories, useUrlChart, useUrlDetail } from './windowQuestions';
 import type { CompositionViews } from '@newspack-nodes/shared/composition/CompositionView';
-import type { PerformancePageValue } from '../performancePageData';
 import type { PageSlot } from '../sources';
 
 /** Does nothing, as a row does while its layout is edited. */
@@ -52,7 +54,7 @@ const nothing = () => {};
  * @return The selection's spelling and its setter.
  */
 const useWindowBuckets = (): PageSlot< string > =>
-	usePageState( 'url_buckets', { writes: true } ) as PageSlot< string >;
+	usePageSlot( 'url_buckets', isText, { writes: true } );
 
 /**
  * Whether the window asks its charts yet: the page says so unless a linked
@@ -61,8 +63,7 @@ const useWindowBuckets = (): PageSlot< string > =>
  *
  * @return Whether it does.
  */
-const useWindowAsks = (): boolean =>
-	( usePage() as PerformancePageValue ).windowAsks;
+const useWindowAsks = (): boolean => useWindowPage().windowAsks;
 
 /**
  * What opens a request from the window: the page's opener, nothing while edited.
@@ -70,7 +71,7 @@ const useWindowAsks = (): boolean =>
  * @return The opener.
  */
 function useSelectRequest(): ( rid: string ) => void {
-	const { selectRequest } = usePage() as PerformancePageValue;
+	const { selectRequest } = useWindowPage();
 	return useEditing() ? nothing : selectRequest;
 }
 
@@ -84,7 +85,7 @@ function useSelectRequest(): ( rid: string ) => void {
 function NarrowingView() {
 	const [ bucket ] = useWindowBuckets();
 	const { slots } = useUrlChart( useWindowAsks() );
-	const [ chips ] = usePageState( 'url_chips' ) as PageSlot< string[] >;
+	const [ chips ] = usePageSlot( 'url_chips', isStringList );
 	const span = bucket ? bucketLabel( bucket, selectionLimit( slots ) ) : '';
 	let note = null;
 	if ( chips.length ) {
@@ -131,9 +132,9 @@ function ChartView() {
 	const { subject, chart, answer, slots, loading, error } = useUrlChart(
 		useWindowAsks()
 	);
-	const [ metric, setMetric ] = usePageState( 'url_metric', {
+	const [ metric, setMetric ] = usePageSlot( 'url_metric', isText, {
 		writes: true,
-	} ) as PageSlot< string >;
+	} );
 	const [ , writeBreakdown ] = usePageState( 'url_breakdown', {
 		writes: true,
 	} );
@@ -213,7 +214,7 @@ function CategoryView() {
 function ResponseTimesView() {
 	const { data } = useUrlDetail();
 	const select = useSelectRequest();
-	return data?.requests?.length > 0 ? (
+	return data && data.requests.length > 0 ? (
 		<ResponseTimeChart
 			requests={ data.requests }
 			onRequestClick={ select }
@@ -229,12 +230,13 @@ function ResponseTimesView() {
  */
 function TraceView() {
 	const { data } = useUrlDetail();
-	const categories = data?.aggregate_profiles?.categories;
+	const categories = data?.aggregate_profiles?.categories ?? null;
 	const order = useMemo( () => profileOrder( categories ), [ categories ] );
-	return data?.aggregate_flame?.children?.length > 0 ? (
+	const flame = data?.aggregate_flame ?? null;
+	return flame && ( flame.children?.length ?? 0 ) > 0 ? (
 		<div>
 			<RequestTrace
-				flameData={ data.aggregate_flame }
+				flameData={ flame }
 				order={ order }
 				title={ __(
 					'Aggregate Flame Graph',
@@ -279,8 +281,8 @@ function ProfileView() {
  */
 function RequestsView() {
 	const { data, loading, error } = useUrlDetail();
-	const { requestSort, sortRequests } = usePage() as PerformancePageValue;
-	const [ metric ] = usePageState( 'url_metric' ) as PageSlot< string >;
+	const { requestSort, sortRequests } = useWindowPage();
+	const [ metric ] = usePageSlot( 'url_metric', isText );
 	const [ bucket, setBucket ] = useWindowBuckets();
 	const { slots } = useUrlChart( useWindowAsks() );
 	const select = useSelectRequest();

@@ -5,7 +5,7 @@
  * but the pager's own from the first page.
  */
 
-const mockState = {};
+const mockState = { metric: 'volume' };
 const mockSetters = {};
 let mockRaw = [];
 let mockExpanded = null;
@@ -14,12 +14,15 @@ let mockTable = null;
 
 jest.mock( '@newspack-nodes/shared/composition/page', () => ( {
 	usePage: () => ( {
-		selectedSubject: 'ab12:shape.example',
+		selectedSubject: { field: 'url', hash: 'ab12', url: 'shape.example' },
 		busySubject: null,
 		openSubject: () => {},
 	} ),
 } ) );
 jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
+	...jest.requireActual(
+		'@newspack-nodes/shared/composition/page/pageState'
+	),
 	usePageState: ( key ) => {
 		mockSetters[ key ] ??= jest.fn();
 		return [ mockState[ key ], mockSetters[ key ] ];
@@ -35,8 +38,18 @@ jest.mock( '@newspack-nodes/shared/hooks/useQueryParamState', () => ( {
 	},
 } ) );
 jest.mock( '@newspack-nodes/shared/sources', () => ( {
+	...jest.requireActual( '@newspack-nodes/shared/sources' ),
 	useSource: () => ( {
-		model: { data: [ { url: 'shape' } ], rows: 41 },
+		model: {
+			data: {
+				data: [ { url: 'shape', page_hash: 'beef7945' } ],
+				totals: null,
+				rows: 41,
+				offset: 0,
+				slowest: [],
+				filters: {},
+			},
+		},
 		loading: false,
 		error: null,
 	} ),

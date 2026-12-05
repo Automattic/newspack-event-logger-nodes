@@ -366,6 +366,28 @@ test( 'fills sensible defaults for missing fields on the appended row', () => {
 	expect( e.timestamp ).toBe( 0 );
 } );
 
+test( 'reads a field not of the type its producer writes as missing', () => {
+	const v = makeView( 'request-log:view' );
+	v.fill(
+		rowMsg( {
+			url: '/mike-58',
+			method: [ 'PATCH' ],
+			status_code: '503',
+			duration_ms: '61.25',
+			end_time: '1748961234',
+			remote_addr: { ip: '10.9.8.7' },
+			user_agent: false,
+		} )
+	);
+	const e = v.lines[ 0 ];
+	expect( e.method ).toBe( '' );
+	expect( e.status_code ).toBe( 0 );
+	expect( e.duration_ms ).toBe( 0 );
+	expect( e.timestamp ).toBe( 0 );
+	expect( e.remote_addr ).toBe( '' );
+	expect( e.user_agent ).toBe( '' );
+} );
+
 // Seek/live feedback: only meaningful while browsing ONE partition dir, so it is
 // gated on `seekActive` (armed by a `select` control carrying a dir). Distinct
 // values (segments 98/105, offsets 1200) so a silently-dropped change fails loud.

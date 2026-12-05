@@ -74,8 +74,14 @@ jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
 import * as React from 'react';
 import { ComposedLayout } from '@newspack-nodes/shared/composition/page';
 import { BLOCK_VIEWS } from '../../sources';
-import { renderComponent, act } from '../../../test-helpers/renderHook';
+import { requestEntries, useRequestDetail } from '../windowQuestions';
+import {
+	renderComponent,
+	renderHook,
+	act,
+} from '../../../test-helpers/renderHook';
 import { compileLocal, resolved } from '../../../test-helpers/cascade';
+import { dumpedRequest } from '../../../test-helpers/performanceWire';
 import PERFORMANCE_LAYOUTS from '../../../../tests/fixtures/performance-layout.json';
 
 /** The request window's default layout. */
@@ -107,11 +113,11 @@ afterEach( () => {
  * @return {import('react').ReactElement} The layout.
  */
 function windowOf( { requestDetail, flameData, indentedEntries, rid } ) {
-	mockDetail = {
+	mockDetail = dumpedRequest( {
 		...requestDetail,
 		flame_data: flameData,
 		entries: indentedEntries,
-	};
+	} );
 	mockRequest = rid ?? 'rid-kea-7929';
 	return (
 		<div className="event-logger-request-detail event-logger-sections">
@@ -124,6 +130,9 @@ function windowOf( { requestDetail, flameData, indentedEntries, rid } ) {
 					onRestored: () => {},
 					selectRequest: () => {},
 					revealRef,
+					requestSort: { field: 'timestamp', dir: 'desc' },
+					sortRequests: () => {},
+					windowAsks: true,
 				} }
 			/>
 		</div>
@@ -342,8 +351,8 @@ describe( 'the request window blocks', () => {
 				realEntryCount: 0,
 			} )
 		);
-		expect( container.textContent ).not.toContain(
-			'Aggregated under load'
+		expect( container.textContent ).toContain(
+			'This record was folded under memory pressure'
 		);
 		unmount();
 	} );
@@ -358,19 +367,6 @@ describe( 'the request window blocks', () => {
 			} )
 		);
 		expect( container.textContent ).toContain( 'Nothing stands out' );
-		unmount();
-	} );
-
-	it( 'draws no findings section for a record without a detector run', () => {
-		const { container, unmount } = renderComponent(
-			windowOf( {
-				requestDetail: baseRequest,
-				flameData: null,
-				indentedEntries: [],
-				realEntryCount: 0,
-			} )
-		);
-		expect( container.textContent ).not.toContain( 'Findings' );
 		unmount();
 	} );
 
@@ -683,11 +679,6 @@ describe( 'the request window on a folded request', () => {
 		mockRealLog = false;
 	} );
 
-	it( 'says the request was aggregated rather than implying completeness', () => {
-		const { container } = render( FOLDED, KEPT );
-		expect( container.textContent ).toMatch( /Aggregated under load/ );
-	} );
-
 	it( 'does not claim there is no detail when the request folded', () => {
 		// The empty state exists for a request nothing was logged for. A folded
 		// request logged more than any other, which is the opposite problem.
@@ -727,9 +718,40 @@ describe( 'the request window on a folded request', () => {
 			'/srv/wp-content/plugins/kea-4434/kea.php:4434'
 		);
 	} );
+} );
 
-	it( 'leaves an ordinary request untouched', () => {
-		const { container } = render( { ...FOLDED, folded: false } );
-		expect( container.textContent ).not.toMatch( /Aggregated under load/ );
+describe( 'a request’s log rows', () => {
+	it( 'are one object for one answer, from its first read on', () => {
+		const detail = dumpedRequest( {
+			entries: [ { n: 1, k: 'kea-7967 (start)', m: '', indent: 0 } ],
+		} );
+		expect( requestEntries( detail ) ).toBe( requestEntries( detail ) );
+	} );
+} );
+
+describe( 'a dump_request answer of another shape', () => {
+	it( 'reads as no record, and names the defect as the error', () => {
+		mockDetail = { url_hash: 'beef7936', findings: 'kea-7936' };
+		mockRequest = 'rid-kea-7936';
+		const { result } = renderHook( () => useRequestDetail() );
+		expect( result.current.data ).toBeNull();
+		expect( result.current.error ).toBe(
+			'dump_request answered a record this dashboard does not read.'
+		);
+	} );
+
+	it( 'reads as no record when it lacks a field `dump_request` always sends', () => {
+		mockDetail = {
+			url_hash: 'beef7966',
+			flame_cut: false,
+			findings: [],
+			caveat: 'kea-7966',
+		};
+		mockRequest = 'rid-kea-7966';
+		const { result } = renderHook( () => useRequestDetail() );
+		expect( result.current.data ).toBeNull();
+		expect( result.current.error ).toBe(
+			'dump_request answered a record this dashboard does not read.'
+		);
 	} );
 } );

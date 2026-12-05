@@ -59,7 +59,7 @@ import './styles/base.scss';
  *           mount below is the only production caller.
  */
 export function AdminApp() {
-	const [ error, setError ] = useState( null );
+	const [ error, setError ] = useState< string | null >( null );
 
 	/**
 	 * Raise a dashboard failure into the page's error notice.

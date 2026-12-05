@@ -10,10 +10,10 @@
 import { useCallback, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import RefreshPicker from '@newspack-nodes/shared/components/RefreshPicker';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import { getStateColor } from '@newspack-nodes/shared/utils/formatUtils';
 import { isTypingTarget } from '@newspack-nodes/shared/utils/isTypingTarget';
 import { writeStorage } from '@newspack-nodes/shared/utils/storage';
+import { isCount, usePageSlot } from '../overview/hooks/usePageSlot';
 import { INFLIGHT_REFRESH_OPTIONS, REFRESH_KEY, badgeStyle } from './sources';
 
 /** The hook categories the legend names, of the many the plugin colors. */
@@ -27,7 +27,7 @@ const LEGEND = [
 ];
 
 /** Each digit key => the cadence it picks, in seconds, one the picker offers. */
-const KEY_CADENCES = {
+const KEY_CADENCES: Partial< Record< string, number > > = {
 	0: 0.1,
 	1: 1,
 	2: 2,
@@ -47,17 +47,17 @@ const KEY_CADENCES = {
  * @return The cadence and its chooser.
  */
 function useCadence(): [ number, ( seconds: number ) => void ] {
-	const [ refreshMs, setRefreshMs ] = usePageState( 'refresh', {
+	const [ refreshMs, setRefreshMs ] = usePageSlot( 'refresh', isCount, {
 		writes: true,
 	} );
 	const choose = useCallback(
-		( seconds ) => {
+		( seconds: number ) => {
 			setRefreshMs( seconds * 1000 );
 			writeStorage( REFRESH_KEY, String( seconds ) );
 		},
 		[ setRefreshMs ]
 	);
-	return [ Number( refreshMs ) / 1000, choose ];
+	return [ refreshMs / 1000, choose ];
 }
 
 /**
@@ -70,7 +70,7 @@ export function GyroscopeLegend() {
 	const [ , choose ] = useCadence();
 
 	useEffect( () => {
-		const press = ( event ) => {
+		const press = ( event: KeyboardEvent ) => {
 			const seconds = KEY_CADENCES[ event.key ];
 			if ( undefined !== seconds && ! isTypingTarget( event.target ) ) {
 				choose( seconds );
@@ -119,7 +119,14 @@ export function CadencePicker() {
 		<RefreshPicker
 			value={ seconds }
 			options={ INFLIGHT_REFRESH_OPTIONS }
-			onChange={ ( next ) => choose( Number( next ) ) }
+			onChange={ ( next ) => {
+				if ( ! isCount( next ) ) {
+					throw new Error(
+						'GyroscopeControls: picked cadence is not a number'
+					);
+				}
+				choose( next );
+			} }
 			title={ __(
 				'Refresh interval (also press 0–9 keys)',
 				'newspack-event-logger-nodes'

@@ -35,6 +35,7 @@ jest.mock( '@wordpress/i18n', () => ( {
 } ) );
 
 jest.mock( '@newspack-nodes/runtime', () => ( {
+	...jest.requireActual( '@newspack-nodes/runtime' ),
 	__esModule: true,
 	formatCommandArgs: ( args, options ) => [ ...args, options ?? {} ],
 	nodesData: () => ( { restUrl: '/wp-json/', nonce: 'NONCE' } ),
@@ -42,6 +43,16 @@ jest.mock( '@newspack-nodes/runtime', () => ( {
 
 const BRIEF = {
 	subject: 'span',
+	name: 'wp_loaded hook',
+	ms: 791.5,
+	count: 1,
+	parent: 'request',
+	parent_ms: 1004,
+	siblings: [],
+	subtree: [],
+	url: 'https://kea-7955.example/',
+	rule: null,
+	fetch: [],
 	findings: [
 		{
 			kind: 'dominant',
@@ -57,6 +68,34 @@ const BRIEF = {
 		},
 	],
 	caveat: 'It does not see SQL.',
+};
+
+/** A `url:` brief, as `Ask_Assembler::for_url()` sends it. */
+const URL_BRIEF = {
+	subject: 'url',
+	url: 'https://kea-7955.example/shop-7',
+	hash: 'a7955',
+	server: '',
+	filter: [],
+	bucket: '',
+	stats: { count: 3, errors: 0, avg_ms: 12.5, max_ms: 20, max_peak_mb: 4 },
+	worst_requests: [],
+	requests_capped: false,
+	rule: null,
+	findings: [],
+	fetch: [],
+	caveat: 'c',
+};
+
+/** An `entry:` brief, as `Ask_Assembler::for_entry()` sends it. */
+const ENTRY_BRIEF = {
+	subject: 'entry',
+	entry: { i: 4, n: 5, ts: 1771000000, k: 'init (start)', m: '' },
+	neighbours: [],
+	gap_before_ms: null,
+	gap_after_ms: 2.5,
+	url: 'https://kea-7955.example/',
+	caveat: 'c',
 };
 
 // Past the 128 encoded characters a reply address may carry as its subject.
@@ -285,8 +324,27 @@ test( 'the panel makes no finding claim for a brief that ran no detector', () =>
 	answer( {
 		result: {
 			subject: 'overview',
+			as_of: 1771000000,
+			server: '',
 			scope: 'every server',
-			stats: { urls: 1, pages: 1, requests: 7, errors: 0 },
+			filters: {
+				search: '',
+				filter: [],
+				include_workers: false,
+				bucket: '',
+			},
+			stats: {
+				urls: 1,
+				pages: 1,
+				requests: 7,
+				avg_ms: null,
+				avg_peak_mb: null,
+				requests_per_second: 0.1,
+				errors: 0,
+			},
+			pages: [],
+			categories: [],
+			fetch: [],
 			caveat: 'c',
 		},
 	} );
@@ -328,7 +386,7 @@ test( 'a brief with no findings says so rather than rendering an empty list', ()
 	render();
 	pick();
 
-	answer( { result: { subject: 'url', findings: [], caveat: 'c' } } );
+	answer( { result: URL_BRIEF } );
 
 	expect( view.container.textContent ).toContain( 'Nothing stands out' );
 	expect(
@@ -540,10 +598,7 @@ test( 'the plain pick that ends the selection opens it with everything queued', 
 	answer( { result: BRIEF } );
 
 	clickTarget( { id: 'other' } );
-	answer(
-		{ result: { ...BRIEF, subject: 'entry', findings: [] } },
-		'url:/shop-7'
-	);
+	answer( { result: ENTRY_BRIEF }, 'url:/shop-7' );
 
 	expect( view.container.textContent ).toContain( 'About 2 selected things' );
 } );
@@ -555,7 +610,7 @@ test( 'a fresh pick starts a fresh selection', () => {
 	clickTarget( { additive: true } );
 	answer( { result: BRIEF } );
 	clickTarget( { id: 'other' } );
-	answer( { result: { ...BRIEF, subject: 'url' } }, 'url:/shop-7' );
+	answer( { result: URL_BRIEF }, 'url:/shop-7' );
 	expect( view.container.textContent ).toContain( 'About 2' );
 
 	pick();
@@ -606,6 +661,27 @@ test( 'a reply carrying no brief says so rather than vanishing', () => {
 	expect( onError ).toHaveBeenCalledTimes( 1 );
 } );
 
+// The assembler answers six subjects; any other is refused, never half-drawn.
+test.each( [
+	[
+		'a subject the assembler never answers',
+		{ subject: 'kea-7956', caveat: 'c' },
+	],
+	[ 'a list of another kind', { ...BRIEF, siblings: 'kea-7957' } ],
+	[ 'counts of another kind', { ...URL_BRIEF, stats: 'kea-7958' } ],
+] )( 'a brief with %s says so and opens nothing', ( _name, result ) => {
+	const onError = jest.fn();
+	render( { onError } );
+	pick();
+
+	answer( { result } );
+
+	expect( view.container.querySelector( '[role="dialog"]' ) ).toBeNull();
+	expect( onError ).toHaveBeenCalledWith(
+		'ask answered a brief this page does not read.'
+	);
+} );
+
 // Clicking nothing is not a failure: the picker stays armed and the `?` cursor
 // says so, so nothing goes to the error banner. Rendered WITHOUT the page
 // descriptor, because a surface that carries one has no un-askable gap left —
@@ -641,7 +717,7 @@ test( 'unpicking a pick drops the brief it brought', () => {
 	clickTarget( { additive: true } );
 
 	clickTarget( { id: 'other' } );
-	answer( { result: { ...BRIEF, subject: 'url' } }, 'url:/shop-7' );
+	answer( { result: URL_BRIEF }, 'url:/shop-7' );
 
 	expect( view.container.textContent ).toContain( 'About this url' );
 	expect( view.container.textContent ).not.toContain( 'About 2' );
@@ -656,7 +732,7 @@ test( 'a brief answering a pick already unpicked never lands', () => {
 	answer( { result: BRIEF } );
 
 	clickTarget( { id: 'other' } );
-	answer( { result: { ...BRIEF, subject: 'url' } }, 'url:/shop-7' );
+	answer( { result: URL_BRIEF }, 'url:/shop-7' );
 
 	expect( view.container.textContent ).toContain( 'About this url' );
 } );
@@ -700,8 +776,7 @@ test( 'briefs show in pick order whatever order they are answered in', () => {
 	answer(
 		{
 			result: {
-				...BRIEF,
-				subject: 'url',
+				...URL_BRIEF,
 				findings: [
 					{ ...BRIEF.findings[ 0 ], title: 'second-pick-73' },
 				],

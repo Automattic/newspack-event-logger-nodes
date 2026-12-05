@@ -26,6 +26,23 @@ afterEach( () => {
 	delete window.eventLoggerHookCategories;
 } );
 
+describe( 'the toolbar count', () => {
+	it( 'refuses stats that are not the ring’s', () => {
+		for ( const source of [
+			'eln/requests',
+			'eln/errors',
+			'eln/gyroscope',
+		] ) {
+			expect( () =>
+				sourceDeclaration( source ).count( {
+					total: '37',
+					visible: 12,
+				} )
+			).toThrow( 'log-pages: ring stats missing' );
+		}
+	} );
+} );
+
 describe( 'the Error Log’s keyword', () => {
 	const kind = ( k ) =>
 		cellOf( 'eln/errors', 'keyword', { k } ).dataset.keyword;

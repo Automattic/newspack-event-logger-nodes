@@ -19,7 +19,19 @@ import {
 	getDurationClass,
 } from '@newspack-nodes/shared/utils/formatUtils';
 import { requestedUrl } from './urlIdentity';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+
+/** What a stream declares of one column: what differs, and its cell. */
+type ColumnSpec< Row > = {
+	label?: string;
+	tooltip?: string;
+	width?: string;
+	/** The cell a row of the stream draws. */
+	cell?: ( row: Row ) => ReactNode;
+};
+
+/** One `rows` field of a stream source. */
+type LogColumn< Row > = ColumnSpec< Row > & { kind: 'rows'; label: string };
 
 /**
  * The columns more than one stream declares. A stream merges its own
@@ -28,7 +40,9 @@ import type { ComponentProps } from 'react';
  * `time` carries no tooltip and no shared meaning beyond its label: the two
  * viewer panes head a wall clock with it, In-Flight a server-side duration.
  */
-const SHARED_COLUMNS = {
+const SHARED_COLUMNS: Partial<
+	Record< string, { label: string; tooltip?: string; width: string } >
+> = {
 	time: {
 		label: __( 'Time', 'newspack-event-logger-nodes' ),
 		width: '100px',
@@ -79,12 +93,18 @@ const SHARED_COLUMNS = {
  * @param spec Column key → the stream's `{ label, tooltip, width, cell }`.
  * @return The fields.
  */
-export const logColumns = ( spec: Record< string, object > ) =>
+export const logColumns = < Row, >(
+	spec: Record< string, ColumnSpec< Row > >
+): Record< string, LogColumn< Row > > =>
 	Object.fromEntries(
-		Object.entries( spec ).map( ( [ col, own ] ) => [
-			col,
-			{ kind: 'rows', ...SHARED_COLUMNS[ col ], ...own },
-		] )
+		Object.entries( spec ).map( ( [ col, own ] ) => {
+			const shared = SHARED_COLUMNS[ col ];
+			const label = own.label ?? shared?.label;
+			if ( undefined === label ) {
+				throw new Error( `logTable: column ${ col } has no label` );
+			}
+			return [ col, { kind: 'rows', ...shared, ...own, label } ];
+		} )
 	);
 
 /**
@@ -144,9 +164,9 @@ export const ridCell = ( rid: string ) => (
  * @return The cell.
  */
 export const urlCell = (
-	method: string,
-	url: string | null,
-	urlHash: string | null
+	method: string | undefined,
+	url: string | undefined,
+	urlHash: string | undefined
 ) => (
 	<Cell mod="entry-url" title={ requestedUrl( url ) }>
 		{ url && (
@@ -173,7 +193,7 @@ export const urlCell = (
  * @param status HTTP status code.
  * @return The cell.
  */
-export const statusCell = ( status: number | null ) => (
+export const statusCell = ( status: number | undefined ) => (
 	<Cell mod="entry-status" data-status={ status }>
 		{ status }
 	</Cell>
@@ -185,7 +205,7 @@ export const statusCell = ( status: number | null ) => (
  * @param remoteAddr Client IP.
  * @return The cell.
  */
-export const ipCell = ( remoteAddr: string | null ) => (
+export const ipCell = ( remoteAddr: string | undefined ) => (
 	<Cell mod="entry-ip">{ remoteAddr || '-' }</Cell>
 );
 
@@ -196,7 +216,7 @@ export const ipCell = ( remoteAddr: string | null ) => (
  * @param userAgent Browser/client identifier.
  * @return The cell.
  */
-export const uaCell = ( userAgent: string | null ) => (
+export const uaCell = ( userAgent: string | undefined ) => (
 	<Cell mod="entry-ua" title={ userAgent }>
 		{ userAgent || '-' }
 	</Cell>
@@ -208,8 +228,12 @@ export const uaCell = ( userAgent: string | null ) => (
  * @param ms Duration in milliseconds.
  * @return The cell.
  */
-export const durationCell = ( ms: number | null ) => (
-	<Cell mod={ `entry-duration entry-duration--${ getDurationClass( ms ) }` }>
+export const durationCell = ( ms: number | undefined ) => (
+	<Cell
+		mod={ `entry-duration entry-duration--${ getDurationClass(
+			ms ?? 0
+		) }` }
+	>
 		{ formatDuration( ms ) }
 	</Cell>
 );

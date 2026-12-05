@@ -46,7 +46,7 @@ export default function TokenInput( {
 }: TokenInputProps ) {
 	const mintedId = useId();
 	const boxId = commitInputProps.id ?? mintedId;
-	const toBox = ( take ) => () => {
+	const toBox = ( take: () => void ) => () => {
 		document.getElementById( boxId )?.focus();
 		take();
 	};

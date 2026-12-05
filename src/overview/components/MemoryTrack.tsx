@@ -22,7 +22,7 @@
 
 import { useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import type { LogRow } from '../utils/logEntryUtils';
+import type { LogEntry } from '../utils/logEntryUtils';
 
 import '../styles/memory-track.scss';
 
@@ -58,7 +58,7 @@ const GRID_AT = [ 0, 0.5, 1 ];
  * @return Readings, oldest first.
  */
 const readings = (
-	entries: LogRow[] | undefined
+	entries: LogEntry[] | undefined
 ): Array< { ms: number; mb: number } > => {
 	const rows = ( entries || [] ).filter(
 		( e ) => Number.isFinite( Number( e?.peak_mb ) ) && Number( e?.ts ) > 0
@@ -98,7 +98,7 @@ export default function MemoryTrack( {
 	totalMs,
 }: {
 	/** Log entries for one request. */
-	entries?: LogRow[];
+	entries?: LogEntry[];
 	/**
 	 * The flame's X domain in milliseconds: its root's `value`, a layout
 	 * width rather than the measured duration.
@@ -113,11 +113,11 @@ export default function MemoryTrack( {
 	}
 
 	const span = totalMs > 0 ? totalMs : points[ points.length - 1 ].ms;
-	const x = ( ms ) => ( span > 0 ? ( ms / span ) * VIEW_W : 0 );
-	const y = ( mb ) => VIEW_H - ( mb / peak ) * ( VIEW_H - PAD_TOP );
+	const x = ( ms: number ) => ( span > 0 ? ( ms / span ) * VIEW_W : 0 );
+	const y = ( mb: number ) => VIEW_H - ( mb / peak ) * ( VIEW_H - PAD_TOP );
 
 	// Step-after: a reading holds until the next one says otherwise.
-	const vertices = [];
+	const vertices: Array< [ number, number ] > = [];
 	points.forEach( ( p, i ) => {
 		if ( i > 0 ) {
 			vertices.push( [ x( p.ms ), y( points[ i - 1 ].mb ) ] );

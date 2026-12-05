@@ -13,6 +13,7 @@
  */
 
 import type { Subject } from './detailSubject';
+import type { RequestDetail } from './requestDetail';
 import type { PageRow, UrlDetail, UrlsAnswer } from './sources';
 
 /**
@@ -39,7 +40,7 @@ function num( value: unknown, fallback: number | null = 0 ): number | null {
  * @param subject The window's `{ field, hash, url }`, or null.
  * @return `{ <field>: { hash, url } }`, or `{ url: null }` for none.
  */
-const subjectFacts = ( subject: Subject | null ): object =>
+const subjectFacts = ( subject: Subject | null | undefined ): object =>
 	subject
 		? { [ subject.field ]: { hash: subject.hash, url: subject.url } }
 		: { url: null };
@@ -89,7 +90,7 @@ export function pageFacts( {
 	/** The selected request id. */
 	selectedRequest?: string | null;
 	/** Its detail payload. */
-	requestDetail?;
+	requestDetail?: RequestDetail | null;
 } = {} ): Record< string, unknown > {
 	// What the numbers are OF: the command's echo, absent until it answers.
 	const filters = urlFilters ?? null;
@@ -103,7 +104,7 @@ export function pageFacts( {
 			duration_ms: num( requestDetail.duration_ms ),
 			status_code: num( requestDetail.status_code ),
 			findings: requestDetail.findings,
-			caveat: requestDetail.caveat ?? '',
+			caveat: requestDetail.caveat,
 		};
 	}
 

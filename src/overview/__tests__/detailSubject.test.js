@@ -176,3 +176,16 @@ describe( 'linkedSubject', () => {
 		expect( linkedSubject() ).toBeNull();
 	} );
 } );
+
+describe( 'subjectOfRow refusing a one-shape row without its URL', () => {
+	it( 'names the missing hash rather than open a window on null', () => {
+		expect( () =>
+			subjectOfRow( {
+				hash: null,
+				url: 'https://kea-7939.test/',
+				shapes: 1,
+				page_hash: 'f00d7939',
+			} )
+		).toThrow( 'detailSubject: a one-shape row names no URL hash' );
+	} );
+} );
