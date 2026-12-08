@@ -1,6 +1,6 @@
 ---
 name: event-logger-nodes-review
-description: Code review checklist for newspack-event-logger-nodes (the application). Use whenever reviewing a diff that touches anything under newspack-event-logger-nodes/ — application Node subclasses, service CI commands, dashboards, topologies, the logging ruleset, the stats schema, hub/spoke routing.
+description: Review a newspack-event-logger-nodes diff against the application's gates. Use on "review this diff", before a push or merge, and after any change to `Log_Manager` or a firehose writer, a `Job_Intake` caller, `Job_Router_Node`, `Stats_Builder_Node`, `Flame_Builder_Node`, `App\Stats_Query`, `Rule_Set`, `Settings_Schema`, a service CI or MCP tool, a dashboard under `src/`, a topology, or hub/spoke routing.
 argument-hint: "[file or class]"
 ---
 
@@ -24,7 +24,7 @@ Large payloads belong on the substrate's `\Newspack_Nodes\Job_Intake::queue( $ha
 
 A new producer of potentially-large jobs routed through `Log_Manager` is broken: the handler never sees a parseable payload, and nothing but the entry's own `truncated` flag says so. Check whether `wp_json_encode( $payload )` can exceed 4KB; if it can, it must use `Job_Intake`.
 
-**`Job_Router_Node` holds neither a size gate nor an age gate**, and a diff adding one there is a fourth number to keep in step with three that already bind: `Job_Intake::MAX_JOB_SIZE` at the write, `MAX_DATA_SIZE` on the firehose entry, and the Partition where the line lands. `HANDLER_NAME_PATTERN` is its only rejection of a body's own claim, and it is what stops an aggregated spoke string from reaching jobs.log as a dispatch key. Staleness belongs to the `Age_Sieve` the topology wires downstream. What the router MUST forward is every `Job_Intake::DISPATCH_FIELDS` key the body carries — `retries`, `attempt`, `batch`, `key` — because `Job_Worker_Node` reads them back to decide a retry and settle a batch, so dropping one disables both silently.
+**`Job_Router_Node` holds neither a size gate nor an age gate**, and a diff adding one there is a fourth number to keep in step with three that already bind: `Job_Intake::MAX_JOB_SIZE` at the write, `MAX_DATA_SIZE` on the firehose entry, and the Partition where the line lands. `HANDLER_NAME_PATTERN` is its only rejection of a body's own claim, and it is what stops an aggregated spoke string from reaching jobs.log as a dispatch key. Staleness belongs to the `Age_Sieve` the topology wires downstream. What the router must forward is every `Job_Intake::DISPATCH_FIELDS` key the body carries — `retries`, `attempt`, `batch`, `key` — because `Job_Worker_Node` reads them back to decide a retry and settle a batch, so dropping one disables both silently.
 
 ### 2. The firehose wire contract is shared with a Perl producer
 
@@ -73,7 +73,7 @@ The scope is memoized per process, so a live worker keeps writing the OLD prefix
 
 ### 6. Sums, not means — and a stat never reads a flame `value`
 
-The rollups store raw sums: `timings`, `timings_page` and `timings_site` fold `ms`, `calls` and `requests` by `sum`, and `requests_hourly` folds `count`, `timed`, `sum_ms`, `sum_peak_mb` and `errors` by `sum`. A fold across buckets and partitions is therefore exact addition, and `App\Stats_Query` divides at read time. A diff introducing running-mean storage reopens the EMA-clamp bug raw sums exist to prevent. Aggregator code MUST sum.
+The rollups store raw sums: `timings`, `timings_page` and `timings_site` fold `ms`, `calls` and `requests` by `sum`, and `requests_hourly` folds `count`, `timed`, `sum_ms`, `sum_peak_mb` and `errors` by `sum`. A fold across buckets and partitions is therefore exact addition, and `App\Stats_Query` divides at read time. Aggregator code must sum, because a diff introducing running-mean storage reopens the EMA-clamp bug raw sums exist to prevent.
 
 The same rule bans a stored percentile: a percentile does not merge, so a fold over N buckets cannot produce the window's percentile. `requests_hourly`'s `max_ms` stays because it folds by `max` exactly.
 

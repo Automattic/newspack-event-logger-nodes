@@ -1,6 +1,6 @@
 ---
 name: event-logger-nodes-debugging
-description: Debugging the event-logger-nodes application — dashboards, the stats rows, hub/spoke routing, SSE slot pool, reqgrep, and the request-lifecycle pipeline. Use when something visible to users is wrong (stats not showing, dashboards stuck, SSE drops, requests not being assembled, jobs not running).
+description: Debug the event logger application live. Use when a firehose line or request is missing, `wp nodes reqgrep` shows nothing, a chart says no data or stays stale, SSE clients drop, reconnect or get 429s, a job handler never fires, the Error Log is empty, or a hub sees too few or too many spoke entries, and for Stats_Builder narration, `GET_STATS`, the flame-facts files or the MCP endpoint over the stored record.
 argument-hint: "[symptom]"
 ---
 
@@ -203,7 +203,7 @@ Per-line shape mapping lives in the dashboard's own view node, so the view is th
 
 Unexpected 429s mean the slot pool is exhausted. The slots are HOST-scoped, so read them with the `--host` flag: `wp nodes memcache get --host sse:0`. The owner token lives at `sse:{slot}`; the identity it was issued to lives at `sse:{slot}:lease:{owner}`.
 
-Clients reconnecting every few seconds mean the slot lease is expiring. The browser pokes every 15 seconds and `sse_slot_ttl` defaults to 60, and a configured value below 45 is raised rather than honoured — that floor is three poke intervals, sized so a client spending one of them on a re-auth round trip is not fenced. The server's `check_slot` inspects the lease on every drain iteration and NEVER refreshes it, so a stream that stops poking loses the slot at the TTL.
+Clients reconnecting every few seconds mean the slot lease is expiring. The browser pokes every 15 seconds and `sse_slot_ttl` defaults to 60, and a configured value below 45 is raised rather than honoured — that floor is three poke intervals, sized so a client spending one of them on a re-auth round trip is not fenced. The server's `check_slot` inspects the lease on every drain iteration and never refreshes it, because only an owner-matched `workers heartbeat` may: a stream lives exactly as long as its client keeps saying so, and one that stops poking loses the slot at the TTL however long it stays open.
 
 ## Querying the stored record: the MCP endpoint
 
