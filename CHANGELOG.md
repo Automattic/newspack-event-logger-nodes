@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.169.13] - 2026-12-07
+
 ### Changed
 
 - **The dashboards read through newspack-nodes 2.173.0's typed APIs.** Each source declares its params and its model as guards, each page-state key declares the guard of what it holds, and each block declares the guard of its attributes. ELN's own `useModel()`, `usePageSlot()`, `scalarParam()`, `listParam()` and the per-source param checks are gone.

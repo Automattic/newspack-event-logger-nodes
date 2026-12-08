@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Newspack Event Logger Nodes 0.169.12\n"
+"Project-Id-Version: Newspack Event Logger Nodes 0.169.13\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/newspack-event-logger-nodes\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T14:27:01+00:00\n"
+"POT-Creation-Date: 2026-12-08T06:32:47+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: newspack-event-logger-nodes\n"
@@ -31,7 +31,7 @@ msgid "Incomplete (gap in the log)"
 msgstr ""
 
 #: src/components/LoadingFallback.tsx:28
-#: src/current-request/CurrentRequestTab.tsx:174
+#: src/current-request/CurrentRequestTab.tsx:176
 #: src/overview/components/BreakdownControls.tsx:331
 msgid "Loading…"
 msgstr ""
@@ -70,24 +70,28 @@ msgstr ""
 msgid "Clear all"
 msgstr ""
 
-#: src/current-request/CurrentRequestTab.tsx:162
+#: src/current-request/CurrentRequestTab.tsx:111
+msgid "dump_request answered a record this dashboard does not read."
+msgstr ""
+
+#: src/current-request/CurrentRequestTab.tsx:164
 msgid "No request to inspect on this page yet."
 msgstr ""
 
-#: src/current-request/CurrentRequestTab.tsx:191
+#: src/current-request/CurrentRequestTab.tsx:193
 msgid "This request is still processing — it hasn’t been logged yet."
 msgstr ""
 
-#: src/current-request/CurrentRequestTab.tsx:211
+#: src/current-request/CurrentRequestTab.tsx:213
 msgid "Request:"
 msgstr ""
 
-#: src/current-request/CurrentRequestTab.tsx:217
+#: src/current-request/CurrentRequestTab.tsx:219
 msgid "View full trace"
 msgstr ""
 
-#: src/current-request/CurrentRequestTab.tsx:228
-#: src/overview/blocks/request-window.tsx:98
+#: src/current-request/CurrentRequestTab.tsx:230
+#: src/overview/blocks/request-window.tsx:99
 msgid "Findings"
 msgstr ""
 
@@ -95,7 +99,7 @@ msgstr ""
 msgid "Request"
 msgstr ""
 
-#: src/log-pages/GyroscopeControls.tsx:130
+#: src/log-pages/GyroscopeControls.tsx:135
 msgid "Refresh interval (also press 0–9 keys)"
 msgstr ""
 
@@ -118,15 +122,15 @@ msgid "Gyroscope"
 msgstr ""
 
 #. translators: %s: requests-per-second rate, formatted to one decimal place.
-#: src/log-pages/sources.tsx:118
+#: src/log-pages/sources.tsx:100
 #, js-format
 msgid "%s req/s"
 msgstr ""
 
 #. translators: %d: number of rows the ring holds.
 #. translators: %d: number of in-flight requests.
-#: src/log-pages/sources.tsx:133
-#: src/log-pages/sources.tsx:395
+#: src/log-pages/sources.tsx:114
+#: src/log-pages/sources.tsx:378
 #, js-format
 msgid "%d request"
 msgid_plural "%d requests"
@@ -134,36 +138,36 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: rows shown, 2: rows the ring holds.
-#: src/log-pages/sources.tsx:140
+#: src/log-pages/sources.tsx:121
 #, js-format
 msgid "%1$d / %2$d request"
 msgid_plural "%1$d / %2$d requests"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/log-pages/sources.tsx:150
+#: src/log-pages/sources.tsx:130
 msgid "Request log"
 msgstr ""
 
-#: src/log-pages/sources.tsx:159
+#: src/log-pages/sources.tsx:141
 msgid "Filter by URL…"
 msgstr ""
 
-#: src/log-pages/sources.tsx:163
+#: src/log-pages/sources.tsx:145
 msgid "Request completion time"
 msgstr ""
 
-#: src/log-pages/sources.tsx:177
+#: src/log-pages/sources.tsx:159
 #: src/overview/components/RequestTable.tsx:129
 msgid "Duration"
 msgstr ""
 
-#: src/log-pages/sources.tsx:178
+#: src/log-pages/sources.tsx:160
 msgid "Request duration"
 msgstr ""
 
 #. translators: %d: number of rows the ring holds.
-#: src/log-pages/sources.tsx:255
+#: src/log-pages/sources.tsx:236
 #, js-format
 msgid "%d entry"
 msgid_plural "%d entries"
@@ -171,102 +175,102 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: rows shown, 2: rows the ring holds.
-#: src/log-pages/sources.tsx:262
+#: src/log-pages/sources.tsx:243
 #, js-format
 msgid "%1$d / %2$d entry"
 msgid_plural "%1$d / %2$d entries"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/log-pages/sources.tsx:272
+#: src/log-pages/sources.tsx:252
 msgid "Error log"
 msgstr ""
 
 #. translators: %s: entries-per-second rate, formatted to one decimal place.
-#: src/log-pages/sources.tsx:282
+#: src/log-pages/sources.tsx:264
 #, js-format
 msgid "%s entries/s"
 msgstr ""
 
-#: src/log-pages/sources.tsx:284
+#: src/log-pages/sources.tsx:266
 msgid "Filter by URL, keyword, message, or request ID…"
 msgstr ""
 
-#: src/log-pages/sources.tsx:290
+#: src/log-pages/sources.tsx:272
 msgid "Error timestamp"
 msgstr ""
 
-#: src/log-pages/sources.tsx:299
+#: src/log-pages/sources.tsx:281
 #: src/overview/components/LogEntriesTable.tsx:1616
 msgid "Keyword"
 msgstr ""
 
-#: src/log-pages/sources.tsx:300
+#: src/log-pages/sources.tsx:282
 msgid "Error/warning keyword"
 msgstr ""
 
-#: src/log-pages/sources.tsx:308
+#: src/log-pages/sources.tsx:290
 #: src/overview/components/LogEntriesTable.tsx:1622
 msgid "Message"
 msgstr ""
 
-#: src/log-pages/sources.tsx:309
+#: src/log-pages/sources.tsx:291
 msgid "Error message"
 msgstr ""
 
-#: src/log-pages/sources.tsx:382
+#: src/log-pages/sources.tsx:364
 msgid "In-flight requests"
 msgstr ""
 
-#: src/log-pages/sources.tsx:404
+#: src/log-pages/sources.tsx:386
 msgid "No active requests."
 msgstr ""
 
-#: src/log-pages/sources.tsx:413
+#: src/log-pages/sources.tsx:395
 msgid "State"
 msgstr ""
 
-#: src/log-pages/sources.tsx:414
+#: src/log-pages/sources.tsx:396
 msgid "What the request is currently doing"
 msgstr ""
 
-#: src/log-pages/sources.tsx:422
+#: src/log-pages/sources.tsx:404
 msgid "What"
 msgstr ""
 
-#: src/log-pages/sources.tsx:423
+#: src/log-pages/sources.tsx:405
 msgid "Details: query text, template name, hook name, etc."
 msgstr ""
 
-#: src/log-pages/sources.tsx:437
+#: src/log-pages/sources.tsx:419
 msgid "Est"
 msgstr ""
 
-#: src/log-pages/sources.tsx:438
+#: src/log-pages/sources.tsx:420
 msgid "Estimated request duration (accounts for display delay)"
 msgstr ""
 
-#: src/log-pages/sources.tsx:446
+#: src/log-pages/sources.tsx:428
 msgid "Request duration from server logs only (ignores display delay)"
 msgstr ""
 
-#: src/log-pages/sources.tsx:454
+#: src/log-pages/sources.tsx:436
 msgid "Age"
 msgstr ""
 
-#: src/log-pages/sources.tsx:455
+#: src/log-pages/sources.tsx:437
 msgid "Display delay - how far behind real-time this view is"
 msgstr ""
 
-#: src/log-pages/sources.tsx:463
+#: src/log-pages/sources.tsx:445
 msgid "Lag"
 msgstr ""
 
-#: src/log-pages/sources.tsx:464
+#: src/log-pages/sources.tsx:446
 msgid "Server processing delay - high values mean the log processor is backed up"
 msgstr ""
 
-#: src/log-table/logTable.tsx:47
+#: src/log-table/logTable.tsx:45
 #: src/overview/CategoryTimeChart.tsx:69
 #: src/overview/components/BucketField.tsx:312
 #: src/overview/components/LogEntriesTable.tsx:1613
@@ -276,75 +280,75 @@ msgstr ""
 msgid "Time"
 msgstr ""
 
-#: src/log-table/logTable.tsx:51
+#: src/log-table/logTable.tsx:49
 #: src/overview/components/RequestTable.tsx:104
 msgid "Request ID"
 msgstr ""
 
-#: src/log-table/logTable.tsx:52
+#: src/log-table/logTable.tsx:50
 msgid "Unique request identifier - click to view its full trace"
 msgstr ""
 
-#: src/log-table/logTable.tsx:59
-#: src/overview/UrlTable.tsx:214
+#: src/log-table/logTable.tsx:57
+#: src/overview/UrlTable.tsx:218
 msgid "URL"
 msgstr ""
 
-#: src/log-table/logTable.tsx:60
+#: src/log-table/logTable.tsx:58
 msgid "Request method and URL - click to view URL stats"
 msgstr ""
 
-#: src/log-table/logTable.tsx:67
+#: src/log-table/logTable.tsx:65
 #: src/overview/components/RequestTable.tsx:112
 msgid "Status"
 msgstr ""
 
-#: src/log-table/logTable.tsx:68
+#: src/log-table/logTable.tsx:66
 msgid "HTTP status code"
 msgstr ""
 
-#: src/log-table/logTable.tsx:72
+#: src/log-table/logTable.tsx:70
 msgid "IP"
 msgstr ""
 
-#: src/log-table/logTable.tsx:73
+#: src/log-table/logTable.tsx:71
 msgid "Client IP address"
 msgstr ""
 
-#: src/log-table/logTable.tsx:77
+#: src/log-table/logTable.tsx:75
 msgid "UA"
 msgstr ""
 
-#: src/log-table/logTable.tsx:78
+#: src/log-table/logTable.tsx:76
 msgid "Browser/client identifier"
 msgstr ""
 
-#: src/log-table/logTable.tsx:147
+#: src/log-table/logTable.tsx:146
 msgid "View request trace"
 msgstr ""
 
-#: src/log-table/logTable.tsx:178
+#: src/log-table/logTable.tsx:177
 msgid "View URL stats"
 msgstr ""
 
 #: src/overview/AggregateTimeChart.tsx:297
-#: src/overview/constants.ts:54
+#: src/overview/constants.ts:58
 msgid "Request Volume"
 msgstr ""
 
 #: src/overview/AggregateTimeChart.tsx:298
-#: src/overview/constants.ts:58
+#: src/overview/constants.ts:62
 msgid "Avg Response Time"
 msgstr ""
 
 #: src/overview/AggregateTimeChart.tsx:299
-#: src/overview/constants.ts:62
+#: src/overview/constants.ts:66
 msgid "Cumulative Response Time"
 msgstr ""
 
 #: src/overview/AggregateTimeChart.tsx:303
-#: src/overview/constants.ts:66
-#: src/overview/sources.ts:906
+#: src/overview/constants.ts:70
+#: src/overview/sources.ts:812
 msgid "Avg Peak Memory"
 msgstr ""
 
@@ -374,7 +378,7 @@ msgstr ""
 msgid "Chart"
 msgstr ""
 
-#: src/overview/blocks/breakdown-bar.tsx:50
+#: src/overview/blocks/breakdown-bar.tsx:49
 msgid "All Servers"
 msgstr ""
 
@@ -382,53 +386,53 @@ msgstr ""
 msgid "No category data in this window."
 msgstr ""
 
-#: src/overview/blocks/profile.tsx:28
+#: src/overview/blocks/profile.tsx:29
 msgid "No request was profiled in this window."
 msgstr ""
 
 #. translators: %s: the server name being filtered by.
-#: src/overview/blocks/profile.tsx:44
+#: src/overview/blocks/profile.tsx:45
 #, js-format
 msgid "Time Breakdown (%s)"
 msgstr ""
 
-#: src/overview/blocks/profile.tsx:50
+#: src/overview/blocks/profile.tsx:51
 msgid "Global Time Breakdown"
 msgstr ""
 
-#: src/overview/blocks/request-window.tsx:58
+#: src/overview/blocks/request-window.tsx:59
 msgid "Error:"
 msgstr ""
 
-#: src/overview/blocks/request-window.tsx:104
+#: src/overview/blocks/request-window.tsx:105
 msgid "No log entries available for this request."
 msgstr ""
 
-#: src/overview/blocks/url-table.tsx:158
+#: src/overview/blocks/url-table.tsx:124
 msgid "Pages by Request Count"
 msgstr ""
 
 #. translators: %s: the bucket's local span, e.g. 7:05–7:10 AM.
-#: src/overview/blocks/url-window.tsx:95
+#: src/overview/blocks/url-window.tsx:94
 #, js-format
 msgid "The filters narrow the chart beneath them, the header and the list, which hold %s; the category charts and the profile describe every request to this URL."
 msgstr ""
 
-#: src/overview/blocks/url-window.tsx:101
+#: src/overview/blocks/url-window.tsx:100
 msgid "The filters narrow the chart beneath them, the header and the list; the category charts and the profile describe every request to this URL."
 msgstr ""
 
 #. translators: %s: the bucket's local span, e.g. 7:05–7:10 AM.
-#: src/overview/blocks/url-window.tsx:108
+#: src/overview/blocks/url-window.tsx:107
 #, js-format
 msgid "The charts and the profile describe every request to this URL; the header and the list below hold %s."
 msgstr ""
 
-#: src/overview/blocks/url-window.tsx:241
+#: src/overview/blocks/url-window.tsx:240
 msgid "Aggregate Flame Graph"
 msgstr ""
 
-#: src/overview/blocks/windowQuestions.ts:125
+#: src/overview/blocks/windowQuestions.ts:137
 msgid "Invalid URL hash format"
 msgstr ""
 
@@ -504,7 +508,7 @@ msgid "About %d selected things"
 msgstr ""
 
 #: src/overview/components/AskPanel.tsx:330
-#: src/overview/PerformancePage.tsx:1330
+#: src/overview/PerformancePage.tsx:1328
 #: src/rules/RuleEditModal.tsx:344
 #: src/settings/settings/SelectorModal.tsx:68
 msgid "Close"
@@ -555,7 +559,7 @@ msgid "Filter, e.g. status_class=5xx"
 msgstr ""
 
 #: src/overview/components/BreakdownControls.tsx:271
-#: src/overview/constants.ts:93
+#: src/overview/constants.ts:97
 msgid "Server"
 msgstr ""
 
@@ -713,7 +717,7 @@ msgstr ""
 #. translators: %d: number of entries matching the search query.
 #. translators: %d: number of matching lines in the request.
 #: src/overview/components/LogEntriesTable.tsx:1567
-#: src/overview/components/PerformanceHeader.tsx:182
+#: src/overview/components/PerformanceHeader.tsx:181
 #, js-format
 msgid "%d match"
 msgid_plural "%d matches"
@@ -752,37 +756,37 @@ msgstr ""
 msgid "0"
 msgstr ""
 
-#: src/overview/components/PerformanceHeader.tsx:90
+#: src/overview/components/PerformanceHeader.tsx:89
 msgid "Request ID or /url pattern"
 msgstr ""
 
-#: src/overview/components/PerformanceHeader.tsx:94
+#: src/overview/components/PerformanceHeader.tsx:93
 msgid "Request ID or /url pattern…"
 msgstr ""
 
-#: src/overview/components/PerformanceHeader.tsx:113
+#: src/overview/components/PerformanceHeader.tsx:112
 msgid "Searching…"
 msgstr ""
 
-#: src/overview/components/PerformanceHeader.tsx:131
+#: src/overview/components/PerformanceHeader.tsx:130
 msgid "Refresh:"
 msgstr ""
 
-#: src/overview/components/PerformanceHeader.tsx:160
+#: src/overview/components/PerformanceHeader.tsx:159
 msgid "Matches in recent traffic"
 msgstr ""
 
-#: src/overview/components/PerformanceHeader.tsx:197
+#: src/overview/components/PerformanceHeader.tsx:196
 msgid "Showing first results — narrow your search for more."
 msgstr ""
 
 #: src/overview/components/RequestTable.tsx:99
-#: src/overview/constants.ts:120
+#: src/overview/constants.ts:124
 msgid "Method"
 msgstr ""
 
 #: src/overview/components/RequestTable.tsx:140
-#: src/overview/UrlTable.tsx:264
+#: src/overview/UrlTable.tsx:268
 msgid "Mem"
 msgstr ""
 
@@ -822,47 +826,47 @@ msgstr ""
 msgid "The flame lookup ran out of time, so the trace is not shown here; one may still have been recorded."
 msgstr ""
 
-#: src/overview/constants.ts:98
+#: src/overview/constants.ts:102
 msgid "URL Hash"
 msgstr ""
 
-#: src/overview/constants.ts:104
+#: src/overview/constants.ts:108
 msgid "Page Hash"
 msgstr ""
 
-#: src/overview/constants.ts:110
+#: src/overview/constants.ts:114
 msgid "Status Code"
 msgstr ""
 
-#: src/overview/constants.ts:115
+#: src/overview/constants.ts:119
 msgid "Status Class"
 msgstr ""
 
-#: src/overview/constants.ts:125
+#: src/overview/constants.ts:129
 msgid "Country"
 msgstr ""
 
-#: src/overview/constants.ts:130
+#: src/overview/constants.ts:134
 msgid "User Agent"
 msgstr ""
 
-#: src/overview/constants.ts:135
+#: src/overview/constants.ts:139
 msgid "JA4 Hash"
 msgstr ""
 
-#: src/overview/constants.ts:140
+#: src/overview/constants.ts:144
 msgid "From"
 msgstr ""
 
-#: src/overview/constants.ts:145
+#: src/overview/constants.ts:149
 msgid "Worker"
 msgstr ""
 
-#: src/overview/constants.ts:150
+#: src/overview/constants.ts:154
 msgid "Profiled"
 msgstr ""
 
-#: src/overview/constants.ts:155
+#: src/overview/constants.ts:159
 msgid "Error"
 msgstr ""
 
@@ -951,76 +955,72 @@ msgstr ""
 msgid "Times and counts are per request."
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:147
+#: src/overview/PerformancePage.tsx:149
 msgid "Unknown URL"
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:190
+#: src/overview/PerformancePage.tsx:192
 msgid "search_requests answered in a shape this page does not read."
 msgstr ""
 
 #. translators: %s: the request ID that was searched for.
-#: src/overview/PerformancePage.tsx:200
+#: src/overview/PerformancePage.tsx:202
 #, js-format
 msgid "Request \"%s\" not found — prefix with / to search recent traffic"
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:938
+#: src/overview/PerformancePage.tsx:936
 msgid "grep_requests answered in a shape this page does not read."
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:952
+#: src/overview/PerformancePage.tsx:950
 msgid "No matches in recent traffic"
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:1112
+#: src/overview/PerformancePage.tsx:1110
 msgid "Could not save the logging rule."
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:1145
+#: src/overview/PerformancePage.tsx:1143
 msgid "Could not delete the logging rule."
 msgstr ""
 
 #. translators: %s: the request ID.
-#: src/overview/PerformancePage.tsx:1322
+#: src/overview/PerformancePage.tsx:1320
 #, js-format
 msgid "Request: %s"
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:1346
+#: src/overview/PerformancePage.tsx:1344
 msgid "Back to URL details"
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:1382
+#: src/overview/PerformancePage.tsx:1380
 msgid "Edit logging rule"
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:1386
+#: src/overview/PerformancePage.tsx:1384
 msgid "Log this URL"
 msgstr ""
 
 #. translators: %s: the error message.
-#: src/overview/PerformancePage.tsx:1412
+#: src/overview/PerformancePage.tsx:1410
 #, js-format
 msgid "Could not load this URL: %s"
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:1418
+#: src/overview/PerformancePage.tsx:1416
 msgid "Loading URL…"
 msgstr ""
 
 #. translators: %s: the error message.
-#: src/overview/PerformancePage.tsx:1450
+#: src/overview/PerformancePage.tsx:1448
 #, js-format
 msgid "Could not load this request: %s"
 msgstr ""
 
-#: src/overview/PerformancePage.tsx:1456
+#: src/overview/PerformancePage.tsx:1454
 msgid "Loading request…"
-msgstr ""
-
-#: src/overview/requestDetail.ts:85
-msgid "dump_request answered a record this dashboard does not read."
 msgstr ""
 
 #. translators: %s: the category the origins break down.
@@ -1105,172 +1105,160 @@ msgstr ""
 msgid "Response Times (Recent Requests)"
 msgstr ""
 
-#: src/overview/sources.ts:700
-msgid "query answered in a shape this page does not read."
-msgstr ""
-
-#: src/overview/sources.ts:710
-msgid "overview answered in a shape this page does not read."
-msgstr ""
-
-#: src/overview/sources.ts:720
-msgid "dump_url answered a record this page does not read."
-msgstr ""
-
-#: src/overview/sources.ts:730
-msgid "urls answered in a shape this page does not read."
-msgstr ""
-
-#: src/overview/sources.ts:813
+#: src/overview/sources.ts:680
 msgid "Performance overview"
 msgstr ""
 
-#: src/overview/sources.ts:848
+#: src/overview/sources.ts:767
 msgid "Pages"
 msgstr ""
 
 #. translators: %s: the span the window covers, e.g. 2 hours.
-#: src/overview/sources.ts:871
+#: src/overview/sources.ts:777
 #, js-format
 msgid "The last %s in five-minute buckets, the current one so far."
 msgstr ""
 
-#: src/overview/sources.ts:881
+#: src/overview/sources.ts:787
 msgid "Unique URLs"
 msgstr ""
 
-#: src/overview/sources.ts:886
+#: src/overview/sources.ts:792
 msgid "Total Requests"
 msgstr ""
 
-#: src/overview/sources.ts:891
+#: src/overview/sources.ts:797
 msgid "Total Errors"
 msgstr ""
 
-#: src/overview/sources.ts:896
+#: src/overview/sources.ts:802
 msgid "Avg Response"
 msgstr ""
 
-#: src/overview/sources.ts:901
+#: src/overview/sources.ts:807
 msgid "Req/s"
 msgstr ""
 
-#: src/overview/sources.ts:915
+#: src/overview/sources.ts:821
+msgid "Page shapes"
+msgstr ""
+
+#: src/overview/sources.ts:836
 msgid "Request chart"
 msgstr ""
 
-#: src/overview/sources.ts:924
+#: src/overview/sources.ts:847
 msgid "Category chart"
 msgstr ""
 
-#: src/overview/sources.ts:960
+#: src/overview/sources.ts:884
 msgid "URL detail"
 msgstr ""
 
-#: src/overview/sources.ts:974
+#: src/overview/sources.ts:902
 msgid "req/s"
 msgstr ""
 
-#: src/overview/sources.ts:979
+#: src/overview/sources.ts:907
 msgid "errors"
 msgstr ""
 
-#: src/overview/sources.ts:984
+#: src/overview/sources.ts:912
 msgid "err"
 msgstr ""
 
-#: src/overview/sources.ts:989
+#: src/overview/sources.ts:917
 msgid "avg"
 msgstr ""
 
-#: src/overview/sources.ts:994
+#: src/overview/sources.ts:922
 msgid "p50"
 msgstr ""
 
-#: src/overview/sources.ts:999
+#: src/overview/sources.ts:927
 msgid "p95"
 msgstr ""
 
-#: src/overview/sources.ts:1004
+#: src/overview/sources.ts:932
 msgid "p99"
 msgstr ""
 
-#: src/overview/sources.ts:1009
+#: src/overview/sources.ts:937
 msgid "mem"
 msgstr ""
 
-#: src/overview/sources.ts:1018
+#: src/overview/sources.ts:946
 msgid "URL request chart"
 msgstr ""
 
-#: src/overview/sources.ts:1034
+#: src/overview/sources.ts:971
 msgid "URL category chart"
 msgstr ""
 
-#: src/overview/sources.ts:1046
+#: src/overview/sources.ts:984
 msgid "Request detail"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:208
+#: src/overview/UrlTable.tsx:212
 msgid "Reqs"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:248
+#: src/overview/UrlTable.tsx:252
 msgid "Avg"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:253
+#: src/overview/UrlTable.tsx:257
 msgid "Min"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:258
+#: src/overview/UrlTable.tsx:262
 msgid "Max"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:271
+#: src/overview/UrlTable.tsx:275
 msgid "Last seen"
 msgstr ""
 
 #. translators: %s: the error message.
-#: src/overview/UrlTable.tsx:413
-#: src/overview/UrlTable.tsx:716
+#: src/overview/UrlTable.tsx:417
+#: src/overview/UrlTable.tsx:720
 #, js-format
 msgid "Could not load URLs: %s"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:418
-#: src/overview/UrlTable.tsx:719
+#: src/overview/UrlTable.tsx:422
+#: src/overview/UrlTable.tsx:723
 msgid "Loading URLs…"
 msgstr ""
 
 #. translators: %s: the URL search term.
-#: src/overview/UrlTable.tsx:423
+#: src/overview/UrlTable.tsx:427
 #, js-format
 msgid "No URLs match \"%s\""
 msgstr ""
 
-#: src/overview/UrlTable.tsx:426
+#: src/overview/UrlTable.tsx:430
 msgid "No URLs to display"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:974
+#: src/overview/UrlTable.tsx:978
 msgid "Search by whole URL word"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:978
+#: src/overview/UrlTable.tsx:982
 msgid "Search by whole URL word…"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:997
+#: src/overview/UrlTable.tsx:1001
 msgid "Showing Workers"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:998
+#: src/overview/UrlTable.tsx:1002
 msgid "Include Workers"
 msgstr ""
 
 #. translators: 1: how many URLs the page holds past those listed, 2: how many the server lists under one page.
-#: src/overview/UrlTable.tsx:1077
+#: src/overview/UrlTable.tsx:1081
 #, js-format
 msgid "%1$s more URL, past the first %2$s the server lists"
 msgid_plural "%1$s more URLs, past the first %2$s the server lists"
@@ -1278,34 +1266,34 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: first row number on the page, 2: last row number on the page, 3: total number of pages listed.
-#: src/overview/UrlTable.tsx:1115
+#: src/overview/UrlTable.tsx:1119
 #, js-format
 msgid "%1$s–%2$s of %3$s pages"
 msgstr ""
 
 #. translators: %s: number of pages in the table.
-#: src/overview/UrlTable.tsx:1129
+#: src/overview/UrlTable.tsx:1133
 #, js-format
 msgid "%s page"
 msgid_plural "%s pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/overview/UrlTable.tsx:1146
+#: src/overview/UrlTable.tsx:1150
 msgid "Prev"
 msgstr ""
 
 #. translators: 1: current page number, 2: total number of pages.
-#: src/overview/UrlTable.tsx:1151
+#: src/overview/UrlTable.tsx:1155
 #, js-format
 msgid "Page %1$d of %2$d"
 msgstr ""
 
-#: src/overview/UrlTable.tsx:1165
+#: src/overview/UrlTable.tsx:1169
 msgid "Next"
 msgstr ""
 
-#: src/rules/constants.ts:54
+#: src/rules/constants.ts:66
 msgid "dump answered rules this editor does not read."
 msgstr ""
 
@@ -1635,7 +1623,7 @@ msgstr ""
 msgid "Reset"
 msgstr ""
 
-#: src/settings/nodes/register.ts:102
+#: src/settings/nodes/register.ts:105
 msgid "list_hooks answered a catalog this picker does not read."
 msgstr ""
 
