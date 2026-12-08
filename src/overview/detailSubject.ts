@@ -11,7 +11,7 @@
 
 import { formatCommandArgs } from '@newspack-nodes/runtime';
 import { getQueryParam } from '@newspack-nodes/shared/utils/queryParams';
-import type { PageRow, UrlRow } from './sources';
+import type { PageRow, UrlRow } from './questions';
 
 /** The window a subject names: its field and that field's hash. */
 export interface SubjectKey {

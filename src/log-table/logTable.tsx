@@ -20,6 +20,7 @@ import {
 } from '@newspack-nodes/shared/utils/formatUtils';
 import { requestedUrl } from './urlIdentity';
 import type { ComponentProps, ReactNode } from 'react';
+import type { RowsField } from '@newspack-nodes/shared/sources/registry';
 
 /** What a stream declares of one column: what differs, and its cell. */
 type ColumnSpec< Row > = {
@@ -29,9 +30,6 @@ type ColumnSpec< Row > = {
 	/** The cell a row of the stream draws. */
 	cell?: ( row: Row ) => ReactNode;
 };
-
-/** One `rows` field of a stream source. */
-type LogColumn< Row > = ColumnSpec< Row > & { kind: 'rows'; label: string };
 
 /**
  * The columns more than one stream declares. A stream merges its own
@@ -88,14 +86,15 @@ const SHARED_COLUMNS: Partial<
  * draws: each entry is the shared declaration with the stream's own merged
  * over it, so a stream spells out only what differs and its own columns in
  * full. Declaration order carries through, because it is the table order the
- * block's column picker reads back.
+ * block's column picker reads back. Each cell is the stream's own, handed the
+ * row its view node shapes.
  *
  * @param spec Column key → the stream's `{ label, tooltip, width, cell }`.
  * @return The fields.
  */
 export const logColumns = < Row, >(
 	spec: Record< string, ColumnSpec< Row > >
-): Record< string, LogColumn< Row > > =>
+): Record< string, RowsField< unknown, Row > > =>
 	Object.fromEntries(
 		Object.entries( spec ).map( ( [ col, own ] ) => {
 			const shared = SHARED_COLUMNS[ col ];

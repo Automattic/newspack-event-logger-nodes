@@ -47,7 +47,7 @@ import FindingList from './FindingList';
 import { GROUPS } from '../constants';
 import { filterTokens, withoutChips } from '../chartSlots';
 import { SUBJECT_PARAMS } from '../detailSubject';
-import type { UrlsAnswer } from '../sources';
+import type { UrlsAnswer } from '../questions';
 
 /** The picker's state, as `useAsk` holds it. */
 export type AskState = ReturnType< typeof useAsk >;

@@ -20,6 +20,10 @@
 			"../newspack-nodes/src/runtime/index",
 			".newspack-nodes/src/runtime/index"
 		],
+		"@newspack-nodes/runtime/guards": [
+			"../newspack-nodes/src/runtime/guards",
+			".newspack-nodes/src/runtime/guards"
+		],
 		"@newspack-nodes/shared/*": [
 			"../newspack-nodes/src/shared/*",
 			".newspack-nodes/src/shared/*"

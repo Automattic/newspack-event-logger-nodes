@@ -17,21 +17,93 @@ export const NOW_MS = Date.UTC( 2026, 8, 29, 14, 42 );
 /** The two servers the overview names. */
 export const SERVERS = [ 'kea-7911.example', 'tui-7912.example' ];
 
+/**
+ * A leaderboard as `leaderboard()` sends it: its categories, each with the
+ * fields every category carries, and any other field it names.
+ *
+ * @param {Object|Array} categories Each category by name, `[]` for none.
+ * @param {Object}       fields     Any other field it names.
+ * @return {Object} The leaderboard.
+ */
+export const leaderboard = ( categories, fields = {} ) => ( {
+	count: 0,
+	total_time: null,
+	avg_ms: null,
+	...fields,
+	categories: Array.isArray( categories )
+		? categories
+		: Object.fromEntries(
+				Object.entries( categories ).map( ( [ name, category ] ) => [
+					name,
+					{
+						time: null,
+						count: null,
+						samples: 0,
+						entries: [],
+						...category,
+					},
+				] )
+		  ),
+} );
+
+/**
+ * A URL's stats as `subject_stats()` sends them: nothing measured, each field
+ * overridable.
+ *
+ * @param {Object} fields The fields it names.
+ * @return {Object} The stats.
+ */
+export const urlStats = ( fields = {} ) => ( {
+	hash: 'a17e',
+	url: '',
+	count: 0,
+	avg_ms: null,
+	min_ms: null,
+	max_ms: null,
+	p50_ms: null,
+	p95_ms: null,
+	p99_ms: null,
+	avg_peak_mb: null,
+	max_peak_mb: 0,
+	last_updated: 0,
+	errors: 0,
+	error_rate: null,
+	requests_per_second: 0,
+	...fields,
+} );
+
+/**
+ * A listed request as `url_requests()` sends it, each field overridable.
+ *
+ * @param {Object} fields The fields it names.
+ * @return {Object} The request row.
+ */
+export const listedRequest = ( fields ) => ( {
+	rid: '',
+	timestamp: 0,
+	duration_ms: null,
+	finished_at: 0,
+	status_code: null,
+	peak_mb: 0,
+	method: 'GET',
+	error_status: '-',
+	...fields,
+} );
+
 /** What `overview` answers: its servers, leaderboard and owners. */
 export const OVERVIEW = {
+	as_of: NOW_MS / 1000,
 	totals: null,
 	slots: [],
 	servers: SERVERS,
 	available: true,
-	leaderboard: {
-		categories: {
-			db: { time: 95.1, count: 3 },
-			hooks: { time: 40.5, count: 7 },
+	leaderboard: leaderboard(
+		{
+			db: { time: 95.1, count: 3, samples: 41 },
+			hooks: { time: 40.5, count: 7, samples: 41 },
 		},
-		total_time: 135.6,
-		count: 41,
-		avg_ms: 317,
-	},
+		{ total_time: 135.6, count: 41, avg_ms: 317 }
+	),
 	owners: [
 		{
 			owner: 'plugin:heron-7913',
@@ -48,6 +120,25 @@ export const OVERVIEW = {
 	],
 };
 
+/** A listed row's measures where a fixture names none: nothing measured. */
+const UNMEASURED = {
+	count: 0,
+	timed_count: 0,
+	count_2xx: 0,
+	count_3xx: 0,
+	count_4xx: 0,
+	count_5xx: 0,
+	errors: 0,
+	sum_ms: 0,
+	min_ms: null,
+	max_ms: null,
+	sum_peak_mb: 0,
+	max_peak_mb: null,
+	worker: false,
+	avg_ms: null,
+	avg_peak_mb: null,
+};
+
 /**
  * One page row of one shape, as `urls` lists it.
  *
@@ -55,6 +146,7 @@ export const OVERVIEW = {
  * @return {Object} The row.
  */
 const page = ( { hash, path, server = SERVERS[ 0 ], ...measures } ) => ( {
+	...UNMEASURED,
 	page_hash: `${ hash }0`,
 	page: `${ server }${ path }`,
 	server,
@@ -93,10 +185,12 @@ export const URL_ROWS = [
 
 /** What `urls` answers: the rows and the set's own totals. */
 export const URLS = {
+	as_of: NOW_MS / 1000,
 	data: URL_ROWS,
 	rows: 2,
 	totals: {
 		urls: 2,
+		pages: 2,
 		requests: 138,
 		errors: 17,
 		avg_ms: 211.4,
@@ -108,9 +202,17 @@ export const URLS = {
 		avg_peak_mb: 6.4,
 	},
 	slowest: [ URL_ROWS[ 0 ] ],
-	filters: { bucket: '', filter: [], search: '', server: '' },
+	filters: {
+		bucket: '',
+		filter: [],
+		search: '',
+		server: '',
+		page: '',
+		include_workers: false,
+	},
 	limit: 100,
 	offset: 0,
+	available: true,
 };
 
 /** The aggregate chart's series, by server. */
@@ -193,8 +295,7 @@ export const RID = 'rid-kokako-7921';
 
 /** What `dump_url` answers for the first row's URL. */
 export const DUMP_URL = {
-	stats: {
-		hash: 'a17e',
+	stats: urlStats( {
 		url: URL_ROWS[ 0 ].url,
 		count: 3,
 		requests_per_second: 0.07,
@@ -205,11 +306,11 @@ export const DUMP_URL = {
 		p95_ms: 700,
 		p99_ms: 880,
 		avg_peak_mb: 6.5,
-	},
+	} ),
 	requests_capped: false,
 	flame_cut: false,
 	requests: [
-		{
+		listedRequest( {
 			rid: RID,
 			timestamp: NOW_MS / 1000 - 300,
 			method: 'GET',
@@ -217,8 +318,8 @@ export const DUMP_URL = {
 			error_status: '-',
 			duration_ms: 904,
 			peak_mb: 7.5,
-		},
-		{
+		} ),
+		listedRequest( {
 			rid: 'rid-hoiho-7922',
 			timestamp: NOW_MS / 1000 - 200,
 			method: 'POST',
@@ -226,21 +327,20 @@ export const DUMP_URL = {
 			error_status: 'F',
 			duration_ms: 31,
 			peak_mb: 5.5,
-		},
+		} ),
 	],
 	aggregate_flame: {
 		name: 'root',
 		value: 212,
 		children: [ { name: 'hooks', value: 140, children: [] } ],
 	},
-	aggregate_profiles: {
-		categories: {
-			db: { time: 95.1, count: 3 },
-			hooks: { time: 40.5, count: 7 },
+	aggregate_profiles: leaderboard(
+		{
+			db: { time: 95.1, count: 3, samples: 3 },
+			hooks: { time: 40.5, count: 7, samples: 3 },
 		},
-		total_time: 135.6,
-		count: 3,
-	},
+		{ total_time: 135.6, count: 3 }
+	),
 	aggregate_owners: [
 		{
 			owner: 'plugin:heron-7923',
@@ -260,7 +360,7 @@ export const DUMP_URL = {
  * @return {Object} The answer.
  */
 export const dumpedUrl = ( stats, fields = {} ) => ( {
-	stats,
+	stats: urlStats( stats ),
 	requests: [],
 	requests_capped: false,
 	aggregate_flame: null,

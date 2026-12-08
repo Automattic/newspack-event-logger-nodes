@@ -41,35 +41,16 @@ import { GROUPS } from '../overview/constants';
 import { views as requestViews } from './nodes/request-log-view-node';
 import { views as errorViews } from './nodes/perf-errors-view-node';
 import { views as gyroscopeViews } from './nodes/gyroscope-view-node';
-import { isRecord } from '@newspack-nodes/runtime';
-import type { GyroscopeRequest } from './nodes/gyroscope-view-node';
+import { anyValue, isNumber } from '@newspack-nodes/runtime/guards';
+import type {
+	GyroscopeRequest,
+	GyroscopeRow,
+} from './nodes/gyroscope-view-node';
 import type { RequestRow } from './nodes/request-log-view-node';
 import type { ErrorRow } from './nodes/perf-errors-view-node';
 import type { CompositionViews } from '@newspack-nodes/shared/composition/CompositionView';
+import type { LogRowStats } from '@newspack-nodes/shared/components/LogRowList';
 import type { CSSProperties } from 'react';
-
-/** A log ring's stats: rows held, and rows a filter shows. */
-interface RingStats {
-	total: number;
-	visible: number;
-}
-
-/**
- * The stats `LogRowList` hands a stream source's `count`.
- *
- * @param stats What the log-stream block passes.
- * @return The stats.
- */
-const ringStats = ( stats: unknown ): RingStats => {
-	if (
-		isRecord( stats ) &&
-		'number' === typeof stats.total &&
-		'number' === typeof stats.visible
-	) {
-		return { total: stats.total, visible: stats.visible };
-	}
-	throw new Error( 'log-pages: ring stats missing' );
-};
 
 /**
  * The partition glob each log page's stream tails: its graph rides it, and
@@ -101,7 +82,7 @@ export const REFRESH_KEY = 'event-logger-inflight-refresh';
 /** The Gyroscope's cadence on a first visit, in seconds. */
 const DEFAULT_REFRESH_S = 2;
 
-definePageState( {
+export const { usePageState } = definePageState( {
 	refresh: {
 		default:
 			1000 *
@@ -109,6 +90,7 @@ definePageState( {
 				( option ) =>
 					String( option.value ) === readStorage( REFRESH_KEY )
 			)?.value ?? DEFAULT_REFRESH_S ),
+		is: isNumber,
 	},
 } );
 
@@ -122,12 +104,11 @@ const requestRate = rateLabel(
  * The Request Log's count: requests shown over requests held while the
  * filter hides some, the plain total otherwise.
  *
- * @param ring Ring stats from `LogRowList`.
+ * @param stats Ring stats from `LogRowList`.
  * @return The label.
  */
-const requestCount = ( ring: unknown ): string => {
-	const stats = ringStats( ring );
-	return countLabel(
+const requestCount = ( stats: LogRowStats ): string =>
+	countLabel(
 		stats,
 		// translators: %d: number of rows the ring holds.
 		_n(
@@ -144,11 +125,12 @@ const requestCount = ( ring: unknown ): string => {
 			'newspack-event-logger-nodes'
 		)
 	);
-};
 
 registerSource( 'eln/requests', {
 	label: __( 'Request log', 'newspack-event-logger-nodes' ),
 	kind: 'stream',
+	params: {},
+	model: anyValue,
 	group: GROUPS.requestLog,
 	subscribe: () => STREAM_GLOBS.requestLog,
 	viewClass: requestViews.RequestLogView,
@@ -244,12 +226,11 @@ const keywordCell = ( row: {
  * The Error Log's count: entries shown over entries held while the filter
  * hides some, the plain total otherwise.
  *
- * @param ring Ring stats from `LogRowList`.
+ * @param stats Ring stats from `LogRowList`.
  * @return The label.
  */
-const entryCount = ( ring: unknown ): string => {
-	const stats = ringStats( ring );
-	return countLabel(
+const entryCount = ( stats: LogRowStats ): string =>
+	countLabel(
 		stats,
 		// translators: %d: number of rows the ring holds.
 		_n(
@@ -266,11 +247,12 @@ const entryCount = ( ring: unknown ): string => {
 			'newspack-event-logger-nodes'
 		)
 	);
-};
 
 registerSource( 'eln/errors', {
 	label: __( 'Error log', 'newspack-event-logger-nodes' ),
 	kind: 'stream',
+	params: {},
+	model: anyValue,
 	group: GROUPS.errorLog,
 	subscribe: () => STREAM_GLOBS.errorLog,
 	viewClass: errorViews.PerfErrorsView,
@@ -381,15 +363,16 @@ const stateCell = ( req: GyroscopeRequest ) => (
 registerSource( 'eln/gyroscope', {
 	label: __( 'In-flight requests', 'newspack-event-logger-nodes' ),
 	kind: 'stream',
+	params: {},
+	model: anyValue,
 	subscribe: () => STREAM_GLOBS.gyroscope,
 	viewClass: gyroscopeViews.GyroscopeView,
 	mode: 'follow',
 	// Rows that predate a connection gap are stale.
 	clearOnOpen: true,
 	cadence: 'refresh',
-	count: ( ring ) => {
-		const { total } = ringStats( ring );
-		return countLabel(
+	count: ( { total } ) =>
+		countLabel(
 			{ total },
 			// translators: %d: number of in-flight requests.
 			_n(
@@ -398,12 +381,11 @@ registerSource( 'eln/gyroscope', {
 				total,
 				'newspack-event-logger-nodes'
 			)
-		);
-	},
+		),
 	rate: requestRate,
 	empty: __( 'No active requests.', 'newspack-event-logger-nodes' ),
 	columnsKey: 'event-logger-columns',
-	fields: logColumns< GyroscopeRequest >( {
+	fields: logColumns< GyroscopeRow >( {
 		rid: { cell: ( req ) => ridCell( req.rid ) },
 		url: {
 			cell: ( req ) => urlCell( req.method, req.url, urlHash( req.url ) ),

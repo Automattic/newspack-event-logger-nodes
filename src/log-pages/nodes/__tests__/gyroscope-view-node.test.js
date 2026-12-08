@@ -487,6 +487,15 @@ describe( 'gyroscope:view — the snapshot it serves', () => {
 		expect( JSON.parse( row.raw ).what ).toBe( 'SELECT ridge' );
 	} );
 
+	test( 'keeps a row’s record out of its keys, so a dump never encodes it', () => {
+		const v = makeView( 'gyroscope:view' );
+		v.fill( inflightEnvelope( KEA ) );
+		v.fill( controlMsg( { action: 'snapshot' } ) );
+		expect( Object.keys( v.lineAt( 0 ) ) ).not.toContain( 'raw' );
+		expect( Object.keys( v.lineAt( 0 ) ) ).toContain( 'isEven' );
+		expect( JSON.parse( v.lineAt( 0 ).raw ).rid ).toBe( 'kea-7990' );
+	} );
+
 	test( 'serves fresh row objects each snapshot, so a list redraws', () => {
 		const v = makeView( 'gyroscope:view' );
 		v.fill( inflightEnvelope( KEA ) );

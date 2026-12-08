@@ -26,8 +26,8 @@ import {
 } from '@newspack-nodes/shared/utils/queryParams';
 import { findSubject, subjectLink, subjectOfLink } from '../detailSubject';
 import type { Subject, SubjectKey } from '../detailSubject';
-import { isText, usePageSlot } from './usePageSlot';
-import type { PageRow, UrlRow } from '../sources';
+import { usePageState } from '../sources';
+import type { PageRow, UrlRow } from '../questions';
 
 /**
  * One event's selection writes, before the effect flushes them: a subject
@@ -66,9 +66,9 @@ const keyOf = ( subject: SubjectKey ): string =>
  * @return Navigation state and callbacks.
  */
 export default function useUrlNavigation( urls: Array< PageRow | UrlRow > ) {
-	const [ url ] = usePageSlot( 'url', isText );
-	const [ page ] = usePageSlot( 'page_hash', isText );
-	const [ request ] = usePageSlot( 'request', isText );
+	const [ url ] = usePageState( 'url' );
+	const [ page ] = usePageState( 'page_hash' );
+	const [ request ] = usePageState( 'request' );
 
 	// Writes of one event, flushed as one Back entry after the render.
 	const [ pending, setPending ] = useState< PendingWrite | null >( null );

@@ -19,17 +19,21 @@ jest.mock( '@newspack-nodes/shared/composition/page', () => ( {
 		openSubject: () => {},
 	} ),
 } ) );
-jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
-	...jest.requireActual(
-		'@newspack-nodes/shared/composition/page/pageState'
-	),
-	usePageState: ( key ) => {
+jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => {
+	const usePageState = ( key ) => {
 		mockSetters[ key ] ??= jest.fn();
 		return [ mockState[ key ], mockSetters[ key ] ];
-	},
-} ) );
+	};
+	return {
+		...jest.requireActual(
+			'@newspack-nodes/shared/composition/page/pageState'
+		),
+		definePageState: () => ( { usePageState } ),
+		usePageStateValue: ( key ) => usePageState( key )[ 0 ],
+	};
+} );
 jest.mock( '@newspack-nodes/shared/hooks/useQueryParamState', () => ( {
-	useQueryParamList: ( param, restore ) => {
+	useQueryParamList: ( param, guard, restore ) => {
 		mockExpanded ??= restore( mockRaw );
 		mockSetExpanded = ( update ) => {
 			mockExpanded = update( mockExpanded );
@@ -60,6 +64,7 @@ jest.mock( '../pageQuestions', () => ( {
 	useUrlsParams: () => ( { sort: 'errors' } ),
 } ) );
 jest.mock( '../../UrlTable', () => ( {
+	...jest.requireActual( '../../UrlTable' ),
 	__esModule: true,
 	default: ( props ) => {
 		mockTable = props;

@@ -4,9 +4,16 @@
  * at the substrate boundary, where the answer arrives untyped.
  */
 
-import { __ } from '@wordpress/i18n';
-import { isRecord, optionalIs } from '@newspack-nodes/runtime';
-import type { ModelShape } from './hooks/useModel';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isRecord,
+	isString,
+	nullable,
+	optional,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { LogEntry } from './utils/logEntryUtils';
 import type { FindingRecord } from './components/FindingList';
 import type { FlameNode } from './FlameGraph';
@@ -40,12 +47,38 @@ export interface RequestDetail {
 	[ field: string ]: unknown;
 }
 
-/**
- * @param list A field.
- * @return Whether it is a list of objects.
- */
-const isRecords = ( list: unknown ): boolean =>
-	Array.isArray( list ) && list.every( isRecord );
+/** A list of objects, each a row its producer's tests hold. */
+const isRecords = arrayOf( isRecord );
+
+/** The record's text, flags and counts: the five always sent, the rest optional. */
+const isScalars = shaped<
+	Pick<
+		RequestDetail,
+		| 'url_hash'
+		| 'flame_cut'
+		| 'caveat'
+		| 'folded'
+		| 'duration_ms'
+		| 'status_code'
+		| 'error_status'
+		| 'fatal_error'
+		| 'fatal_file'
+		| 'fatal_line'
+		| 'fatal_plugin'
+	>
+>( {
+	url_hash: isString,
+	flame_cut: isBoolean,
+	caveat: isString,
+	folded: optional( isBoolean ),
+	duration_ms: optional( isNumber ),
+	status_code: optional( isNumber ),
+	error_status: optional( isString ),
+	fatal_error: optional( isString ),
+	fatal_file: optional( isString ),
+	fatal_line: optional( isNumber ),
+	fatal_plugin: optional( isString ),
+} );
 
 /**
  * Whether an answer is `dump_request`'s: the fields
@@ -56,34 +89,12 @@ const isRecords = ( list: unknown ): boolean =>
  * @param answer The answer.
  * @return Whether it is.
  */
-const isRequestDetail = ( answer: unknown ): answer is RequestDetail =>
+export const isRequestDetail = ( answer: unknown ): answer is RequestDetail =>
 	isRecord( answer ) &&
-	'string' === typeof answer.url_hash &&
-	'boolean' === typeof answer.flame_cut &&
-	'string' === typeof answer.caveat &&
 	isRecords( answer.findings ) &&
 	isRecords( answer.owners ) &&
-	optionalIs( answer.folded, 'boolean' ) &&
-	optionalIs( answer.duration_ms, 'number' ) &&
-	optionalIs( answer.status_code, 'number' ) &&
-	optionalIs( answer.error_status, 'string' ) &&
-	optionalIs( answer.fatal_error, 'string' ) &&
-	optionalIs( answer.fatal_file, 'string' ) &&
-	optionalIs( answer.fatal_line, 'number' ) &&
-	optionalIs( answer.fatal_plugin, 'string' ) &&
-	( undefined === answer.entries || isRecords( answer.entries ) ) &&
-	( undefined === answer.flame || isRecord( answer.flame ) ) &&
-	( undefined === answer.flame_data ||
-		null === answer.flame_data ||
-		isRecord( answer.flame_data ) ) &&
-	( undefined === answer.profiles || isRecord( answer.profiles ) );
-
-/** `eln/request-detail`'s model, its `dump_request` answer. */
-export const REQUEST_DETAIL_MODEL: ModelShape< RequestDetail > = {
-	fits: isRequestDetail,
-	refusal: () =>
-		__(
-			'dump_request answered a record this dashboard does not read.',
-			'newspack-event-logger-nodes'
-		),
-};
+	optional( isRecords )( answer.entries ) &&
+	optional( isRecord )( answer.flame ) &&
+	optional( nullable( isRecord ) )( answer.flame_data ) &&
+	optional( isRecord )( answer.profiles ) &&
+	isScalars( answer );

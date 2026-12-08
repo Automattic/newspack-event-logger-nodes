@@ -167,7 +167,10 @@ const INLINE_SEMANTIC_ALLOWLIST = new Map( [
 	[ 'overview/PerformancePage.tsx', [ /filter: detailChips,/ ] ],
 	[ 'overview/pageFacts.ts', [ /filter: detailChips,/ ] ],
 	// A brief's `filter` tokens, checked as the list `for_url()` sends.
-	[ 'overview/askBrief.ts', [ /filter: isStringList\b/ ] ],
+	[ 'overview/askBrief.ts', [ /filter: isStrings\b/ ] ],
+	// The `filter` a `urls` or `query` answer applied, checked as sent.
+	[ 'overview/questions.ts', [ /filter: isStrings\b/ ] ],
+	[ 'overview/sources.ts', [ /filter: recordOf\( isStrings \)/ ] ],
 	// A legend item's `color` is series data handed to `ChartLegend`, the
 	// swatch the shared role paints from — not a style prop.
 	[

@@ -282,6 +282,31 @@ it( 'shows each block its empty state when every answer is null', async () => {
 	expect( container.querySelector( '.newspack-nodes-skeleton' ) ).toBeNull();
 } );
 
+it( 'shows a misshapen urls answer as the source’s error on the headline', async () => {
+	localizeComposedPage( 'performance', { canManage: true } );
+	wire = installFakeCommandWire( ( m ) =>
+		'urls' === m[ VALUE ]?.name
+			? {
+					...URLS,
+					rows: '7981',
+					totals: { ...URLS.totals, requests: 7982 },
+			  }
+			: replyFor( m )
+	);
+	const container = await rendered();
+
+	expect( tile( container, 'Total Requests' ) ).toBeNull();
+	expect(
+		[ ...container.querySelectorAll( '.newspack-nodes-error-banner' ) ].map(
+			( banner ) => banner.textContent
+		)
+	).toContainEqual(
+		expect.stringContaining(
+			'eln/urls answered in a shape the page cannot read'
+		)
+	);
+} );
+
 it( 'asks the chart by the dimension the page can draw, the Breakdown showing it', async () => {
 	wire = installFakeCommandWire( ( m ) =>
 		'overview' === m[ VALUE ]?.name

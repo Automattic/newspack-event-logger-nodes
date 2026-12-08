@@ -16,21 +16,21 @@ import {
 	useBucketSelection,
 } from '../chartSlots';
 import { CATEGORY_MEASURES } from '../constants';
-import { useModel } from '../hooks/useModel';
-import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { useSource } from '@newspack-nodes/shared/sources';
 import { useFilter } from './pageQuestions';
-import { CHART_MODEL } from '../sources';
+import { isChartModel, usePageState } from '../sources';
+import { attributeless } from '@newspack-nodes/shared/composition/CompositionView';
 
 /**
  * @return The charts.
  */
 function View() {
-	const [ server ] = usePageSlot( 'server', isText );
-	const [ buckets, setBuckets ] = useFilter( 'buckets', isText );
-	const { model, error } = useModel(
+	const [ server ] = usePageState( 'server' );
+	const [ buckets, setBuckets ] = useFilter( 'buckets' );
+	const { model, error } = useSource(
 		'eln/categories',
 		{ server },
-		CHART_MODEL
+		isChartModel
 	);
 	const answer = model?.data ?? null;
 	const slots = useMemo( () => answerSlots( answer ), [ answer ] );
@@ -77,4 +77,4 @@ function View() {
 	);
 }
 
-export default { View };
+export default attributeless( View );

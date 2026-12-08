@@ -19,9 +19,9 @@ import {
 	SCOPED_BREAKDOWN_OPTIONS,
 } from '../constants';
 import { useChartQuestion, useFilter } from './pageQuestions';
-import { useModel } from '../hooks/useModel';
-import { isText, usePageSlot } from '../hooks/usePageSlot';
-import { CHART_MODEL } from '../sources';
+import { useSource } from '@newspack-nodes/shared/sources';
+import { isChartModel, usePageState } from '../sources';
+import { attributeless } from '@newspack-nodes/shared/composition/CompositionView';
 
 /** What a chart says of an answer holding nothing to draw. */
 const NOTHING: ReturnType< typeof breakdownState > = {
@@ -35,12 +35,12 @@ const NOTHING: ReturnType< typeof breakdownState > = {
  */
 function View() {
 	const { params, canBreakDownByServer } = useChartQuestion();
-	const [ metric ] = usePageSlot( 'metric', isText );
-	const [ buckets, setBuckets ] = useFilter( 'buckets', isText );
-	const { model, loading, error } = useModel(
+	const [ metric ] = usePageState( 'metric' );
+	const [ buckets, setBuckets ] = useFilter( 'buckets' );
+	const { model, loading, error } = useSource(
 		'eln/chart',
 		params,
-		CHART_MODEL
+		isChartModel
 	);
 	const answer = model?.data ?? null;
 	const dims = useMemo(
@@ -85,4 +85,4 @@ function View() {
 	);
 }
 
-export default { View };
+export default attributeless( View );

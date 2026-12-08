@@ -9,12 +9,17 @@
 
 import { useCallback, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { isNumber } from '@newspack-nodes/runtime/guards';
 import RefreshPicker from '@newspack-nodes/shared/components/RefreshPicker';
 import { getStateColor } from '@newspack-nodes/shared/utils/formatUtils';
 import { isTypingTarget } from '@newspack-nodes/shared/utils/isTypingTarget';
 import { writeStorage } from '@newspack-nodes/shared/utils/storage';
-import { isCount, usePageSlot } from '../overview/hooks/usePageSlot';
-import { INFLIGHT_REFRESH_OPTIONS, REFRESH_KEY, badgeStyle } from './sources';
+import {
+	INFLIGHT_REFRESH_OPTIONS,
+	REFRESH_KEY,
+	badgeStyle,
+	usePageState,
+} from './sources';
 
 /** The hook categories the legend names, of the many the plugin colors. */
 const LEGEND = [
@@ -47,7 +52,7 @@ const KEY_CADENCES: Partial< Record< string, number > > = {
  * @return The cadence and its chooser.
  */
 function useCadence(): [ number, ( seconds: number ) => void ] {
-	const [ refreshMs, setRefreshMs ] = usePageSlot( 'refresh', isCount, {
+	const [ refreshMs, setRefreshMs ] = usePageState( 'refresh', {
 		writes: true,
 	} );
 	const choose = useCallback(
@@ -120,7 +125,7 @@ export function CadencePicker() {
 			value={ seconds }
 			options={ INFLIGHT_REFRESH_OPTIONS }
 			onChange={ ( next ) => {
-				if ( ! isCount( next ) ) {
+				if ( ! isNumber( next ) ) {
 					throw new Error(
 						'GyroscopeControls: picked cadence is not a number'
 					);

@@ -16,12 +16,9 @@
 
 import { useState, useEffect, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import {
-	formatCommandArgs,
-	isRecord,
-	useNodeField,
-} from '@newspack-nodes/runtime';
-import { REQUEST_DETAIL_MODEL } from '../overview/requestDetail';
+import { formatCommandArgs, useNodeField } from '@newspack-nodes/runtime';
+import { isRecord } from '@newspack-nodes/runtime/guards';
+import { isRequestDetail } from '../overview/requestDetail';
 import { useBatchedPoll } from '@newspack-nodes/shared/hooks/useBatchedPoll';
 import { isSliceViewNode } from '@newspack-nodes/shared/nodes/slice-view-node';
 import { addSliceFetcher } from '@newspack-nodes/shared/helpers/addSliceFetcher';
@@ -103,14 +100,19 @@ export default function CurrentRequestTab() {
 	const error = 'string' === typeof answered?.error ? answered.error : null;
 	const record = answered?.request ?? null;
 	const request = useMemo(
-		() => ( REQUEST_DETAIL_MODEL.fits( record ) ? record : null ),
+		() => ( isRequestDetail( record ) ? record : null ),
 		[ record ]
 	);
 	const flameData = request?.flame_data;
 	const hasFlame = ( flameData?.children?.length ?? 0 ) > 0;
 	const outage = ! request && error?.includes( STATS_OUTAGE ) ? error : null;
 	const refusal =
-		null !== record && ! request ? REQUEST_DETAIL_MODEL.refusal() : outage;
+		null !== record && ! request
+			? __(
+					'dump_request answered a record this dashboard does not read.',
+					'newspack-event-logger-nodes'
+			  )
+			: outage;
 
 	// @longform
 	// The row trails its flame, so a reply that finds the request carries the

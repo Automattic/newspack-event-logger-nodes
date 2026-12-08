@@ -13,7 +13,8 @@
 
 import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { attributeless } from '@newspack-nodes/shared/composition/CompositionView';
+import { usePageState } from '../sources';
 import { useWindowPage } from '../performancePageData';
 import RequestSummary from '../../components/RequestSummary';
 import { errorStatus } from '../../components/errorStatus';
@@ -174,7 +175,7 @@ function ProfileView() {
  */
 function EntriesView() {
 	const { data } = useRequestDetail();
-	const [ rid ] = usePageSlot( 'request', isText );
+	const [ rid ] = usePageState( 'request' );
 	const { revealRef } = useWindowPage();
 	const { entries, realCount } = requestEntries( data );
 	return entries.length > 0 ? (
@@ -190,10 +191,12 @@ function EntriesView() {
 
 /** Each request window block, by block name. */
 export const REQUEST_WINDOW_VIEWS: CompositionViews = {
-	'newspack-event-logger-nodes/request-summary': { View: SummaryView },
-	'newspack-event-logger-nodes/request-findings': { View: FindingsView },
-	'newspack-event-logger-nodes/request-trace': { View: TraceView },
-	'newspack-event-logger-nodes/request-flame-cut': { View: FlameCutView },
-	'newspack-event-logger-nodes/request-profile': { View: ProfileView },
-	'newspack-event-logger-nodes/request-entries': { View: EntriesView },
+	'newspack-event-logger-nodes/request-summary': attributeless( SummaryView ),
+	'newspack-event-logger-nodes/request-findings':
+		attributeless( FindingsView ),
+	'newspack-event-logger-nodes/request-trace': attributeless( TraceView ),
+	'newspack-event-logger-nodes/request-flame-cut':
+		attributeless( FlameCutView ),
+	'newspack-event-logger-nodes/request-profile': attributeless( ProfileView ),
+	'newspack-event-logger-nodes/request-entries': attributeless( EntriesView ),
 };

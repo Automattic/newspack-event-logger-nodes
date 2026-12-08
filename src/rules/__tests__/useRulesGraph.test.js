@@ -27,6 +27,7 @@ import {
 	__setAuthFetch,
 } from '@newspack-nodes/runtime';
 import { useRulesGraph } from '../useRulesGraph';
+import { BLANK_RULE } from '../constants';
 
 const INTERPRETER = '_command_interpreter';
 const ROUTER = '_router';
@@ -36,29 +37,10 @@ const VIEW = 'rules:view';
 const FETCH = 'rules:fetch';
 const ALL_GRAPH_NAMES = [ HTTP, RECV, VIEW, FETCH ];
 
+// Whole rules, as `wire_shape()` sends every field.
 const SAMPLE_RULES = [
-	{
-		id: 'r1',
-		pattern: '/blog',
-		action: 'log',
-		auto_disable_threshold: 0,
-		auto_protect_time_threshold: 0,
-		significant_events: [],
-		custom_events: [],
-		hooks: [ 'init' ],
-		hooks_in: 'inline',
-	},
-	{
-		id: 'r2',
-		pattern: '/admin',
-		action: 'skip',
-		auto_disable_threshold: 0,
-		auto_protect_time_threshold: 0,
-		significant_events: [],
-		custom_events: [],
-		hooks: [],
-		hooks_in: 'inline',
-	},
+	{ ...BLANK_RULE, id: 'r1', pattern: '/blog', hooks: [ 'init' ] },
+	{ ...BLANK_RULE, id: 'r2', pattern: '/admin', action: 'skip' },
 ];
 
 // A fake transport (HttpOutNode seam): postBatch echoes TO=FROM replies.

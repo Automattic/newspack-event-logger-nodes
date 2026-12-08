@@ -64,22 +64,26 @@ jest.mock( '@newspack-nodes/shared/sources', () => ( {
 	} ),
 } ) );
 
-jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
-	...jest.requireActual(
-		'@newspack-nodes/shared/composition/page/pageState'
-	),
-	usePageState: ( key ) => [ 'request' === key ? mockRequest : '', () => {} ],
-} ) );
+jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => {
+	const usePageState = ( key ) => [
+		'request' === key ? mockRequest : '',
+		() => {},
+	];
+	return {
+		...jest.requireActual(
+			'@newspack-nodes/shared/composition/page/pageState'
+		),
+		definePageState: () => ( { usePageState } ),
+		usePageStateValue: ( key ) => usePageState( key )[ 0 ],
+	};
+} );
 
 import * as React from 'react';
 import { ComposedLayout } from '@newspack-nodes/shared/composition/page';
 import { BLOCK_VIEWS } from '../../sources';
-import { requestEntries, useRequestDetail } from '../windowQuestions';
-import {
-	renderComponent,
-	renderHook,
-	act,
-} from '../../../test-helpers/renderHook';
+import { requestEntries } from '../windowQuestions';
+import { isRequestDetail } from '../../requestDetail';
+import { renderComponent, act } from '../../../test-helpers/renderHook';
 import { compileLocal, resolved } from '../../../test-helpers/cascade';
 import { dumpedRequest } from '../../../test-helpers/performanceWire';
 import PERFORMANCE_LAYOUTS from '../../../../tests/fixtures/performance-layout.json';
@@ -730,28 +734,20 @@ describe( 'a request’s log rows', () => {
 } );
 
 describe( 'a dump_request answer of another shape', () => {
-	it( 'reads as no record, and names the defect as the error', () => {
-		mockDetail = { url_hash: 'beef7936', findings: 'kea-7936' };
-		mockRequest = 'rid-kea-7936';
-		const { result } = renderHook( () => useRequestDetail() );
-		expect( result.current.data ).toBeNull();
-		expect( result.current.error ).toBe(
-			'dump_request answered a record this dashboard does not read.'
-		);
+	it( 'is refused where a field is of another kind', () => {
+		expect(
+			isRequestDetail( { url_hash: 'beef7936', findings: 'kea-7936' } )
+		).toBe( false );
 	} );
 
-	it( 'reads as no record when it lacks a field `dump_request` always sends', () => {
-		mockDetail = {
-			url_hash: 'beef7966',
-			flame_cut: false,
-			findings: [],
-			caveat: 'kea-7966',
-		};
-		mockRequest = 'rid-kea-7966';
-		const { result } = renderHook( () => useRequestDetail() );
-		expect( result.current.data ).toBeNull();
-		expect( result.current.error ).toBe(
-			'dump_request answered a record this dashboard does not read.'
-		);
+	it( 'is refused where it lacks a field `dump_request` always sends', () => {
+		expect(
+			isRequestDetail( {
+				url_hash: 'beef7966',
+				flame_cut: false,
+				findings: [],
+				caveat: 'kea-7966',
+			} )
+		).toBe( false );
 	} );
 } );

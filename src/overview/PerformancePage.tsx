@@ -50,22 +50,24 @@ import {
 } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
+import { formatCommandArgs } from '@newspack-nodes/runtime';
 import {
-	formatCommandArgs,
+	arrayOf,
+	isBoolean,
+	isNumber,
 	isRecord,
-	isStringList,
-	optionalIs,
-} from '@newspack-nodes/runtime';
+	isString,
+	optional,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { useCommandOnce } from '@newspack-nodes/shared/hooks/useCommandOnce';
 import Modal, { ModalHeader } from '@newspack-nodes/shared/components/Modal';
 import ComposedPageFrame from '@newspack-nodes/shared/composition/page/ComposedPageFrame';
 import { editTarget } from '@newspack-nodes/shared/composition/page/editMode';
-import {
-	PageStateProvider,
-	usePageState,
-} from '@newspack-nodes/shared/composition/page/pageState';
+import { PageStateProvider } from '@newspack-nodes/shared/composition/page/pageState';
 import {
 	SourcesProvider,
+	useSource,
 	useSourcesPaused,
 } from '@newspack-nodes/shared/sources';
 import {
@@ -85,10 +87,11 @@ import {
 	NO_CHIPS,
 	RULES_CI,
 	SERVER,
-	URLS_MODEL,
 	WINDOW_BREAKDOWN,
 	isUrlDetail,
+	usePageState,
 } from './sources';
+import { isPageListModel } from './questions';
 import { useFilter, useSite, useUrlsParams } from './blocks/pageQuestions';
 import { useRequestDetail, useUrlDetail } from './blocks/windowQuestions';
 import {
@@ -130,10 +133,9 @@ import { withoutChips } from './chartSlots';
 import type { Rule } from '../rules/nodes/register';
 import type { Subject, SubjectKey } from './detailSubject';
 import type { DialogHandle } from '@newspack-nodes/shared/hooks/useDialog';
-import type { WindowPageValue } from './performancePageData';
-import { isText, usePageSlot } from './hooks/usePageSlot';
-import { useModel } from './hooks/useModel';
-import type { PageRow, UrlDetailModel, UrlRow } from './sources';
+import type { WindowPage } from './performancePageData';
+import type { UrlDetailModel } from './sources';
+import type { PageRow, UrlRow } from './questions';
 
 /**
  * The stand-in title for a URL whose hash is selected but whose name has not
@@ -162,10 +164,10 @@ const statedUrl = ( result: unknown ): string =>
  * @param data The answer.
  * @return Whether it is one.
  */
-const isRequestRow = (
-	data: unknown
-): data is { rid: string; url_hash: string } =>
-	isRecord( data ) && isText( data.rid ) && isText( data.url_hash );
+const isRequestRow = shaped< { rid: string; url_hash: string } >( {
+	rid: isString,
+	url_hash: isString,
+} );
 
 /** How the `performance` CI's `not_found()` opens a miss, its one refusal. */
 const REQUEST_NOT_FOUND = 'Request not found: ';
@@ -255,10 +257,9 @@ interface GrepAnswer {
  */
 const isGrepAnswer = ( answer: unknown ): answer is GrepAnswer =>
 	isRecord( answer ) &&
-	Array.isArray( answer.results ) &&
-	answer.results.every( isRecord ) &&
-	'boolean' === typeof answer.truncated &&
-	optionalIs( answer.unparseable_lines, 'number' );
+	arrayOf( isRecord )( answer.results ) &&
+	isBoolean( answer.truncated ) &&
+	optional( isNumber )( answer.unparseable_lines );
 
 /** What the search box shows: its matches, or why there are none. */
 interface SearchAnswer {
@@ -376,13 +377,14 @@ function PerformanceSurface( {
 		}
 	} );
 	const urlsSlice =
-		useModel( 'eln/urls', useUrlsParams(), URLS_MODEL ).model?.data ?? null;
+		useSource( 'eln/urls', useUrlsParams(), isPageListModel ).model?.data ??
+		null;
 	const { servers: serverNames } = useSite();
 
 	// @longform The server filter is page-wide scope. A server linked in other
 	// capitals is the one the list names, and one the list does not name is
 	// dropped once the list can judge it.
-	const [ linkedServer, setServerFilter ] = useFilter( 'server', isText );
+	const [ linkedServer, setServerFilter ] = useFilter( 'server' );
 	const serverFilter =
 		! serverNames?.length || serverNames.includes( linkedServer )
 			? linkedServer
@@ -492,16 +494,12 @@ function PerformanceSurface( {
 		}
 	}, [] );
 	// The window's narrowing and chart, which a new or shut window resets.
-	const [ detailBucket, setDetailBucket ] = usePageSlot(
-		'url_buckets',
-		isText,
-		{ writes: true }
-	);
-	const [ detailChips, setDetailChips ] = usePageSlot(
-		'url_chips',
-		isStringList,
-		{ writes: true }
-	);
+	const [ detailBucket, setDetailBucket ] = usePageState( 'url_buckets', {
+		writes: true,
+	} );
+	const [ detailChips, setDetailChips ] = usePageState( 'url_chips', {
+		writes: true,
+	} );
 	const [ , setDetailMetric ] = usePageState( 'url_metric', {
 		writes: true,
 	} );
@@ -1192,7 +1190,7 @@ function PerformanceSurface( {
 	};
 
 	// The request window's log publishes its `reveal` here for the flame.
-	const revealRef: WindowPageValue[ 'revealRef' ] = useRef( null );
+	const revealRef: WindowPage[ 'revealRef' ] = useRef( null );
 	// A link straight to a request asks no URL chart while it is being found.
 	const windowAsks = ! deepLink.requestId;
 	// One object while its inputs hold: no poll behind it re-renders a block.

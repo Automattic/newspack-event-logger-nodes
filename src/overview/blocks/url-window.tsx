@@ -19,10 +19,8 @@
 
 import { useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { isStringList } from '@newspack-nodes/runtime';
 import { useEditing } from '@newspack-nodes/shared/composition/page';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
-import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { attributeless } from '@newspack-nodes/shared/composition/CompositionView';
 import { useWindowPage } from '../performancePageData';
 import { SCOPED_BREAKDOWN_OPTIONS, SUBJECT_CHIP_OPTIONS } from '../constants';
 import { breakdownState } from '../AggregateTimeChart';
@@ -42,6 +40,7 @@ import {
 } from '../chartSlots';
 import { useUrlCategories, useUrlChart, useUrlDetail } from './windowQuestions';
 import type { CompositionViews } from '@newspack-nodes/shared/composition/CompositionView';
+import { usePageState } from '../sources';
 import type { PageSlot } from '../sources';
 
 /** Does nothing, as a row does while its layout is edited. */
@@ -53,8 +52,8 @@ const nothing = () => {};
  *
  * @return The selection's spelling and its setter.
  */
-const useWindowBuckets = (): PageSlot< string > =>
-	usePageSlot( 'url_buckets', isText, { writes: true } );
+const useWindowBuckets = (): PageSlot< 'url_buckets' > =>
+	usePageState( 'url_buckets', { writes: true } );
 
 /**
  * Whether the window asks its charts yet: the page says so unless a linked
@@ -85,7 +84,7 @@ function useSelectRequest(): ( rid: string ) => void {
 function NarrowingView() {
 	const [ bucket ] = useWindowBuckets();
 	const { slots } = useUrlChart( useWindowAsks() );
-	const [ chips ] = usePageSlot( 'url_chips', isStringList );
+	const [ chips ] = usePageState( 'url_chips' );
 	const span = bucket ? bucketLabel( bucket, selectionLimit( slots ) ) : '';
 	let note = null;
 	if ( chips.length ) {
@@ -132,7 +131,7 @@ function ChartView() {
 	const { subject, chart, answer, slots, loading, error } = useUrlChart(
 		useWindowAsks()
 	);
-	const [ metric, setMetric ] = usePageSlot( 'url_metric', isText, {
+	const [ metric, setMetric ] = usePageState( 'url_metric', {
 		writes: true,
 	} );
 	const [ , writeBreakdown ] = usePageState( 'url_breakdown', {
@@ -282,7 +281,7 @@ function ProfileView() {
 function RequestsView() {
 	const { data, loading, error } = useUrlDetail();
 	const { requestSort, sortRequests } = useWindowPage();
-	const [ metric ] = usePageSlot( 'url_metric', isText );
+	const [ metric ] = usePageState( 'url_metric' );
 	const [ bucket, setBucket ] = useWindowBuckets();
 	const { slots } = useUrlChart( useWindowAsks() );
 	const select = useSelectRequest();
@@ -307,14 +306,14 @@ function RequestsView() {
 
 /** Each URL window block, by block name. */
 export const URL_WINDOW_VIEWS: CompositionViews = {
-	'newspack-event-logger-nodes/url-narrowing': { View: NarrowingView },
-	'newspack-event-logger-nodes/url-chart': { View: ChartView },
-	'newspack-event-logger-nodes/url-category-chart': { View: CategoryView },
-	'newspack-event-logger-nodes/url-response-times': {
-		View: ResponseTimesView,
-	},
-	'newspack-event-logger-nodes/url-trace': { View: TraceView },
-	'newspack-event-logger-nodes/url-flame-cut': { View: FlameCutView },
-	'newspack-event-logger-nodes/url-profile': { View: ProfileView },
-	'newspack-event-logger-nodes/url-requests': { View: RequestsView },
+	'newspack-event-logger-nodes/url-narrowing': attributeless( NarrowingView ),
+	'newspack-event-logger-nodes/url-chart': attributeless( ChartView ),
+	'newspack-event-logger-nodes/url-category-chart':
+		attributeless( CategoryView ),
+	'newspack-event-logger-nodes/url-response-times':
+		attributeless( ResponseTimesView ),
+	'newspack-event-logger-nodes/url-trace': attributeless( TraceView ),
+	'newspack-event-logger-nodes/url-flame-cut': attributeless( FlameCutView ),
+	'newspack-event-logger-nodes/url-profile': attributeless( ProfileView ),
+	'newspack-event-logger-nodes/url-requests': attributeless( RequestsView ),
 };

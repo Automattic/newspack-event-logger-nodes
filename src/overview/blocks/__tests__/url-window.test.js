@@ -91,28 +91,40 @@ let mockSetters = {};
 
 jest.mock( '@newspack-nodes/shared/sources', () => ( {
 	...jest.requireActual( '@newspack-nodes/shared/sources' ),
-	useSource: ( name, params ) => {
+	// As the substrate reads: a model the reader's guard refuses reads as none.
+	useSource: ( name, params, guard ) => {
 		mockReads.push( { name, params } );
-		return (
-			mockSources[ name ] ?? {
-				model: null,
-				loading: true,
-				error: null,
-				stale: false,
-			}
-		);
+		const read = mockSources[ name ] ?? {
+			model: null,
+			loading: true,
+			error: null,
+			stale: false,
+		};
+		return null === read.model || guard( read.model )
+			? read
+			: {
+					...read,
+					model: null,
+					error: jest
+						.requireActual( '@newspack-nodes/runtime/guards' )
+						.misshapen( name ),
+			  };
 	},
 } ) );
 
-jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
-	...jest.requireActual(
-		'@newspack-nodes/shared/composition/page/pageState'
-	),
-	usePageState: ( key ) => [
+jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => {
+	const usePageState = ( key ) => [
 		mockState[ key ],
 		( value ) => mockSetters[ key ]?.( value ),
-	],
-} ) );
+	];
+	return {
+		...jest.requireActual(
+			'@newspack-nodes/shared/composition/page/pageState'
+		),
+		definePageState: () => ( { usePageState } ),
+		usePageStateValue: ( key ) => usePageState( key )[ 0 ],
+	};
+} );
 
 import * as React from 'react';
 import {
@@ -121,6 +133,7 @@ import {
 	providedViews,
 } from '@newspack-nodes/shared/composition/page';
 import { sourceDeclaration } from '@newspack-nodes/shared/sources';
+import { paramKeys } from '@newspack-nodes/shared/sources/registry';
 import { BLOCK_VIEWS } from '../../sources';
 import { SERIES_MEASURES } from '../../constants';
 import {
@@ -136,6 +149,11 @@ import {
 	winning,
 } from '../../../test-helpers/cascade';
 import { rowsWire } from '../../../test-helpers/chartWire';
+import {
+	leaderboard,
+	listedRequest,
+	urlStats,
+} from '../../../test-helpers/performanceWire';
 import * as chartSlots from '../../chartSlots';
 import PERFORMANCE_LAYOUTS from '../../../../tests/fixtures/performance-layout.json';
 
@@ -185,7 +203,7 @@ const TWELVE_SLOTS = sliceOf(
 );
 
 const baseUrlDetail = {
-	stats: { avg_ms: 100 },
+	stats: urlStats( { avg_ms: 100 } ),
 	requests: [],
 	requests_capped: false,
 	aggregate_flame: null,
@@ -195,15 +213,15 @@ const baseUrlDetail = {
 };
 
 const REQUESTS = [
-	{
+	listedRequest( {
 		rid: 'r1',
 		timestamp: 1748960000,
 		method: 'GET',
 		duration_ms: 100,
 		peak_mb: 4,
 		status_code: 200,
-	},
-	{
+	} ),
+	listedRequest( {
 		rid: 'r2',
 		timestamp: 1748960001,
 		method: 'POST',
@@ -211,15 +229,15 @@ const REQUESTS = [
 		peak_mb: 8,
 		status_code: 500,
 		error_status: 'F',
-	},
-	{
+	} ),
+	listedRequest( {
 		rid: 'r3',
 		timestamp: 1748960002,
 		method: 'GET',
 		duration_ms: 50,
 		peak_mb: 2,
 		status_code: 200,
-	},
+	} ),
 ];
 
 beforeEach( () => {
@@ -500,36 +518,36 @@ describe( 'the URL window blocks', () => {
 	it( 'binds every request status kind to the shared CSS contract', async () => {
 		const { container, unmount } = mount( {
 			sortedRequests: [
-				{
+				listedRequest( {
 					rid: 'success-218',
 					timestamp: 1748960101,
 					status_code: 218,
-				},
-				{
+				} ),
+				listedRequest( {
 					rid: 'redirect-307',
 					timestamp: 1748960102,
 					status_code: 307,
-				},
-				{
+				} ),
+				listedRequest( {
 					rid: 'client-418',
 					timestamp: 1748960103,
 					status_code: 418,
-				},
-				{
+				} ),
+				listedRequest( {
 					rid: 'server-599',
 					timestamp: 1748960104,
 					status_code: 599,
-				},
-				{
+				} ),
+				listedRequest( {
 					rid: 'timeout',
 					timestamp: 1748960105,
 					error_status: 'T',
-				},
-				{
+				} ),
+				listedRequest( {
 					rid: 'fatal',
 					timestamp: 1748960106,
 					error_status: 'F',
-				},
+				} ),
 			],
 		} );
 		await act( async () => {} );
@@ -594,22 +612,22 @@ describe( 'the URL window blocks', () => {
 		// A timeout's duration is the builder's eviction wait (decision 24).
 		const { container, unmount } = mount( {
 			sortedRequests: [
-				{
+				listedRequest( {
 					rid: 'tout-864',
 					timestamp: 1748960301,
 					duration_ms: null,
 					peak_mb: 37,
 					status_code: 0,
 					error_status: 'T',
-				},
-				{
+				} ),
+				listedRequest( {
 					rid: 'fatal-2417',
 					timestamp: 1748960302,
 					duration_ms: 2417,
 					peak_mb: 91,
 					status_code: 500,
 					error_status: 'F',
-				},
+				} ),
 			],
 		} );
 		const row = ( rid ) =>
@@ -837,7 +855,7 @@ describe( 'the URL window blocks', () => {
 	it( 'labels an incomplete (I) request', async () => {
 		const { container, unmount } = mount( {
 			sortedRequests: [
-				{
+				listedRequest( {
 					rid: 'gap-9714',
 					timestamp: 1748960777,
 					method: 'GET',
@@ -845,7 +863,7 @@ describe( 'the URL window blocks', () => {
 					peak_mb: 3,
 					status_code: 200,
 					error_status: 'I',
-				},
+				} ),
 			],
 		} );
 		await act( async () => {} );
@@ -883,20 +901,28 @@ describe( 'the URL window blocks', () => {
 			const { container, unmount } = mount( {
 				requestSort: { field: 'duration_ms', dir },
 				sortedRequests: [
-					{
+					listedRequest( {
 						rid: 'tout',
 						timestamp: 3,
 						duration_ms: null,
 						error_status: 'T',
-					},
-					{ rid: 'slow', timestamp: 1, duration_ms: 300 },
-					{
+					} ),
+					listedRequest( {
+						rid: 'slow',
+						timestamp: 1,
+						duration_ms: 300,
+					} ),
+					listedRequest( {
 						rid: 'abort',
 						timestamp: 4,
 						duration_ms: null,
 						error_status: 'A',
-					},
-					{ rid: 'quick', timestamp: 2, duration_ms: 100 },
+					} ),
+					listedRequest( {
+						rid: 'quick',
+						timestamp: 2,
+						duration_ms: 100,
+					} ),
 				],
 			} );
 			expect(
@@ -936,7 +962,7 @@ describe( 'the URL window blocks', () => {
 		] );
 		for ( const { name, params } of mockReads ) {
 			expect( Object.keys( params ).sort() ).toEqual(
-				[ ...sourceDeclaration( name ).params ].sort()
+				paramKeys( sourceDeclaration( name ) ).sort()
 			);
 		}
 		unmount();
@@ -1049,13 +1075,13 @@ describe( 'the URL window blocks', () => {
 	it( 'renders timed-out request status rows', () => {
 		const { container, unmount } = mount( {
 			sortedRequests: [
-				{
+				listedRequest( {
 					rid: 'r-timeout',
 					timestamp: 1748960003,
 					duration_ms: null,
 					peak_mb: 0,
 					error_status: 'T',
-				},
+				} ),
 			],
 		} );
 		expect( container.textContent ).toContain( 'r-timeout' );
@@ -1065,7 +1091,10 @@ describe( 'the URL window blocks', () => {
 
 	it( 'never charts a series carried by the dump_url payload', () => {
 		const { container, unmount } = mount( {
-			urlDetail: { ...baseUrlDetail, stats: { time_series: { a: 1 } } },
+			urlDetail: {
+				...baseUrlDetail,
+				stats: urlStats( { time_series: { a: 1 } } ),
+			},
 		} );
 		expect( container.textContent ).toContain( 'series=none' );
 		unmount();
@@ -1218,13 +1247,18 @@ describe( 'the URL window blocks', () => {
 			metric: 'memory',
 			onMetricChange,
 			sortedRequests: [
-				{ rid: 'lean-37', timestamp: 1, duration_ms: 900, peak_mb: 37 },
-				{
+				listedRequest( {
+					rid: 'lean-37',
+					timestamp: 1,
+					duration_ms: 900,
+					peak_mb: 37,
+				} ),
+				listedRequest( {
 					rid: 'heavy-74',
 					timestamp: 2,
 					duration_ms: 100,
 					peak_mb: 74,
-				},
+				} ),
 			],
 		} );
 		const [ metric ] = container.querySelectorAll( 'select' );
@@ -1266,12 +1300,15 @@ describe( 'the URL window blocks', () => {
 		const urlDetail = {
 			...baseUrlDetail,
 			requests: REQUESTS,
-			aggregate_flame: { children: [ { name: 'heron' } ] },
-			aggregate_profiles: {
-				categories: { hooks: { time: 13, count: 6 } },
-				count: 37,
-				total_time: 13,
+			aggregate_flame: {
+				name: 'aggregate',
+				value: 12,
+				children: [ { name: 'heron', value: 12, children: [] } ],
 			},
+			aggregate_profiles: leaderboard(
+				{ hooks: { time: 13, count: 6 } },
+				{ count: 37, total_time: 13 }
+			),
 		};
 		const { props, container, rerender, unmount } = mount( {
 			urlDetail,
@@ -1353,15 +1390,18 @@ describe( 'the URL window blocks', () => {
 		const { unmount } = mount( {
 			urlDetail: {
 				...baseUrlDetail,
-				aggregate_flame: { children: [ { name: 'kea-7064' } ] },
-				aggregate_profiles: {
-					categories: {
+				aggregate_flame: {
+					name: 'aggregate',
+					value: 12,
+					children: [ { name: 'kea-7064', value: 12, children: [] } ],
+				},
+				aggregate_profiles: leaderboard(
+					{
 						'kea-7064': { time: 3, count: 1 },
 						'kea-7065': { time: 9, count: 1 },
 					},
-					count: 2,
-					total_time: 12,
-				},
+					{ count: 2, total_time: 12 }
+				),
 			},
 		} );
 		await act( async () => {} );
@@ -1375,12 +1415,15 @@ describe( 'the URL window blocks', () => {
 	it( 'hands the flame graph one order per breakdown, however often it re-renders', async () => {
 		const urlDetail = {
 			...baseUrlDetail,
-			aggregate_flame: { children: [ { name: 'kea-7074' } ] },
-			aggregate_profiles: {
-				categories: { 'kea-7074': { time: 3, count: 1 } },
-				count: 1,
-				total_time: 3,
+			aggregate_flame: {
+				name: 'aggregate',
+				value: 12,
+				children: [ { name: 'kea-7074', value: 12, children: [] } ],
 			},
+			aggregate_profiles: leaderboard(
+				{ 'kea-7074': { time: 3, count: 1 } },
+				{ count: 1, total_time: 3 }
+			),
 		};
 		const view = mount( { urlDetail } );
 		await act( async () => {} );
@@ -1398,7 +1441,11 @@ describe( 'the URL window blocks', () => {
 		const { container, unmount } = mount( {
 			urlDetail: {
 				...baseUrlDetail,
-				aggregate_flame: { children: [ { name: 'x' } ] },
+				aggregate_flame: {
+					name: 'aggregate',
+					value: 12,
+					children: [ { name: 'x', value: 12, children: [] } ],
+				},
 			},
 		} );
 		// FlameGraph is lazy; flush its import in act so it doesn't warn.
@@ -1411,11 +1458,10 @@ describe( 'the URL window blocks', () => {
 		const { container, unmount } = mount( {
 			urlDetail: {
 				...baseUrlDetail,
-				aggregate_profiles: {
-					categories: { hooks: { time: 10, count: 4 } },
-					count: 100,
-					total_time: 10,
-				},
+				aggregate_profiles: leaderboard(
+					{ hooks: { time: 10, count: 4 } },
+					{ count: 100, total_time: 10 }
+				),
 			},
 		} );
 		expect( container.textContent ).toContain( 'Total Profiled' );
@@ -1429,11 +1475,10 @@ describe( 'the URL window blocks', () => {
 		const { container, unmount } = mount( {
 			urlDetail: {
 				...baseUrlDetail,
-				aggregate_profiles: {
-					categories: { 'kea-7401': { time: 12, count: 3 } },
-					count: 40,
-					total_time: 12,
-				},
+				aggregate_profiles: leaderboard(
+					{ 'kea-7401': { time: 12, count: 3 } },
+					{ count: 40, total_time: 12 }
+				),
 				aggregate_owners: [
 					{
 						owner: 'kea-7401',
@@ -1460,11 +1505,10 @@ describe( 'the URL window blocks', () => {
 			urlDetail: {
 				...baseUrlDetail,
 				requests: REQUESTS.slice( 0, 1 ),
-				aggregate_profiles: {
-					categories: [],
+				aggregate_profiles: leaderboard( [], {
 					count: 0,
 					total_time: null,
-				},
+				} ),
 			},
 			sortedRequests: REQUESTS.slice( 0, 1 ),
 		} );
@@ -1477,12 +1521,11 @@ describe( 'the URL window blocks', () => {
 		const { container, unmount } = mount( {
 			urlDetail: {
 				...baseUrlDetail,
-				stats: { avg_ms: null },
-				aggregate_profiles: {
-					categories: { hooks: { time: 10, count: 4 } },
-					count: 7,
-					total_time: 10,
-				},
+				stats: urlStats( { avg_ms: null } ),
+				aggregate_profiles: leaderboard(
+					{ hooks: { time: 10, count: 4 } },
+					{ count: 7, total_time: 10 }
+				),
 			},
 		} );
 		const footer = container.querySelector( 'tfoot tr' );
@@ -1616,12 +1659,11 @@ describe( 'the URL window blocks', () => {
 describe( 'the URL window profile', () => {
 	const urlDetail = ( owners ) => ( {
 		...baseUrlDetail,
-		stats: { avg_ms: 41 },
-		aggregate_profiles: {
-			categories: { 'init hook': { time: 7.5, count: 2 } },
-			count: 73,
-			total_time: 10.25,
-		},
+		stats: urlStats( { avg_ms: 41 } ),
+		aggregate_profiles: leaderboard(
+			{ 'init hook': { time: 7.5, count: 2 } },
+			{ count: 73, total_time: 10.25 }
+		),
 		aggregate_owners: owners,
 	} );
 	const OWNERS = [
@@ -1691,7 +1733,7 @@ describe( 'a dump_url answer of another shape', () => {
 		const { result } = renderHook( () => useUrlDetail() );
 		expect( result.current.data ).toBeNull();
 		expect( result.current.error ).toBe(
-			'dump_url answered a record this page does not read.'
+			'eln/url-detail answered in a shape the page cannot read'
 		);
 	} );
 } );
@@ -1717,7 +1759,7 @@ describe( 'a query answer of another shape', () => {
 		const { result } = renderHook( () => useUrlChart( true ) );
 		expect( result.current.answer ).toBeNull();
 		expect( result.current.error ).toBe(
-			'query answered in a shape this page does not read.'
+			'eln/url-chart answered in a shape the page cannot read'
 		);
 	} );
 } );

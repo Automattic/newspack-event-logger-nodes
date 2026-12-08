@@ -3,14 +3,20 @@
  * a pure function from a source's params to its command tokens: the
  * overview, a URL-table page or an expanded page's shapes, a chart's series,
  * a category chart's totals, the URL window's `dump_url` and a request's
- * `dump_request`.
+ * `dump_request`; and the `urls` command's answer, which its two sources and
+ * the URL table both read, each listing by the guard of the rows it holds.
  */
 
+import { formatCommandArgs } from '@newspack-nodes/runtime';
 import {
-	formatCommandArgs,
-	isRecord,
-	isStringList,
-} from '@newspack-nodes/runtime';
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	nullable,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
+import type { Fields, Guard } from '@newspack-nodes/runtime/guards';
 import { chartDims, chipParts, filterTokens } from './chartSlots';
 import { subjectArgs } from './detailSubject';
 import type { SubjectKey } from './detailSubject';
@@ -19,6 +25,7 @@ import {
 	CHART_TOP,
 	SERIES_MEASURES,
 	SHAPES_PER_ASK,
+	isStrings,
 } from './constants';
 
 /** The rows one `urls` ask for the table lists: `UrlTable`'s page size. */
@@ -33,7 +40,7 @@ interface ScopeParams {
 }
 
 /** The `urls` command's question, less where in the list it reads. */
-export interface UrlsQuestion {
+export type UrlsQuestion = {
 	/** Server scope; '' means every server. */
 	server: string;
 	/** The chart's chips, each `field=value`. */
@@ -48,112 +55,20 @@ export interface UrlsQuestion {
 	q: string;
 	/** Whether worker traffic counts. */
 	workers: boolean;
-}
+};
 
 /** The table's question: the `urls` question at a 1-based table page. */
-export interface UrlsParams extends UrlsQuestion {
+export type UrlsParams = UrlsQuestion & {
 	paged: number;
 	/** Absent, or undefined: a table page names no expanded page. */
 	page?: undefined;
-}
+};
 
 /** An expanded page's question: the page by hash, from its first shape. */
 interface ShapesParams extends UrlsQuestion {
 	page: string;
 	offset: number;
 }
-
-/** What one question param holds: a `typeof`, or a list of strings. */
-type ParamKind = 'string' | 'number' | 'boolean' | 'strings';
-
-/**
- * Whether params are a record holding each named param as its kind.
- *
- * @param params A source's params.
- * @param kinds  Param name => its kind.
- * @return Whether they do.
- */
-const paramsHold = (
-	params: unknown,
-	kinds: Record< string, ParamKind >
-): params is Record< string, unknown > =>
-	isRecord( params ) &&
-	Object.entries( kinds ).every( ( [ name, kind ] ) =>
-		'strings' === kind
-			? isStringList( params[ name ] )
-			: kind === typeof params[ name ]
-	);
-
-/** What a subject holds. */
-const SUBJECT_KINDS: Record< string, ParamKind > = {
-	field: 'string',
-	hash: 'string',
-};
-
-/**
- * @param subject A params' subject.
- * @return Whether it is absent, or a `{ field, hash }`.
- */
-const isScopeSubject = ( subject: unknown ): boolean =>
-	undefined === subject ||
-	null === subject ||
-	paramsHold( subject, SUBJECT_KINDS );
-
-/**
- * @param params A source's params.
- * @return Whether they are the scope a question asks under.
- */
-export const isScopeParams = ( params: object ): params is ScopeParams =>
-	paramsHold( params, { server: 'string' } ) &&
-	isScopeSubject( params.subject );
-
-/**
- * @param params A source's params.
- * @return Whether they are a chart's question.
- */
-export const isChartParams = (
-	params: object
-): params is Parameters< typeof chartArgs >[ 0 ] =>
-	isScopeParams( params ) &&
-	paramsHold( params, {
-		breakdown: 'string',
-		then: 'string',
-		chips: 'strings',
-	} );
-
-/**
- * @param params A source's params.
- * @return Whether they are the `urls` command's question: the table's at its
- *         table page, or an expanded page's from its first shape.
- */
-export const isUrlsParams = (
-	params: object
-): params is UrlsParams | ShapesParams =>
-	paramsHold( params, {
-		server: 'string',
-		chips: 'strings',
-		buckets: 'string',
-		sort: 'string',
-		order: 'string',
-		q: 'string',
-		workers: 'boolean',
-	} ) &&
-	( undefined !== params.page
-		? paramsHold( params, { page: 'string', offset: 'number' } )
-		: paramsHold( params, { paged: 'number' } ) );
-
-/**
- * @param params A source's params.
- * @return Whether they are the URL window's `dump_url` question.
- */
-export const isDetailParams = (
-	params: object
-): params is Parameters< typeof detailArgs >[ 0 ] =>
-	paramsHold( params, {
-		server: 'string',
-		buckets: 'string',
-		chips: 'strings',
-	} ) && paramsHold( params.subject, SUBJECT_KINDS );
 
 /**
  * The `--filter=` values a chart asks under: its scope's, unless a chip names
@@ -321,6 +236,162 @@ export function urlsArgs( params: UrlsParams | ShapesParams ): string[] {
 		...filterTokens( params.chips ),
 	];
 }
+
+/**
+ * A listed row's measures, `measured()`: each mean and extreme null where
+ * nothing was measured.
+ */
+export interface UrlMeasures {
+	count: number;
+	timed_count: number;
+	count_2xx: number;
+	count_3xx: number;
+	count_4xx: number;
+	count_5xx: number;
+	errors: number;
+	sum_ms: number;
+	min_ms: number | null;
+	max_ms: number | null;
+	sum_peak_mb: number;
+	max_peak_mb: number | null;
+	worker: boolean;
+	last_updated: number;
+	avg_ms: number | null;
+	avg_peak_mb: number | null;
+}
+
+/**
+ * A page row, `page_rows()`: `hash` names its one URL, null where it folds
+ * several.
+ */
+export type PageRow = {
+	page_hash: string;
+	page: string;
+	server: string;
+	shapes: number;
+	hash: string | null;
+	url: string;
+} & UrlMeasures;
+
+/** A URL row of one page's listing, `url_rows()`. */
+export type UrlRow = { hash: string; url: string } & UrlMeasures;
+
+/**
+ * The `urls` command's answer, `url_reply()`, less `limit`, which this
+ * page's own args set: its rows, the set's totals, null where the stats did
+ * not open, and the set as applied.
+ */
+export interface UrlsAnswer< Row extends UrlMeasures = PageRow > {
+	as_of: number;
+	data: Row[];
+	rows: number;
+	totals: {
+		urls: number;
+		pages: number;
+		requests: number;
+		avg_ms: number | null;
+		avg_peak_mb: number | null;
+		requests_per_second: number;
+		errors: number;
+	} | null;
+	slowest: Row[];
+	filters: {
+		server: string;
+		page: string;
+		search: string;
+		filter: string[];
+		include_workers: boolean;
+		bucket: string;
+	};
+	offset: number;
+	available: boolean;
+}
+
+/** A `urls` source's model: its answer, or null for none. */
+export interface UrlsModel< Row extends UrlMeasures = PageRow > {
+	data: UrlsAnswer< Row > | null;
+}
+
+/** The measures every listed row carries, each of its kind. */
+const MEASURES: Fields< UrlMeasures > = {
+	count: isNumber,
+	timed_count: isNumber,
+	count_2xx: isNumber,
+	count_3xx: isNumber,
+	count_4xx: isNumber,
+	count_5xx: isNumber,
+	errors: isNumber,
+	sum_ms: isNumber,
+	min_ms: nullable( isNumber ),
+	max_ms: nullable( isNumber ),
+	sum_peak_mb: isNumber,
+	max_peak_mb: nullable( isNumber ),
+	worker: isBoolean,
+	last_updated: isNumber,
+	avg_ms: nullable( isNumber ),
+	avg_peak_mb: nullable( isNumber ),
+};
+
+/** A listing's totals, whatever rows it holds. */
+const isTotals = shaped< NonNullable< UrlsAnswer[ 'totals' ] > >( {
+	urls: isNumber,
+	pages: isNumber,
+	requests: isNumber,
+	avg_ms: nullable( isNumber ),
+	avg_peak_mb: nullable( isNumber ),
+	requests_per_second: isNumber,
+	errors: isNumber,
+} );
+
+/** The set a listing applied. */
+const isFilters = shaped< UrlsAnswer[ 'filters' ] >( {
+	server: isString,
+	page: isString,
+	search: isString,
+	filter: isStrings,
+	include_workers: isBoolean,
+	bucket: isString,
+} );
+
+/**
+ * @param isRow The guard of each row the listing holds.
+ * @return The guard of a `urls` source's model listing those rows.
+ */
+const urlsModel = < Row extends UrlMeasures >(
+	isRow: Guard< Row >
+): Guard< UrlsModel< Row > > =>
+	shaped< UrlsModel< Row > >( {
+		data: nullable(
+			shaped< UrlsAnswer< Row > >( {
+				as_of: isNumber,
+				data: arrayOf( isRow ),
+				rows: isNumber,
+				totals: nullable( isTotals ),
+				slowest: arrayOf( isRow ),
+				filters: isFilters,
+				offset: isNumber,
+				available: isBoolean,
+			} )
+		),
+	} );
+
+/** `eln/urls`'s model: the pages, which the table asks without `--page`. */
+export const isPageListModel = urlsModel(
+	shaped< PageRow >( {
+		page_hash: isString,
+		page: isString,
+		server: isString,
+		shapes: isNumber,
+		hash: nullable( isString ),
+		url: isString,
+		...MEASURES,
+	} )
+);
+
+/** `eln/url-shapes`'s model: one page's URLs, asked under `--page`. */
+export const isShapeListModel = urlsModel(
+	shaped< UrlRow >( { hash: isString, url: isString, ...MEASURES } )
+);
 
 /**
  * `dump_url` args for the open window: its subject, the server filter its row

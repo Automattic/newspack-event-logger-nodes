@@ -14,9 +14,8 @@ import { writeStorage } from '@newspack-nodes/shared/utils/storage';
 import { AskButton } from './AskPanel';
 import type { AskState } from './AskPanel';
 import { DASHBOARD_REFRESH_OPTIONS } from '../constants';
-import { REFRESH_KEY } from '../sources';
+import { REFRESH_KEY, usePageState } from '../sources';
 import { requestedUrl } from '../../log-table/urlIdentity';
-import { isText, usePageSlot } from '../hooks/usePageSlot';
 
 /** One request a pattern search matched. */
 export interface GrepMatch {
@@ -69,7 +68,7 @@ function HeaderControls( {
 	searchLoading,
 	searchError,
 }: HeaderProps ) {
-	const [ refresh, setRefresh ] = usePageSlot( 'refresh', isText, {
+	const [ refresh, setRefresh ] = usePageState( 'refresh', {
 		writes: true,
 	} );
 	return (

@@ -4403,6 +4403,30 @@ class PerformanceCITest extends TestCase {
 		$this->assertSame( 20.5, $flame['children'][0]['value'] );
 	}
 
+	/** Every node of a URL's flame is finalized, however deep the stored flame runs. */
+	public function test_dump_url_flame_finalizes_its_deepest_node(): void {
+		$url  = 'https://seed.example/ruru-5252/';
+		$hash = self::hash_of( $url );
+		$this->seed_request( [ 'url' => $url, 'rid' => 'rid-ruru-5252', 'ms' => 52.5 ] );
+		$node = [ 'name' => "ruru-52\x001", 'value' => 5.25, 'children' => [] ];
+		for ( $depth = 51; $depth >= 1; $depth-- ) {
+			$node = [ 'name' => "ruru-{$depth}\x001", 'value' => 5.25, 'children' => [ $node ] ];
+		}
+		$this->write_flame( [ 'rid' => 'rid-ruru-5252', 'url_hash' => $hash, 'name' => 'request', 'value' => 52.5, 'children' => [ $node ] ] );
+
+		$flame = CommandHarness::fire( new Performance_CI_Node(), 'performance', 'dump_url', $hash )['aggregate_flame'];
+
+		$depth = 0;
+		for ( $at = $flame; ! empty( $at['children'] ); $at = $at['children'][0] ) {
+			++$depth;
+			$child = $at['children'][0];
+			$this->assertIsFloat( $child['value'] ?? null, "the node at depth {$depth} has a value" );
+			$this->assertSame( "ruru-{$depth}", $child['name'], "the node at depth {$depth} is named clean" );
+			$this->assertArrayNotHasKey( 'sum_value', $child, "the node at depth {$depth} keeps no sum" );
+		}
+		$this->assertSame( 51, $depth, 'the fold keeps depth 51 and cuts below it' );
+	}
+
 	/**
 	 * One more flamed request than `FLAME_REQUEST_LIMIT` for one URL, each
 	 * holding an `init` span but the oldest, which holds `oldest_only`.

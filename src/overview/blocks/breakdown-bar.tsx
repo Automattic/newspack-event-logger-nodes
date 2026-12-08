@@ -13,11 +13,10 @@
 
 import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { isStringList } from '@newspack-nodes/runtime';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
+import { attributeless } from '@newspack-nodes/shared/composition/CompositionView';
 import { BreakdownBar } from '../components/BreakdownControls';
 import { breakdownSetter } from '../chartSlots';
-import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { usePageState } from '../sources';
 import {
 	CHART_BREAKDOWN_OPTIONS,
 	FILTER_FIELD_OPTIONS,
@@ -58,15 +57,11 @@ function serverChoices(
  * @return The bar.
  */
 function View() {
-	const [ server, setServer ] = useFilter( 'server', isText );
-	const [ chips, setChips ] = useFilter( 'chips', isStringList );
-	const [ metric, setMetric ] = usePageSlot( 'metric', isText, {
-		writes: true,
-	} );
+	const [ server, setServer ] = useFilter( 'server' );
+	const [ chips, setChips ] = useFilter( 'chips' );
+	const [ metric, setMetric ] = usePageState( 'metric', { writes: true } );
 	const [ , writeBreakdown ] = usePageState( 'breakdown', { writes: true } );
-	const [ then, setThen ] = usePageSlot( 'then', isText, {
-		writes: true,
-	} );
+	const [ then, setThen ] = usePageState( 'then', { writes: true } );
 	const setBreakdown = breakdownSetter( writeBreakdown, setThen, then );
 	const { servers } = useSite();
 	const { params, canBreakDownByServer } = useChartQuestion();
@@ -97,4 +92,4 @@ function View() {
 	);
 }
 
-export default { View };
+export default attributeless( View );

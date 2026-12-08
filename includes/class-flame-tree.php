@@ -471,15 +471,14 @@ final class Flame_Tree {
 	 * so a node appearing in a minority of requests averages down — the flame
 	 * shows mean cost per request, not per appearance.
 	 *
+	 * Every node it keeps is finalized: past the recursion ceiling a node is
+	 * finalized and its children are cut, never sent with a raw sum.
+	 *
 	 * @param array<array-key,mixed> $node        Flame node (modified by reference).
 	 * @param int                    $total_count Requests the aggregate covers; 0 skips the averaging.
 	 * @param int                    $depth       Current recursion depth.
 	 */
 	public static function finalize_flame_node( array &$node, int $total_count, int $depth = 0 ): void {
-		if ( $depth > self::MAX_RECURSION_DEPTH ) {
-			return;
-		}
-
 		// Strip hidden sequence suffix (\x00N) for duplicate sibling tracking.
 		$node['name'] = self::strip_suffix( \is_string( $node['name'] ?? null ) ? $node['name'] : 'unknown' );
 
@@ -490,7 +489,9 @@ final class Flame_Tree {
 			$node['value'] = 0;
 		}
 
-		if ( ! empty( $node['children'] ) && \is_array( $node['children'] ) ) {
+		if ( $depth > self::MAX_RECURSION_DEPTH ) {
+			$node['children'] = [];
+		} elseif ( ! empty( $node['children'] ) && \is_array( $node['children'] ) ) {
 			foreach ( $node['children'] as &$child ) {
 				if ( \is_array( $child ) ) {
 					/** @var array<string,mixed> $child */

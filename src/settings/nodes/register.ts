@@ -9,7 +9,14 @@
  */
 
 import { __ } from '@wordpress/i18n';
-import { isRecord, isStringList } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isRecord,
+	isString,
+	optional,
+	recordOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { registerSliceViews } from '@newspack-nodes/shared/nodes/slice-view-node';
 
 /** The `performance` CI's `list_hooks` answer, as far as the picker reads. */
@@ -19,23 +26,19 @@ interface HookCatalog {
 	noisy?: string[];
 }
 
+/** A list of hook names. */
+const isNames = arrayOf( isString );
+
 /**
- * Whether an answer is `list_hooks`'s as far as the picker reads it: each
- * category a list of hook names, its descriptions absent or a map, and its
- * noisy names absent or a list of names. A description is the site's own
- * option merged unvalidated (`Hook_Categorizer::get_descriptions()`), so
- * its values are read one by one.
- *
- * @param answer The answer.
- * @return Whether it is one.
+ * `list_hooks`'s answer as far as the picker reads it. A description is the
+ * site's own option merged unvalidated
+ * (`Hook_Categorizer::get_descriptions()`), so its values are read one by one.
  */
-const isHookCatalog = ( answer: unknown ): answer is HookCatalog =>
-	isRecord( answer ) &&
-	isRecord( answer.hooks_by_category ) &&
-	Object.values( answer.hooks_by_category ).every( isStringList ) &&
-	( undefined === answer.category_descriptions ||
-		isRecord( answer.category_descriptions ) ) &&
-	( undefined === answer.noisy || isStringList( answer.noisy ) );
+const isHookCatalog = shaped< HookCatalog >( {
+	category_descriptions: optional( isRecord ),
+	hooks_by_category: recordOf( isNames ),
+	noisy: optional( isNames ),
+} );
 
 /**
  * The descriptions that are text, by category.

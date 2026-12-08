@@ -7,31 +7,26 @@
  */
 
 import { useCallback, useMemo } from '@wordpress/element';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
-import { isStringList } from '@newspack-nodes/runtime';
+import { useSource } from '@newspack-nodes/shared/sources';
 import { activeChart, answerSlots, thenUnder } from '../chartSlots';
-import { useModel } from '../hooks/useModel';
-import { isCount, isFlag, isText, usePageSlot } from '../hooks/usePageSlot';
 import type { UrlsParams } from '../questions';
-import { CHART_MODEL, OVERVIEW_MODEL } from '../sources';
+import { isChartModel, isOverviewModel, usePageState } from '../sources';
 import type { OverviewAnswer, PageSlot } from '../sources';
 
 /**
  * A filter's value and its setter, which starts the URL table's new set on
  * its first page in the same write.
  *
- * @param key  `server`, `chips` or `buckets`.
- * @param fits Its kind's guard.
+ * @param key `server`, `chips` or `buckets`.
  * @return The value and its setter.
  */
-export function useFilter< T extends string | string[] >(
-	key: string,
-	fits: ( value: unknown ) => value is T
-): PageSlot< T > {
-	const [ value, set ] = usePageSlot( key, fits, { writes: true } );
+export function useFilter< K extends 'server' | 'chips' | 'buckets' >(
+	key: K
+): PageSlot< K > {
+	const [ value, set ] = usePageState( key, { writes: true } );
 	const [ , setPaged ] = usePageState( 'paged', { writes: true } );
-	const narrow = useCallback(
-		( next: T | ( ( held: T ) => T ) ) => {
+	const narrow: typeof set = useCallback(
+		( next ) => {
 			set( next );
 			setPaged( 1 );
 		},
@@ -52,11 +47,11 @@ export function useSite(): {
 	loading: boolean;
 	error: string | null;
 } {
-	const [ server ] = usePageSlot( 'server', isText );
-	const { model, loading, error } = useModel(
+	const [ server ] = usePageState( 'server' );
+	const { model, loading, error } = useSource(
 		'eln/overview',
 		{ server },
-		OVERVIEW_MODEL
+		isOverviewModel
 	);
 	const overview = model?.data ?? null;
 	const answered = overview?.servers;
@@ -74,14 +69,14 @@ export function useSite(): {
  * @return Its params.
  */
 export function useUrlsParams(): UrlsParams {
-	const [ server ] = usePageSlot( 'server', isText );
-	const [ chips ] = usePageSlot( 'chips', isStringList );
-	const [ buckets ] = usePageSlot( 'buckets', isText );
-	const [ sort ] = usePageSlot( 'sort', isText );
-	const [ order ] = usePageSlot( 'order', isText );
-	const [ q ] = usePageSlot( 'q', isText );
-	const [ workers ] = usePageSlot( 'workers', isFlag );
-	const [ paged ] = usePageSlot( 'paged', isCount );
+	const [ server ] = usePageState( 'server' );
+	const [ chips ] = usePageState( 'chips' );
+	const [ buckets ] = usePageState( 'buckets' );
+	const [ sort ] = usePageState( 'sort' );
+	const [ order ] = usePageState( 'order' );
+	const [ q ] = usePageState( 'q' );
+	const [ workers ] = usePageState( 'workers' );
+	const [ paged ] = usePageState( 'paged' );
 	return useMemo(
 		() => ( { server, chips, buckets, sort, order, q, workers, paged } ),
 		[ server, chips, buckets, sort, order, q, workers, paged ]
@@ -97,10 +92,10 @@ export function useUrlsParams(): UrlsParams {
  *         draw.
  */
 export function useChartQuestion() {
-	const [ server ] = usePageSlot( 'server', isText );
-	const [ chips ] = usePageSlot( 'chips', isStringList );
-	const [ breakdown ] = usePageSlot( 'breakdown', isText );
-	const [ then ] = usePageSlot( 'then', isText );
+	const [ server ] = usePageState( 'server' );
+	const [ chips ] = usePageState( 'chips' );
+	const [ breakdown ] = usePageState( 'breakdown' );
+	const [ then ] = usePageState( 'then' );
 	const { servers } = useSite();
 	const active = activeChart( {
 		breakdown,
@@ -131,6 +126,6 @@ export function useChartQuestion() {
 export function useChartSlots(): string[] | null {
 	const { params } = useChartQuestion();
 	const answer =
-		useModel( 'eln/chart', params, CHART_MODEL ).model?.data ?? null;
+		useSource( 'eln/chart', params, isChartModel ).model?.data ?? null;
 	return useMemo( () => answerSlots( answer ), [ answer ] );
 }

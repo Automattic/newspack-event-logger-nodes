@@ -34,7 +34,8 @@ export const slotsEndingAt = ( last, count ) => {
 
 /**
  * A `query` answer holding `rows` under `columns`, over the selection it
- * echoes; by default the 24 buckets ending at 2026-09-29 14:35 UTC.
+ * echoes; by default the 24 buckets ending at 2026-09-29 14:35 UTC, as of
+ * 14:42.
  *
  * @param {string[]} columns The answer's columns, groups then measures.
  * @param {Array[]}  rows    Its rows, each positional in `columns` order.
@@ -42,6 +43,7 @@ export const slotsEndingAt = ( last, count ) => {
  * @return {Object} The answer as the `query` command sends it.
  */
 export const rowsWire = ( columns, rows, extra = {} ) => ( {
+	as_of: 1790692920,
 	source: 'requests',
 	table: 'requests',
 	columns,

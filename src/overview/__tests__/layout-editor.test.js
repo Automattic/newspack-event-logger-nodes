@@ -15,6 +15,7 @@ jest.mock(
 	() => ( { mountComposedEditor: jest.fn() } )
 );
 
+import { anyValue } from '@newspack-nodes/runtime/guards';
 import { usePage } from '@newspack-nodes/shared/composition/page';
 import { mountComposedEditor } from '@newspack-nodes/shared/composition/page/mountComposedEditor';
 import { GROUPS } from '../constants';
@@ -42,7 +43,7 @@ it( 'mounts the editor on the localized composition and this bundle’s views', 
 
 	let page = null;
 	const Reader = () => {
-		page = usePage();
+		page = usePage( anyValue );
 		return null;
 	};
 	const wrapped = options.wrap( <Reader /> );
@@ -75,7 +76,7 @@ it( 'sorts the preview’s list on a heading, and gives each editor mount a reve
 			renderComponent: isolatedRender,
 		} = require( '../../test-helpers/renderHook' );
 		const Reader = () => {
-			page = isolatedUsePage();
+			page = isolatedUsePage( anyValue );
 			return null;
 		};
 		const { wrap } = mountComposedEditor.mock.calls[ 0 ][ 2 ];
@@ -119,7 +120,7 @@ it.each( [
 				renderComponent: isolatedRender,
 			} = require( '../../test-helpers/renderHook' );
 			const Reader = () => {
-				page = isolatedUsePage();
+				page = isolatedUsePage( anyValue );
 				return null;
 			};
 			const [ , , options ] = mountComposedEditor.mock.calls[ 0 ];

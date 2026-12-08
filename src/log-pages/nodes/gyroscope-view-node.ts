@@ -14,9 +14,14 @@ import {
 	ReactBridge,
 	VALUE,
 	CommandInterpreterNode,
-	isRecord,
-	optionalIs,
 } from '@newspack-nodes/runtime';
+import {
+	anyValue,
+	isNumber,
+	isString,
+	optional,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { isControl } from '@newspack-nodes/shared/helpers/controlMsg';
 import type { Message } from '@newspack-nodes/runtime';
 
@@ -45,39 +50,30 @@ interface GyroscopeRecord {
 	[ field: string ]: unknown;
 }
 
-/** Each field a cell reads, by the type its producer writes it as. */
-const FIELD_TYPES: ReadonlyArray< [ string, 'string' | 'number' ] > = [
-	[ 'method', 'string' ],
-	[ 'url', 'string' ],
-	[ 'what', 'string' ],
-	[ 'remote_addr', 'string' ],
-	[ 'user_agent', 'string' ],
-	[ 'status_code', 'number' ],
-	[ 'last_log_ts', 'number' ],
-	[ 'duration_ms', 'number' ],
-	[ 'time_ms', 'number' ],
-	[ 'est_ms', 'number' ],
-	[ 'lag_ms', 'number' ],
-];
+/** A field a cell reads as text: absent, or as its producer writes it. */
+const isText = optional( isString );
+
+/** A field a cell reads as a number: absent, or as its producer writes it. */
+const isCount = optional( isNumber );
 
 /**
  * Whether a VALUE is a gyroscope record: a non-empty state, and each field a
  * cell reads absent or of the type its producer writes.
- *
- * @param value A gyroscope envelope's VALUE.
- * @return Whether the model may hold it.
  */
-function isGyroscopeRecord( value: unknown ): value is GyroscopeRecord {
-	return (
-		isRecord( value ) &&
-		! Array.isArray( value ) &&
-		'string' === typeof value.state &&
-		'' !== value.state &&
-		FIELD_TYPES.every( ( [ field, type ] ) =>
-			optionalIs( value[ field ], type )
-		)
-	);
-}
+const isGyroscopeRecord = shaped< GyroscopeRecord >( {
+	state: ( value ): value is string => isString( value ) && '' !== value,
+	method: isText,
+	url: isText,
+	what: isText,
+	remote_addr: isText,
+	user_agent: isText,
+	status_code: isCount,
+	last_log_ts: isCount,
+	duration_ms: isCount,
+	time_ms: isCount,
+	est_ms: isCount,
+	lag_ms: isCount,
+} );
 
 /**
  * One request the model holds: a producer's record with `rid` restored from
@@ -88,6 +84,16 @@ export interface GyroscopeRequest extends GyroscopeRecord {
 	_seen?: number;
 }
 
+/** One row a snapshot serves: its request, keyed and striped by place. */
+export type GyroscopeRow = GyroscopeRequest & {
+	id: string;
+	key: string;
+	isEven: boolean;
+	struct: boolean;
+	/** The request as JSON, encoded when read and kept out of the keys. */
+	raw: string;
+};
+
 /** A control the page fills in locally, keyed by its `action`. */
 interface GyroscopeControl {
 	action?: string;
@@ -97,13 +103,12 @@ interface GyroscopeControl {
 	connectionError?: unknown;
 }
 
-/**
- * @param value A local control's VALUE.
- * @return Whether it is a control this node dispatches.
- */
-function isGyroscopeControl( value: unknown ): value is GyroscopeControl {
-	return isRecord( value ) && optionalIs( value.action, 'string' );
-}
+/** Whether a local control's VALUE is a control this node dispatches. */
+const isGyroscopeControl = shaped< GyroscopeControl >( {
+	action: isText,
+	paused: anyValue,
+	connectionError: anyValue,
+} );
 
 /** Averaging window for the requests/second readout, in seconds. */
 const RPS_WINDOW_SEC = 10;
@@ -172,7 +177,7 @@ export class GyroscopeViewNode extends ReactBridge( Node ) {
 	/** Completions per second over the window, served as the ring's `lps`. */
 	declare rps: number;
 	/** The last snapshot, served as a ring. */
-	declare rows: Array< Record< string, unknown > >;
+	declare rows: GyroscopeRow[];
 	/** The snapshot's cap. */
 	declare maxRows: number;
 	/** Whether a snapshot keeps the rows it served. */
@@ -319,6 +324,8 @@ export class GyroscopeViewNode extends ReactBridge( Node ) {
 					key: req.rid,
 					isEven: 0 === index % 2,
 					struct: true,
+					// Types `raw`; a getter outside the keys replaces it.
+					raw: '',
 				},
 				'raw',
 				{ get: () => JSON.stringify( req ), enumerable: false }
@@ -427,7 +434,7 @@ export class GyroscopeViewNode extends ReactBridge( Node ) {
 	 * @param i Its place.
 	 * @return The row.
 	 */
-	lineAt( i: number ): Record< string, unknown > {
+	lineAt( i: number ): GyroscopeRow {
 		return this.rows[ i ];
 	}
 

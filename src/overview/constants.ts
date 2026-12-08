@@ -14,8 +14,12 @@
  */
 
 import { __ } from '@wordpress/i18n';
+import { arrayOf, isString } from '@newspack-nodes/runtime/guards';
 import { SUBJECT_PARAMS } from './detailSubject';
 import type { CSSProperties } from 'react';
+
+/** A list of text: chips, names, slots. */
+export const isStrings = arrayOf( isString );
 
 /**
  * Auto-refresh cadences for the dashboard's "Refresh:" dropdown.

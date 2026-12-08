@@ -8,10 +8,6 @@ import {
 	categoryArgs,
 	chartArgs,
 	detailArgs,
-	isChartParams,
-	isDetailParams,
-	isScopeParams,
-	isUrlsParams,
 	isValidHash,
 	isValidRequestId,
 	overviewArgs,
@@ -64,7 +60,6 @@ describe( 'urlsArgs', () => {
 
 	it( 'reads a page left undefined as the table’s question', () => {
 		const question = { ...TABLE, page: undefined };
-		expect( isUrlsParams( question ) ).toBe( true );
 		expect( urlsArgs( question ) ).toEqual( urlsArgs( TABLE ) );
 	} );
 
@@ -257,50 +252,6 @@ describe( 'the questions the overview-prefetch job answers', () => {
 				'server_chart_by_status_class',
 				'server_overview',
 			].sort()
-		);
-	} );
-} );
-
-describe( 'the question guards', () => {
-	it( 'takes the URL table’s question, and refuses one with a param of another kind', () => {
-		expect( isUrlsParams( TABLE ) ).toBe( true );
-		expect( isUrlsParams( { ...TABLE, page: 'f00d7', offset: 40 } ) ).toBe(
-			true
-		);
-		expect( isUrlsParams( { ...TABLE, paged: '3' } ) ).toBe( false );
-		expect( isUrlsParams( { ...TABLE, chips: 'method=POST' } ) ).toBe(
-			false
-		);
-		expect(
-			isUrlsParams( { ...TABLE, page: 'f00d7', offset: '40' } )
-		).toBe( false );
-		expect( isUrlsParams( { ...TABLE, page: 'f00d7' } ) ).toBe( false );
-	} );
-
-	it( 'takes a scope with or without a subject, and a chart’s question over it', () => {
-		const scope = { server: 'tui-7931.example' };
-		const subject = { field: 'page', hash: 'beef7932' };
-		expect( isScopeParams( scope ) ).toBe( true );
-		expect( isScopeParams( { ...scope, subject } ) ).toBe( true );
-		expect( isScopeParams( { ...scope, subject: { field: 'url' } } ) ).toBe(
-			false
-		);
-		expect( isScopeParams( { server: null } ) ).toBe( false );
-		const chart = { ...scope, breakdown: 'method', then: '', chips: [] };
-		expect( isChartParams( chart ) ).toBe( true );
-		expect( isChartParams( { ...chart, then: null } ) ).toBe( false );
-	} );
-
-	it( 'takes the URL window’s question only with its subject', () => {
-		const question = {
-			subject: { field: 'url', hash: 'cafe7933' },
-			server: '',
-			buckets: '',
-			chips: [ 'method=GET' ],
-		};
-		expect( isDetailParams( question ) ).toBe( true );
-		expect( isDetailParams( { ...question, subject: null } ) ).toBe(
-			false
 		);
 	} );
 } );

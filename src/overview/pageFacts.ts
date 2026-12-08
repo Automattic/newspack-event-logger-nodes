@@ -14,7 +14,8 @@
 
 import type { Subject } from './detailSubject';
 import type { RequestDetail } from './requestDetail';
-import type { PageRow, UrlDetail, UrlsAnswer } from './sources';
+import type { PageRow, UrlsAnswer } from './questions';
+import type { UrlDetail } from './sources';
 
 /**
  * The number, or the fallback. Pass `null` where "no answer yet" has to stay

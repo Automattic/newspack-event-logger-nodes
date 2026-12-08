@@ -12,9 +12,18 @@
  * A prompt longer than this stops being a link and starts being a payload. The
  * budget counts percent-encoded characters, which is what the URL carries.
  */
-import { isRecord, isStringList } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isNumber,
+	isRecord,
+	isString,
+	nullable,
+	optional,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
+import type { Guard } from '@newspack-nodes/runtime/guards';
 import { escapeLt } from './pageFacts';
-import { isCount, isText } from './hooks/usePageSlot';
+import { isStrings } from './constants';
 import { bucketSpan } from './chartSlots';
 import { samplePercent } from '../rules/sampleRate';
 import type { FindingRecord } from './components/FindingList';
@@ -238,80 +247,73 @@ export type Brief =
 	| EntryBrief
 	| CategoryBrief;
 
-/** Whether a field holds what its brief reads there. */
-type Check = ( value: unknown ) => boolean;
-
-const isRecords: Check = ( value ) =>
-	Array.isArray( value ) && value.every( isRecord );
-const isRuleOrNone: Check = ( value ) => null === value || isRecord( value );
-const absentOr =
-	( fits: Check ): Check =>
-	( value ) =>
-		undefined === value || fits( value );
-const holds =
-	( checks: Record< string, Check > ): Check =>
-	( value ) =>
-		isRecord( value ) &&
-		Object.entries( checks ).every( ( [ key, fits ] ) =>
-			fits( value[ key ] )
-		);
+const isRecords = arrayOf( isRecord );
+const isRule = nullable( isRecord );
 
 /** What a URL's or a page's brief reads. */
-const URL_FIELDS: Record< string, Check > = {
-	url: isText,
-	filter: isStringList,
-	stats: holds( { count: isCount, errors: isCount } ),
+const URL_FIELDS = shaped( {
+	url: isString,
+	filter: isStrings,
+	stats: shaped( { count: isNumber, errors: isNumber } ),
 	worst_requests: isRecords,
-	rule: isRuleOrNone,
-};
+	rule: isRule,
+} );
 
 /**
  * Each subject the assembler answers, and the fields its rendering iterates
  * or formats, so a brief of another shape is refused before it is drawn.
  */
-const BRIEF_FIELDS: Record< Brief[ 'subject' ], Record< string, Check > > = {
-	request: {
-		url: isText,
+const BRIEF_FIELDS: Record< Brief[ 'subject' ], Guard< unknown > > = {
+	request: shaped( {
+		url: isString,
 		env: isRecord,
-		flame: holds( { top_level: isRecords } ),
+		flame: shaped( { top_level: isRecords } ),
 		entries: isRecords,
-		rule: isRuleOrNone,
-	},
-	overview: {
-		scope: isText,
-		filters: holds( { filter: isStringList } ),
-		stats: ( value ) =>
-			null === value ||
-			holds( {
-				urls: isCount,
-				pages: isCount,
-				requests: isCount,
-				errors: isCount,
-			} )( value ),
+		rule: isRule,
+	} ),
+	overview: shaped( {
+		scope: isString,
+		filters: shaped( { filter: isStrings } ),
+		stats: nullable(
+			shaped( {
+				urls: isNumber,
+				pages: isNumber,
+				requests: isNumber,
+				errors: isNumber,
+			} )
+		),
 		pages: isRecords,
 		categories: isRecords,
-	},
+	} ),
 	url: URL_FIELDS,
 	page: URL_FIELDS,
-	span: {
-		name: isText,
-		elsewhere: absentOr( holds( { parents: isStringList } ) ),
+	span: shaped( {
+		name: isString,
+		elsewhere: optional( shaped( { parents: isStrings } ) ),
 		siblings: isRecords,
 		subtree: isRecords,
-		url: isText,
-		rule: isRuleOrNone,
-	},
-	entry: {
+		url: isString,
+		rule: isRule,
+	} ),
+	entry: shaped( {
 		entry: isRecord,
-		span: absentOr( holds( { children: isRecords } ) ),
+		span: optional( shaped( { children: isRecords } ) ),
 		neighbours: isRecords,
-		url: isText,
-	},
-	category: { name: isText, others: isRecords },
+		url: isString,
+	} ),
+	category: shaped( { name: isString, others: isRecords } ),
 };
 
 const isSubject = ( subject: unknown ): subject is Brief[ 'subject' ] =>
-	'string' === typeof subject && Object.hasOwn( BRIEF_FIELDS, subject );
+	isString( subject ) && Object.hasOwn( BRIEF_FIELDS, subject );
+
+/** What every brief carries beside its subject's own fields. */
+const isBriefed = shaped( {
+	subject: isSubject,
+	caveat: isString,
+	findings: optional( isRecords ),
+	fetch: optional( isRecords ),
+} );
 
 /**
  * Whether an `ask` answer is a brief of a subject the assembler answers,
@@ -321,14 +323,7 @@ const isSubject = ( subject: unknown ): subject is Brief[ 'subject' ] =>
  * @return Whether it is one.
  */
 export const isBrief = ( answer: unknown ): answer is Brief =>
-	isRecord( answer ) &&
-	isSubject( answer.subject ) &&
-	holds( {
-		caveat: isText,
-		findings: absentOr( isRecords ),
-		fetch: absentOr( isRecords ),
-		...BRIEF_FIELDS[ answer.subject ],
-	} )( answer );
+	isBriefed( answer ) && BRIEF_FIELDS[ answer.subject ]( answer );
 
 /**
  * What a `<site-data>` value is. It rides on both prompts because a fence

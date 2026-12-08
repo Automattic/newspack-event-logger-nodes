@@ -15,15 +15,15 @@
  * The list's order, `?url_sort=` and `?url_order=`, is the page's own,
  * which it keeps off the bar while the window is shut.
  *
- * Four polls answer the page, in the `overview` group, at that cadence:
+ * Five polls answer the page, in the `overview` group, at that cadence:
  * `eln/overview`, the site's servers, leaderboard and owners; `eln/urls`,
- * one page of the URL table or one expanded page's shapes, with the set's
- * own totals, which the headline stats show from the table's one fetch
- * under a caption naming the stats window the server localized; `eln/chart`,
- * a chart's series by its dimensions; and `eln/categories`, the category
- * charts' totals. Three polls in the `url` group answer the URL window at the
- * same cadence: `eln/url-detail`, keyed by its subject and its own
- * narrowing, and its two charts, `eln/url-chart` and `eln/url-categories`;
+ * one page of the URL table, with the set's own totals, which the headline
+ * stats show from the table's one fetch under a caption naming the stats
+ * window the server localized; `eln/url-shapes`, one expanded page's shapes;
+ * `eln/chart`, a chart's series by its dimensions; and `eln/categories`, the
+ * category charts' totals. Three polls in the `url` group answer the URL
+ * window at the same cadence: `eln/url-detail`, keyed by its subject and its
+ * own narrowing, and its two charts, `eln/url-chart` and `eln/url-categories`;
  * each keeps nothing of another subject. A command answers the request
  * window, `eln/request-detail`, keyed by its request. Each window source
  * declares the page state it is read with, so any block on a window's layout
@@ -34,17 +34,25 @@
  */
 
 import { __, sprintf } from '@wordpress/i18n';
+import { formatCommandArgs } from '@newspack-nodes/runtime';
 import {
-	formatCommandArgs,
+	anyValue,
+	arrayOf,
+	isBoolean,
+	isNumber,
 	isRecord,
-	isStringList,
-} from '@newspack-nodes/runtime';
+	isString,
+	nullable,
+	oneOf,
+	optional,
+	recordOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import { definePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import { registerSource } from '@newspack-nodes/shared/sources';
 import { readStorage } from '@newspack-nodes/shared/utils/storage';
 import { formatGroupedCount } from '@newspack-nodes/shared/utils/formatters';
 import { serverName } from '../log-table/urlIdentity';
-import type { ModelShape } from './hooks/useModel';
 import { chipRefusal, chipsOf } from './components/BreakdownControls';
 import { linkedSubject } from './detailSubject';
 import { thenUnder, windowSpan } from './chartSlots';
@@ -61,20 +69,21 @@ import {
 	SCOPED_BREAKDOWN_OPTIONS,
 	SORT_ORDERS,
 	SUBJECT_CHIP_OPTIONS,
+	isStrings,
 	wholeMs,
 } from './constants';
 import {
 	categoryArgs,
 	chartArgs,
 	detailArgs,
-	isChartParams,
-	isDetailParams,
-	isScopeParams,
-	isUrlsParams,
+	isPageListModel,
+	isShapeListModel,
 	isValidRequestId,
 	overviewArgs,
 	urlsArgs,
 } from './questions';
+import type { UrlsAnswer, UrlsModel } from './questions';
+import { isRequestDetail } from './requestDetail';
 import breakdownBar from './blocks/breakdown-bar';
 import aggregateChart from './blocks/aggregate-chart';
 import categoryChart from './blocks/category-chart';
@@ -82,15 +91,16 @@ import profile from './blocks/profile';
 import urlTable from './blocks/url-table';
 import { URL_WINDOW_VIEWS } from './blocks/url-window';
 import { REQUEST_WINDOW_VIEWS } from './blocks/request-window';
-import { WINDOW_PARAMS, windowSubject } from './blocks/windowQuestions';
+import { windowSubject } from './blocks/windowQuestions';
+import type { WindowParams } from './blocks/windowQuestions';
 import { getQueryParam } from '@newspack-nodes/shared/utils/queryParams';
 import { SORT_FIELDS } from './UrlTable';
 import type { CompositionViews } from '@newspack-nodes/shared/composition/CompositionView';
 import type { FlameNode } from './FlameGraph';
+import type { SubjectKey } from './detailSubject';
 import type {
-	FieldKind,
 	PollSource,
-	SourceParams,
+	ValueField,
 } from '@newspack-nodes/shared/sources/registry';
 
 /** The server CI every command this page sends goes to. */
@@ -106,114 +116,58 @@ export const REFRESH_KEY = 'event-logger-refresh-interval';
 const DEFAULT_REFRESH_MS = '15000';
 
 /** No filter chips: one array, so an unset chip list never re-asks. */
-export const NO_CHIPS = [];
+export const NO_CHIPS: string[] = [];
 
 /** The URL table's question until someone moves a control. */
-const URL_PARAMS = [ 'sort', 'order', 'q', 'workers', 'paged' ];
+const URL_PARAMS = {
+	sort: isString,
+	order: isString,
+	q: isString,
+	workers: isBoolean,
+};
 
 /** The filters that narrow the charts, the URL table and the totals. */
-const FILTERS = [ 'server', 'chips', 'buckets' ];
+const FILTERS = { server: isString, chips: isStrings, buckets: isString };
 
 /**
- * A scalar key's param: the bar hands a list only to a key whose default is
- * one.
- *
- * @param raw The param.
- * @return It.
+ * @param options An option list.
+ * @return Every value it offers.
  */
-const scalarParam = ( raw: string | string[] ): string => {
-	if ( Array.isArray( raw ) ) {
-		throw new Error( 'overview: a scalar key read a list' );
-	}
-	return raw;
-};
-
-/**
- * A list key's param.
- *
- * @param raw The param.
- * @return It.
- */
-const listParam = ( raw: string | string[] ): string[] => {
-	if ( ! Array.isArray( raw ) ) {
-		throw new Error( 'overview: a list key read a scalar' );
-	}
-	return raw;
-};
-
-/**
- * A value one of `values`, else `fallback`.
- *
- * @param values   What the param may hold.
- * @param fallback What it holds otherwise.
- * @return The parse.
- */
-const oneOf =
-	(
-		values: string[],
-		fallback: string
-	): ( ( raw: string | string[] ) => string ) =>
-	( raw ) => {
-		const value = scalarParam( raw );
-		return values.includes( value ) ? value : fallback;
-	};
+const valuesOf = ( options: Array< { value: string } > ): string[] =>
+	options.map( ( option ) => option.value );
 
 /** Every dimension the chart offers. */
-const BREAKDOWNS = CHART_BREAKDOWN_OPTIONS.map( ( option ) => option.value );
+const BREAKDOWNS = valuesOf( CHART_BREAKDOWN_OPTIONS );
 
 /** Every dimension the URL window's chart offers: a URL names its host. */
-const WINDOW_BREAKDOWNS = SCOPED_BREAKDOWN_OPTIONS.map(
-	( option ) => option.value
-);
+const WINDOW_BREAKDOWNS = valuesOf( SCOPED_BREAKDOWN_OPTIONS );
+
+/** Every metric a chart plots. */
+const METRICS = valuesOf( CHART_METRIC_OPTIONS );
 
 /** The URL window chart's first dimension until someone changes it. */
 export const WINDOW_BREAKDOWN = 'status_class';
 
 /**
- * A chart's Breakdown and Then by parses over the dimensions it offers: the
- * Breakdown one of them, else `fallback`; the Then by one of them, else
- * none, and none where it repeats the Breakdown the bar names under
- * `breakdownKey`, so a link holding both reads it as none before any chart
- * asks.
+ * A chart's Then by parse: none where it repeats the Breakdown the bar names
+ * under `breakdownKey`, read over the dimensions it offers, else `fallback`,
+ * so a link holding both reads it as none before any chart asks.
  *
  * @param values       The dimensions it offers.
  * @param fallback     Its Breakdown otherwise.
  * @param breakdownKey The param its Breakdown is linked under.
- * @return The parses.
+ * @return The parse.
  */
-const chartParses = (
-	values: string[],
-	fallback: string,
-	breakdownKey: string
-): {
-	breakdown: ( raw: string | string[] ) => string;
-	then: ( raw: string | string[] ) => string;
-} => {
-	const breakdown = oneOf( values, fallback );
-	const then = oneOf( values, '' );
-	return {
-		breakdown,
-		then: ( raw ) =>
-			thenUnder(
-				breakdown( getQueryParam( breakdownKey ) ?? '' ),
-				then( raw )
-			),
+const thenParse =
+	(
+		values: string[],
+		fallback: string,
+		breakdownKey: string
+	): ( ( raw: string ) => string ) =>
+	( raw ) => {
+		const linked = getQueryParam( breakdownKey ) ?? '';
+		return thenUnder( values.includes( linked ) ? linked : fallback, raw );
 	};
-};
-
-/** The page chart's Breakdown and Then by parses. */
-const PAGE_CHART = chartParses(
-	BREAKDOWNS,
-	DEFAULT_CHART_BREAKDOWN,
-	'breakdown'
-);
-
-/** The URL window chart's Breakdown and Then by parses. */
-const WINDOW_CHART = chartParses(
-	WINDOW_BREAKDOWNS,
-	WINDOW_BREAKDOWN,
-	'url_breakdown'
-);
 
 /**
  * Chips kept where `chipRefusal()` takes them under `options`, each once.
@@ -232,117 +186,123 @@ const keptChips = (
 	return kept.length ? kept : NO_CHIPS;
 };
 
-definePageState( {
+/**
+ * A URL table page: safe, or `1e21` reaches the wire as an exponent the
+ * command refuses.
+ *
+ * @param value A value.
+ * @return Whether it is a 1-based table page.
+ */
+const isPaged = ( value: unknown ): value is number =>
+	Number.isSafeInteger( value ) && isNumber( value ) && value > 0;
+
+export const { usePageState } = definePageState( {
 	server: {
 		default: '',
+		is: isString,
 		query: 'server',
-		parse: ( raw ) => serverName( scalarParam( raw ) ),
+		parse: serverName,
 	},
 	chips: {
 		default: NO_CHIPS,
+		is: isStrings,
 		query: 'chip',
-		parse: ( raw ) => keptChips( listParam( raw ), FILTER_FIELD_OPTIONS ),
+		parse: ( raw ) => keptChips( raw, FILTER_FIELD_OPTIONS ),
 	},
-	buckets: { default: '', query: 'bucket' },
+	buckets: { default: '', is: isString, query: 'bucket' },
 	metric: {
 		default: DEFAULT_CHART_METRIC,
+		is: oneOf( ...METRICS ),
 		query: 'metric',
-		parse: oneOf(
-			CHART_METRIC_OPTIONS.map( ( option ) => option.value ),
-			DEFAULT_CHART_METRIC
-		),
 	},
 	breakdown: {
 		default: DEFAULT_CHART_BREAKDOWN,
+		is: oneOf( ...BREAKDOWNS ),
 		query: 'breakdown',
-		parse: PAGE_CHART.breakdown,
 	},
-	then: { default: '', query: 'then', parse: PAGE_CHART.then },
+	then: {
+		default: '',
+		is: oneOf( '', ...BREAKDOWNS ),
+		query: 'then',
+		parse: thenParse( BREAKDOWNS, DEFAULT_CHART_BREAKDOWN, 'breakdown' ),
+	},
 	sort: {
 		default: 'count',
+		is: oneOf( ...SORT_FIELDS ),
 		query: 'sort',
-		parse: oneOf( SORT_FIELDS, 'count' ),
 	},
-	order: {
-		default: 'desc',
-		query: 'order',
-		parse: oneOf( SORT_ORDERS, 'desc' ),
-	},
-	q: { default: '', query: 'q' },
+	order: { default: 'desc', is: oneOf( ...SORT_ORDERS ), query: 'order' },
+	q: { default: '', is: isString, query: 'q' },
 	workers: {
 		default: false,
+		is: isBoolean,
 		query: 'workers',
 		parse: ( raw ) => '1' === raw,
 		format: () => '1',
 	},
-	paged: {
-		default: 1,
-		query: 'paged',
-		// Safe, or `1e21` reaches the wire as an exponent the command refuses.
-		parse: ( raw ) => {
-			const n = Number( raw );
-			return Number.isSafeInteger( n ) && n > 0 ? n : 1;
-		},
-	},
-	url: { default: '', query: 'url', push: true },
-	page_hash: { default: '', query: 'page_hash', push: true },
+	paged: { default: 1, is: isPaged, query: 'paged', parse: Number },
+	url: { default: '', is: isString, query: 'url', push: true },
+	page_hash: { default: '', is: isString, query: 'page_hash', push: true },
 	request: {
 		default: '',
+		is: isString,
 		query: 'request',
 		push: true,
 		// Echoed into the bar and sent to the server, so only the id alphabet.
 		parse: ( raw ) => ( isValidRequestId( raw ) ? raw : '' ),
 	},
-	url_buckets: { default: '', query: 'url_bucket' },
-	// A linked window's chips are judged by the field its link keys on.
+	url_buckets: { default: '', is: isString, query: 'url_bucket' },
+	// Judged by the field a linked subject keys on; a write may land first.
 	url_chips: {
 		default: NO_CHIPS,
+		is: isStrings,
 		query: 'url_chip',
-		parse: ( raw ) =>
-			keptChips(
-				listParam( raw ),
-				SUBJECT_CHIP_OPTIONS[ linkedSubject()?.field ?? 'url' ]
-			),
+		parse: ( raw ) => {
+			const subject = linkedSubject();
+			return keptChips(
+				raw,
+				subject
+					? SUBJECT_CHIP_OPTIONS[ subject.field ]
+					: FILTER_FIELD_OPTIONS
+			);
+		},
 	},
 	url_metric: {
 		default: DEFAULT_CHART_METRIC,
+		is: oneOf( ...METRICS ),
 		query: 'url_metric',
-		parse: oneOf(
-			CHART_METRIC_OPTIONS.map( ( option ) => option.value ),
-			DEFAULT_CHART_METRIC
-		),
 	},
 	url_breakdown: {
 		default: WINDOW_BREAKDOWN,
+		is: oneOf( ...WINDOW_BREAKDOWNS ),
 		query: 'url_breakdown',
-		parse: WINDOW_CHART.breakdown,
 	},
-	url_then: { default: '', query: 'url_then', parse: WINDOW_CHART.then },
+	url_then: {
+		default: '',
+		is: oneOf( '', ...WINDOW_BREAKDOWNS ),
+		query: 'url_then',
+		parse: thenParse(
+			WINDOW_BREAKDOWNS,
+			WINDOW_BREAKDOWN,
+			'url_breakdown'
+		),
+	},
 	refresh: {
 		default:
 			DASHBOARD_REFRESH_OPTIONS.find(
 				( option ) => option.value === readStorage( REFRESH_KEY )
 			)?.value ?? DEFAULT_REFRESH_MS,
+		is: oneOf( ...valuesOf( DASHBOARD_REFRESH_OPTIONS ) ),
 	},
 } );
 
-/**
- * A figure: a number as `format` shows it, and one that has not arrived as
- * absent, because a plausible zero beside a real total reads as a
- * measurement.
- *
- * @param label  The tile's caption.
- * @param format How a number shows.
- * @return The field.
- */
-const figure = (
-	label: string,
-	format: ( n: number ) => string
-): { label: string; kind: FieldKind; format: ( n: unknown ) => string } => ( {
-	label,
-	kind: 'value',
-	format: ( n ) => ( 'number' === typeof n ? format( n ) : '—' ),
-} );
+/** A key the page's state declares. */
+type PageKey = Parameters< typeof usePageState >[ 0 ];
+
+/** A key's value, as its guard reads it, and its setter. */
+export type PageSlot< K extends PageKey > = ReturnType<
+	typeof usePageState< K >
+>;
 
 /**
  * A rate in requests a second.
@@ -366,25 +326,17 @@ const megabytes = ( n: number ): string => `${ n.toFixed( 1 ) }MB`;
  * @param n The peak.
  * @return Whether it was sampled.
  */
-const sampled = ( n: number ): boolean => n > 0;
+const sampled = ( n: number | null ): boolean => null !== n && n > 0;
 
 /**
- * Each answer whole, an envelope a block reads its answer from: an answer
- * that is null is still an answer, which a block shows as empty rather than
- * as loading.
+ * A poll's answer whole, in an envelope, because an answer that is null is
+ * still an answer, which a block shows as empty rather than as loading. The
+ * poll's model guard then reads it, and refuses one misshapen.
  *
  * @param answer The command's answer.
- * @return The model.
+ * @return Its envelope.
  */
-const answered = ( answer: unknown ): { data: unknown } => ( {
-	data: answer ?? null,
-} );
-
-/**
- * A page-state key's value, as its declaration here parses it, and its
- * setter, taking a value or an updater of the value held.
- */
-export type PageSlot< T > = [ T, ( next: T | ( ( held: T ) => T ) ) => void ];
+const answered = ( answer: unknown ) => ( { data: answer ?? null } );
 
 /**
  * The `query` command's answer, `answer_query()`: each row positional in
@@ -526,275 +478,190 @@ export type UrlDetailModel = {
 	data: UrlDetail | null;
 };
 
+/** One owner's time per request, as `owner_board()` lists it. */
+const isOwnerRow = shaped< AverageOwnerRow >( {
+	owner: isString,
+	ms_per_request: isNumber,
+	share: isNumber,
+	calls_per_request: isNumber,
+} );
+
+/** `answer_query()`'s answer: its rows positional, under `columns`. */
+const isQueryAnswer = shaped< QueryAnswer >( {
+	as_of: isNumber,
+	source: isString,
+	table: isString,
+	columns: isStrings,
+	rows: arrayOf( arrayOf( anyValue ) ),
+	groups: nullable( isNumber ),
+	available: isBoolean,
+	filters: shaped< QueryAnswer[ 'filters' ] >( {
+		filter: recordOf( isStrings ),
+		bucket: isString,
+		search: isString,
+	} ),
+} );
+
 /**
- * A listed row's measures, `measured()`: each mean and extreme null where
- * nothing was measured.
+ * A guard of a tuple of `length` numbers.
+ *
+ * @param length How many numbers the tuple holds.
+ * @return Whether a value is that tuple.
  */
-export interface UrlMeasures {
-	count: number;
-	timed_count: number;
-	count_2xx: number;
-	count_3xx: number;
-	count_4xx: number;
-	count_5xx: number;
-	errors: number;
-	sum_ms: number;
-	min_ms: number | null;
-	max_ms: number | null;
-	sum_peak_mb: number;
-	max_peak_mb: number | null;
-	worker: boolean;
-	last_updated: number;
-	avg_ms: number | null;
-	avg_peak_mb: number | null;
+const isNumbers =
+	< T extends number[] >( length: T[ 'length' ] ) =>
+	( value: unknown ): value is T =>
+		Array.isArray( value ) &&
+		length === value.length &&
+		value.every( isNumber );
+
+/** A category leaderboard, `leaderboard()`, `[]` for an empty map. */
+const isLeaderboard = shaped< Leaderboard >( {
+	count: isNumber,
+	total_time: nullable( isNumber ),
+	avg_ms: nullable( isNumber ),
+	categories: recordOf(
+		shaped< LeaderboardCategory >( {
+			time: nullable( isNumber ),
+			count: nullable( isNumber ),
+			samples: isNumber,
+			entries: recordOf( isNumbers< [ number, number, number ] >( 3 ) ),
+		} )
+	),
+} );
+
+/** `answer_overview()`'s answer. */
+const isOverviewAnswer = shaped< OverviewAnswer >( {
+	as_of: isNumber,
+	totals: nullable(
+		shaped< NonNullable< OverviewAnswer[ 'totals' ] > >( {
+			requests: isNumber,
+			timed: isNumber,
+			avg_ms: nullable( isNumber ),
+			avg_peak_mb: nullable( isNumber ),
+			errors: isNumber,
+			urls: isNumber,
+		} )
+	),
+	slots: isStrings,
+	servers: isStrings,
+	leaderboard: isLeaderboard,
+	owners: arrayOf( isOwnerRow ),
+	available: isBoolean,
+} );
+
+/**
+ * Whether a value is a flame node, every child one too.
+ *
+ * @param value A value.
+ * @return Whether it is a flame.
+ */
+function isFlameNode( value: unknown ): value is FlameNode {
+	return isFlame( value );
 }
 
-/**
- * A page row, `page_rows()`: `hash` names its one URL, null where it folds
- * several.
- */
-export type PageRow = {
-	page_hash: string;
-	page: string;
-	server: string;
-	shapes: number;
-	hash: string | null;
-	url: string;
-} & UrlMeasures;
+/** A flame node's fields, `display_flame()`'s and the fold's. */
+const isFlame = shaped< FlameNode >( {
+	name: isString,
+	value: isNumber,
+	children: optional( arrayOf( isFlameNode ) ),
+	t: optional( nullable( isNumber ) ),
+	t_end: optional( nullable( isNumber ) ),
+	n: optional( nullable( isNumber ) ),
+	n_end: optional( nullable( isNumber ) ),
+	k: optional( isString ),
+	l: optional( isString ),
+	count: optional( isNumber ),
+	merged: optional( isBoolean ),
+	max: optional( isNumber ),
+	shapes: optional( recordOf( isNumbers< [ number, number ] >( 2 ) ) ),
+	i: optional( isNumber ),
+	message: optional( isString ),
+	spacer: optional( isBoolean ),
+} );
 
-/** A URL row of one page's listing, `url_rows()`. */
-export type UrlRow = { hash: string; url: string } & UrlMeasures;
-
-/**
- * The `urls` command's answer, `url_reply()`: page rows, or one page's URL
- * rows under `--page`, the set's totals, null where the stats did not open,
- * and the set as applied.
- */
-export interface UrlsAnswer {
-	as_of: number;
-	data: Array< PageRow | UrlRow >;
-	rows: number;
-	totals: {
-		urls: number;
-		pages: number;
-		requests: number;
-		avg_ms: number | null;
-		avg_peak_mb: number | null;
-		requests_per_second: number;
-		errors: number;
-	} | null;
-	slowest: Array< PageRow | UrlRow >;
-	filters: {
-		server: string;
-		page: string;
-		search: string;
-		filter: string[];
-		include_workers: boolean;
-		bucket: string;
-	};
-	limit: number;
-	offset: number;
-	available: boolean;
-}
-
-/** The `urls` answer less `limit`, which this page's own args set. */
-type UrlsReply = Omit< UrlsAnswer, 'limit' >;
-
-/** `eln/urls`'s model, its `urls` answer less `limit`. */
-export interface UrlsModel {
-	data: UrlsReply | null;
-}
-
-/**
- * Whether an answer is the `urls` envelope less `limit`: its lists, counts,
- * totals and filters of their kinds, each row an object. A row's fields are
- * `url_reply()`'s contract, which `PerformanceCITest` holds.
- *
- * @param answer The command's answer, less `limit`.
- * @return Whether it is one.
- */
-const isUrlsReply = ( answer: unknown ): answer is UrlsReply =>
-	isRecord( answer ) &&
-	Array.isArray( answer.data ) &&
-	answer.data.every( isRecord ) &&
-	Array.isArray( answer.slowest ) &&
-	answer.slowest.every( isRecord ) &&
-	'number' === typeof answer.rows &&
-	'number' === typeof answer.offset &&
-	( null === answer.totals || isRecord( answer.totals ) ) &&
-	isRecord( answer.filters );
-
-/**
- * Whether an answer is `answer_query()`'s: its columns named, each row a
- * list, and the selection it read.
- *
- * @param answer The command's answer.
- * @return Whether it is one.
- */
-const isQueryAnswer = ( answer: unknown ): answer is QueryAnswer =>
-	isRecord( answer ) &&
-	isStringList( answer.columns ) &&
-	Array.isArray( answer.rows ) &&
-	answer.rows.every( Array.isArray ) &&
-	isRecord( answer.filters ) &&
-	'string' === typeof answer.filters.bucket;
-
-/**
- * Whether an answer is `answer_overview()`'s: its names listed, its
- * leaderboard and owner rows of their kinds.
- *
- * @param answer The command's answer.
- * @return Whether it is one.
- */
-const isOverviewAnswer = ( answer: unknown ): answer is OverviewAnswer =>
-	isRecord( answer ) &&
-	isStringList( answer.servers ) &&
-	isStringList( answer.slots ) &&
-	isRecord( answer.leaderboard ) &&
-	Array.isArray( answer.owners ) &&
-	answer.owners.every( isRecord ) &&
-	( null === answer.totals || isRecord( answer.totals ) ) &&
-	'boolean' === typeof answer.available;
-
-/**
- * Whether an answer is `dump_url`'s: its stats, its request rows, and its
- * flame, profile and owners, each null or of its kind.
- *
- * @param answer The command's answer.
- * @return Whether it is one.
- */
-export const isUrlDetail = ( answer: unknown ): answer is UrlDetail =>
-	isRecord( answer ) &&
-	isRecord( answer.stats ) &&
-	Array.isArray( answer.requests ) &&
-	answer.requests.every( isRecord ) &&
-	'boolean' === typeof answer.requests_capped &&
-	( null === answer.aggregate_flame || isRecord( answer.aggregate_flame ) ) &&
-	'boolean' === typeof answer.flame_cut &&
-	( null === answer.aggregate_profiles ||
-		isRecord( answer.aggregate_profiles ) ) &&
-	Array.isArray( answer.aggregate_owners ) &&
-	answer.aggregate_owners.every( isRecord );
-
-/**
- * The shape of an `answered` model: its answer null or passing `fits`, and
- * a refusal naming the command.
- *
- * @param fits    The answer's guard.
- * @param refusal The error a model failing it reads as.
- * @return The shape.
- */
-const answeredShape = < A >(
-	fits: ( answer: unknown ) => answer is A,
-	refusal: () => string
-): ModelShape< { data: A | null } > => ( {
-	fits: ( model ): model is { data: A | null } =>
-		isRecord( model ) && ( null === model.data || fits( model.data ) ),
-	refusal,
+/** `dump_url`'s answer: `subject_stats()`, `url_requests()` and the rest. */
+export const isUrlDetail = shaped< UrlDetail >( {
+	stats: shaped< UrlDetail[ 'stats' ] >( {
+		hash: isString,
+		url: isString,
+		count: isNumber,
+		avg_ms: nullable( isNumber ),
+		min_ms: nullable( isNumber ),
+		max_ms: nullable( isNumber ),
+		p50_ms: nullable( isNumber ),
+		p95_ms: nullable( isNumber ),
+		p99_ms: nullable( isNumber ),
+		avg_peak_mb: nullable( isNumber ),
+		max_peak_mb: nullable( isNumber ),
+		last_updated: nullable( isNumber ),
+		errors: isNumber,
+		error_rate: nullable( isNumber ),
+		requests_per_second: isNumber,
+	} ),
+	requests: arrayOf(
+		shaped< UrlRequest >( {
+			rid: isString,
+			timestamp: isNumber,
+			duration_ms: nullable( isNumber ),
+			finished_at: isNumber,
+			status_code: nullable( isNumber ),
+			peak_mb: isNumber,
+			method: isString,
+			error_status: isString,
+		} )
+	),
+	requests_capped: isBoolean,
+	aggregate_flame: nullable( isFlameNode ),
+	flame_cut: isBoolean,
+	aggregate_profiles: nullable( isLeaderboard ),
+	aggregate_owners: arrayOf( isOwnerRow ),
 } );
 
 /** A chart source's model, its `query` answer. */
-export const CHART_MODEL: ModelShape< ChartModel > = answeredShape(
-	isQueryAnswer,
-	() =>
-		__(
-			'query answered in a shape this page does not read.',
-			'newspack-event-logger-nodes'
-		)
-);
+export const isChartModel = shaped< ChartModel >( {
+	data: nullable( isQueryAnswer ),
+} );
 
 /** `eln/overview`'s model, its `overview` answer. */
-export const OVERVIEW_MODEL: ModelShape< OverviewModel > = answeredShape(
-	isOverviewAnswer,
-	() =>
-		__(
-			'overview answered in a shape this page does not read.',
-			'newspack-event-logger-nodes'
-		)
-);
+export const isOverviewModel = shaped< OverviewModel >( {
+	data: nullable( isOverviewAnswer ),
+} );
 
 /** `eln/url-detail`'s model, its `dump_url` answer. */
-export const URL_DETAIL_MODEL: ModelShape< UrlDetailModel > = answeredShape(
-	isUrlDetail,
-	() =>
-		__(
-			'dump_url answered a record this page does not read.',
-			'newspack-event-logger-nodes'
-		)
-);
+export const isUrlDetailModel = shaped< UrlDetailModel >( {
+	data: nullable( isUrlDetail ),
+} );
 
-/** `eln/urls`'s model, its `urls` answer less `limit`. */
-export const URLS_MODEL: ModelShape< UrlsModel > = answeredShape(
-	isUrlsReply,
-	() =>
-		__(
-			'urls answered in a shape this page does not read.',
-			'newspack-event-logger-nodes'
-		)
-);
+/** The params every URL window source is read with: its subject's. */
+const WINDOW_PARAMS = { url: isString, page_hash: isString, server: isString };
 
 /**
  * The subject a window's source is read for, so its model never stands in
  * for another subject's.
  *
- * @param params The params.
+ * @param params The params, `url` and `page_hash` among them.
  * @return `<field>:<hash>`, or '' for none a command may carry.
  */
-const subjectScope = ( params: SourceParams ): string => {
-	if ( ! isRecord( params ) ) {
-		throw new Error( 'overview: source params malformed' );
-	}
+const subjectScope = ( params: WindowParams ): string => {
 	const subject = windowSubject( params );
 	return subject?.valid ? `${ subject.field }:${ subject.hash }` : '';
 };
 
-/** Whether a source's params are the params a question reads. */
-type ParamsGuard< P extends object > = ( params: object ) => params is P;
-
-/**
- * A source's args from a question over params of the shape it reads. The
- * page builds every source's params, so any other shape is a defect here.
- *
- * @param fits Whether params are the params the question reads.
- * @param ask  The question's args.
- * @return The source's args.
- */
-const asked =
-	< P extends object >(
-		fits: ParamsGuard< P >,
-		ask: ( params: P ) => string[]
-	): ( ( params: SourceParams ) => string[] ) =>
-	( params ) => {
-		if ( ! fits( params ) ) {
-			throw new Error( 'overview: source params malformed' );
-		}
-		return ask( params );
-	};
-
 /**
  * A window source's question, asking nothing without a subject.
  *
- * @param fits     Whether a question is the one `ask` reads.
- * @param ask      The question's args.
- * @param question The question, from the params and the subject.
+ * @param ask The question's args, from the params and the subject.
  * @return The source's args.
  */
-const ofSubject = < P extends object >(
-	fits: ParamsGuard< P >,
-	ask: ( question: P ) => string[],
-	question: ( params: Record< string, unknown > ) => object
-): ( ( params: SourceParams ) => string[] | null ) => {
-	const args = asked( fits, ask );
-	return ( params ) => {
-		if ( ! isRecord( params ) ) {
-			throw new Error( 'overview: source params malformed' );
-		}
+const ofSubject =
+	< P extends WindowParams >(
+		ask: ( params: P, subject: SubjectKey ) => string[]
+	): ( ( params: P ) => string[] | null ) =>
+	( params ) => {
 		const subject = windowSubject( params );
-		return subject?.valid
-			? args( { subject, ...question( params ) } )
-			: null;
+		return subject?.valid ? ask( params, subject ) : null;
 	};
-};
 
 /** What every poll on the page declares beside its question. */
 const POLL: Pick<
@@ -813,10 +680,46 @@ registerSource( 'eln/overview', {
 	label: __( 'Performance overview', 'newspack-event-logger-nodes' ),
 	group: GROUPS.overview,
 	command: 'overview',
-	args: asked( isScopeParams, overviewArgs ),
+	args: overviewArgs,
 	transform: answered,
-	params: [ 'server' ],
+	params: { server: isString },
+	model: isOverviewModel,
 } );
+
+/** A figure's number: absent, null, until it arrives. */
+type Figure = number | null;
+
+/** The keys of `T` holding a figure. */
+type FigureKey< T > = {
+	[ K in keyof T ]-?: T[ K ] extends Figure ? K : never;
+}[ keyof T ];
+
+/**
+ * A figure: a number as `format` shows it, and one that has not arrived as
+ * absent, because a plausible zero beside a real total reads as a
+ * measurement.
+ *
+ * @param value  The figure, from the model.
+ * @param label  The tile's caption.
+ * @param format How a number shows.
+ * @param shown  Whether it shows at all.
+ * @return The field.
+ */
+const figure = < M >(
+	value: ( model: M ) => Figure,
+	label: string,
+	format: ( n: number ) => string,
+	shown?: ( n: Figure ) => boolean
+): ValueField< M, Figure > => ( {
+	kind: 'value',
+	label,
+	value,
+	format: ( n ) => ( null === n ? '—' : format( n ) ),
+	...( shown && { shown } ),
+} );
+
+/** The `urls` set's totals. */
+type Totals = NonNullable< UrlsAnswer[ 'totals' ] >;
 
 /**
  * A headline figure: one of the `urls` totals, under its long label.
@@ -828,29 +731,26 @@ registerSource( 'eln/overview', {
  * @return The field.
  */
 const total = (
-	key: string,
+	key: FigureKey< Totals >,
 	label: string,
 	format: ( n: number ) => string,
-	shown?: ( n: number ) => boolean
-) => ( {
-	...figure( label, format ),
-	value: ( model: unknown ) =>
-		isRecord( model ) &&
-		isRecord( model.data ) &&
-		isRecord( model.data.totals )
-			? model.data.totals[ key ]
-			: undefined,
-	...( shown && { shown } ),
-} );
+	shown?: ( n: Figure ) => boolean
+) =>
+	figure< UrlsModel >(
+		( model ) => model.data?.totals?.[ key ] ?? null,
+		label,
+		format,
+		shown
+	);
 
-registerSource( 'eln/urls', {
+/** What the URL table's and an expanded page's question share. */
+const URLS_SOURCE = {
 	...POLL,
-	label: __( 'Pages', 'newspack-event-logger-nodes' ),
 	group: GROUPS.overview,
 	command: 'urls',
-	args: asked( isUrlsParams, urlsArgs ),
+	args: urlsArgs,
 	// The envelope less `limit`, which this page's own args set.
-	transform: ( answer ) =>
+	transform: ( answer: unknown ) =>
 		answered(
 			isRecord( answer )
 				? Object.fromEntries(
@@ -860,7 +760,13 @@ registerSource( 'eln/urls', {
 				  )
 				: answer
 		),
-	params: [ ...FILTERS, ...URL_PARAMS ],
+};
+
+registerSource( 'eln/urls', {
+	...URLS_SOURCE,
+	label: __( 'Pages', 'newspack-event-logger-nodes' ),
+	params: { ...FILTERS, ...URL_PARAMS, paged: isPaged },
+	model: isPageListModel,
 	caption: () => {
 		const { window: buckets } = composedPage();
 		if ( 'number' !== typeof buckets ) {
@@ -910,13 +816,30 @@ registerSource( 'eln/urls', {
 	},
 } );
 
+registerSource( 'eln/url-shapes', {
+	...URLS_SOURCE,
+	label: __( 'Page shapes', 'newspack-event-logger-nodes' ),
+	params: { ...FILTERS, ...URL_PARAMS, page: isString, offset: isNumber },
+	model: isShapeListModel,
+} );
+
+/** The chart's question. */
+const CHART_PARAMS = {
+	server: isString,
+	chips: isStrings,
+	breakdown: isString,
+	then: isString,
+};
+
 registerSource( 'eln/chart', {
 	...POLL,
 	label: __( 'Request chart', 'newspack-event-logger-nodes' ),
 	group: GROUPS.overview,
 	command: 'query',
-	args: asked( isChartParams, chartArgs ),
+	args: chartArgs,
 	transform: answered,
+	params: CHART_PARAMS,
+	model: isChartModel,
 } );
 
 registerSource( 'eln/categories', {
@@ -924,10 +847,14 @@ registerSource( 'eln/categories', {
 	label: __( 'Category chart', 'newspack-event-logger-nodes' ),
 	group: GROUPS.overview,
 	command: 'query',
-	args: asked( isScopeParams, categoryArgs ),
+	args: categoryArgs,
 	transform: answered,
-	params: [ 'server' ],
+	params: { server: isString },
+	model: isChartModel,
 } );
+
+/** `dump_url`'s stats. */
+type UrlStats = UrlDetail[ 'stats' ];
 
 /**
  * A URL window's header figure: one of `dump_url`'s stats, under the short
@@ -940,34 +867,35 @@ registerSource( 'eln/categories', {
  * @return The field.
  */
 const windowFigure = (
-	key: string,
+	key: FigureKey< UrlStats >,
 	label: string,
 	format: ( n: number ) => string,
-	shown?: ( n: number ) => boolean
-) => ( {
-	...figure( label, format ),
-	value: ( model: unknown ) =>
-		isRecord( model ) &&
-		isRecord( model.data ) &&
-		isRecord( model.data.stats )
-			? model.data.stats[ key ]
-			: undefined,
-	...( shown && { shown } ),
-} );
+	shown?: ( n: Figure ) => boolean
+) =>
+	figure< UrlDetailModel >(
+		( model ) => model.data?.stats[ key ] ?? null,
+		label,
+		format,
+		shown
+	);
 
 registerSource( 'eln/url-detail', {
 	...POLL,
 	label: __( 'URL detail', 'newspack-event-logger-nodes' ),
 	group: GROUPS.url,
 	command: 'dump_url',
-	args: ofSubject( isDetailParams, detailArgs, ( params ) => ( {
-		server: params.server,
-		buckets: params.url_buckets,
-		chips: params.url_chips,
-	} ) ),
+	args: ofSubject( ( params, subject ) =>
+		detailArgs( {
+			subject,
+			server: params.server,
+			buckets: params.url_buckets,
+			chips: params.url_chips,
+		} )
+	),
 	transform: answered,
 	scope: subjectScope,
-	params: [ ...WINDOW_PARAMS, 'url_buckets', 'url_chips' ],
+	params: { ...WINDOW_PARAMS, url_buckets: isString, url_chips: isStrings },
+	model: isUrlDetailModel,
 	fields: {
 		requests_per_second: windowFigure(
 			'requests_per_second',
@@ -1018,15 +946,24 @@ registerSource( 'eln/url-chart', {
 	label: __( 'URL request chart', 'newspack-event-logger-nodes' ),
 	group: GROUPS.url,
 	command: 'query',
-	args: ofSubject( isChartParams, chartArgs, ( params ) => ( {
-		server: params.server,
-		chips: params.url_chips,
-		breakdown: params.url_breakdown,
-		then: params.url_then,
-	} ) ),
+	args: ofSubject( ( params, subject ) =>
+		chartArgs( {
+			subject,
+			server: params.server,
+			chips: params.url_chips,
+			breakdown: params.url_breakdown,
+			then: params.url_then,
+		} )
+	),
 	transform: answered,
 	scope: subjectScope,
-	params: [ ...WINDOW_PARAMS, 'url_chips', 'url_breakdown', 'url_then' ],
+	params: {
+		...WINDOW_PARAMS,
+		url_chips: isStrings,
+		url_breakdown: isString,
+		url_then: isString,
+	},
+	model: isChartModel,
 } );
 
 registerSource( 'eln/url-categories', {
@@ -1034,12 +971,13 @@ registerSource( 'eln/url-categories', {
 	label: __( 'URL category chart', 'newspack-event-logger-nodes' ),
 	group: GROUPS.url,
 	command: 'query',
-	args: ofSubject( isScopeParams, categoryArgs, ( params ) => ( {
-		server: params.server,
-	} ) ),
+	args: ofSubject( ( { server }, subject ) =>
+		categoryArgs( { server, subject } )
+	),
 	transform: answered,
 	scope: subjectScope,
 	params: WINDOW_PARAMS,
+	model: isChartModel,
 } );
 
 registerSource( 'eln/request-detail', {
@@ -1048,18 +986,12 @@ registerSource( 'eln/request-detail', {
 	group: GROUPS.request,
 	ci: SERVER,
 	command: 'dump_request',
-	args: ( params ) => {
-		const request = isRecord( params ) ? params.request : null;
-		return isValidRequestId( request )
-			? formatCommandArgs( [ request ] )
-			: null;
-	},
+	args: ( { request } ) =>
+		isValidRequestId( request ) ? formatCommandArgs( [ request ] ) : null,
 	// Each request's record stands for its own request alone.
-	scope: ( params ) =>
-		isRecord( params ) && 'string' === typeof params.request
-			? params.request
-			: '',
-	params: [ 'request' ],
+	scope: ( { request } ) => request,
+	params: { request: isString },
+	model: isRequestDetail,
 } );
 
 /** Every block the Performance page and its windows may hold, by block name. */

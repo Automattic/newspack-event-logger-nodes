@@ -172,9 +172,24 @@ describe( 'logColumns', () => {
 	it( 'keeps the declared order, which is the table order', () => {
 		expect(
 			Object.keys(
-				logColumns( { user_agent: {}, rid: {}, remote_addr: {} } )
+				logColumns( {
+					user_agent: {},
+					rid: {},
+					remote_addr: {},
+				} )
 			)
 		).toEqual( [ 'user_agent', 'rid', 'remote_addr' ] );
+	} );
+} );
+
+describe( 'a logColumns cell', () => {
+	it( 'is the stream’s own cell, handed the row its view shapes', () => {
+		const cell = ( row ) => ridCell( row.rid );
+		const columns = logColumns( { rid: { cell } } );
+		expect( columns.rid.cell ).toBe( cell );
+		expect(
+			draw( columns.rid.cell( { rid: 'kea-8033' } ) ).textContent
+		).toBe( 'kea-8033' );
 	} );
 } );
 

@@ -1,13 +1,19 @@
 /**
  * A Performance block reads the page it stands on through the guard for its
  * kind: the page body's subjects, or a window's opener, sort and reveal ref.
- * A page value missing what its kind provides throws, naming the kind.
+ * A page value missing what its kind provides throws.
  */
 
 let mockPage = {};
 
 jest.mock( '@newspack-nodes/shared/composition/page', () => ( {
-	usePage: () => mockPage,
+	// As the substrate reads: a page its guard refuses throws.
+	usePage: ( guard ) => {
+		if ( ! guard( mockPage ) ) {
+			throw new Error( 'usePage(): the page is not one its guard reads' );
+		}
+		return mockPage;
+	},
 } ) );
 
 import { renderHook } from '../../test-helpers/renderHook';
@@ -59,13 +65,13 @@ test( 'a window reads its opener, sort and reveal ref off its page', () => {
 test( 'the page body throws under a page that names no subjects', () => {
 	mockPage = WINDOW;
 	expect( quietly( usePerformancePage ) ).toThrow(
-		'performancePageData: no Performance page stands'
+		'usePage(): the page is not one its guard reads'
 	);
 } );
 
 test( 'a window throws under a page missing its reveal ref', () => {
 	mockPage = { ...WINDOW, revealRef: undefined };
 	expect( quietly( useWindowPage ) ).toThrow(
-		'performancePageData: no window page stands'
+		'usePage(): the page is not one its guard reads'
 	);
 } );

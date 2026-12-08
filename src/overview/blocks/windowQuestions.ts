@@ -8,14 +8,14 @@
 
 import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { asString, isStringList } from '@newspack-nodes/runtime';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
-import { sourceDeclaration } from '@newspack-nodes/shared/sources';
+import { usePageStateValue } from '@newspack-nodes/shared/composition/page/pageState';
+import { sourceDeclaration, useSource } from '@newspack-nodes/shared/sources';
+import { paramKeys } from '@newspack-nodes/shared/sources/registry';
+import type { SourceParams } from '@newspack-nodes/shared/sources/registry';
 import { answerSlots } from '../chartSlots';
 import { subjectOfLink } from '../detailSubject';
 import type { SubjectKey } from '../detailSubject';
-import { useModel } from '../hooks/useModel';
-import { CHART_MODEL, URL_DETAIL_MODEL } from '../sources';
+import { isChartModel, isUrlDetailModel, usePageState } from '../sources';
 import type { QueryAnswer, UrlDetail, UrlDetailModel } from '../sources';
 import { isValidHash } from '../questions';
 import {
@@ -23,14 +23,17 @@ import {
 	spliceFoldedSpans,
 } from '../utils/logEntryUtils';
 import type { IndentedEntries } from '../utils/logEntryUtils';
-import { REQUEST_DETAIL_MODEL } from '../requestDetail';
+import { isRequestDetail } from '../requestDetail';
 import type { RequestDetail } from '../requestDetail';
 
-/** The page state every URL window source is read with: its subject's. */
-export const WINDOW_PARAMS = [ 'url', 'page_hash', 'server' ];
+/** What names a window's subject: its URL's hash or its page's. */
+export interface WindowParams {
+	url: string;
+	page_hash: string;
+}
 
-/** A read that asks nothing, for a window not yet open or not yet settled. */
-const SHUT = {};
+/** A window not yet open or not yet settled names nothing, so asks nothing. */
+const SHUT = { url: '', page_hash: '', request: '' };
 
 /**
  * Each chart answer's buckets, derived once however many blocks and mounts
@@ -59,39 +62,48 @@ function slotsOf( answer: QueryAnswer | null ): string[] | null {
 
 /**
  * A window source's params: each page-state key its declaration names, so
- * what a window reads it with is what a shared block on the layout reads.
+ * what a window reads it with is what a shared block on the layout reads,
+ * its subject named only while the window asks.
  *
  * @param source A window source.
+ * @param asking Whether the window asks.
  * @return Key => value.
  */
-function useWindowParams( source: string ): Record< string, unknown > {
-	const keys = sourceDeclaration( source ).params;
-	if ( ! keys ) {
-		throw new Error( `windowQuestions: ${ source } names no params` );
-	}
-	const params: Record< string, unknown > = {};
-	for ( const key of keys ) {
+function useWindowParams( source: string, asking: boolean ): SourceParams {
+	const params: SourceParams = {};
+	for ( const key of paramKeys( sourceDeclaration( source ) ) ) {
 		// eslint-disable-next-line react-hooks/rules-of-hooks -- keys fixed per source
-		params[ key ] = usePageState( key )[ 0 ];
+		params[ key ] = usePageStateValue( key );
 	}
-	return params;
+	return asking ? params : { ...params, ...SHUT };
 }
 
 /**
  * The subject a window source's params name, and whether a command may
  * carry its hash; null for none.
  *
- * @param params The params, `url` and `page_hash` among them.
+ * @param params The params naming it.
  * @return The subject.
  */
 export function windowSubject(
-	params: Record< string, unknown >
+	params: WindowParams
 ): ( SubjectKey & { valid: boolean } ) | null {
-	const subject = subjectOfLink(
-		asString( params.url ),
-		asString( params.page_hash )
-	);
+	const subject = subjectOfLink( params.url, params.page_hash );
 	return subject && { ...subject, valid: isValidHash( subject.hash ) };
+}
+
+/**
+ * The subject page state names.
+ *
+ * @return It, as `windowSubject()` reads it.
+ */
+function useSubject() {
+	const [ url ] = usePageState( 'url' );
+	const [ page ] = usePageState( 'page_hash' );
+	return useMemo(
+		() => windowSubject( { url, page_hash: page } ),
+		[ url, page ]
+	);
 }
 
 /**
@@ -108,14 +120,14 @@ export function useUrlDetail( asking: boolean = true ): {
 	loading: boolean;
 	error: string | null;
 } {
-	const params = useWindowParams( 'eln/url-detail' );
-	const read = useModel(
+	const read = useSource(
 		'eln/url-detail',
-		asking ? params : SHUT,
-		URL_DETAIL_MODEL
+		useWindowParams( 'eln/url-detail', asking ),
+		isUrlDetailModel
 	);
 	const { model } = read;
-	const badHash = asking && false === windowSubject( params )?.valid;
+	const subject = useSubject();
+	const badHash = asking && false === subject?.valid;
 	return useMemo(
 		() => ( {
 			model: badHash ? null : model,
@@ -138,31 +150,21 @@ export function useUrlDetail( asking: boolean = true ): {
  * @return The chart.
  */
 export function useUrlChart( asking: boolean ) {
-	const params = useWindowParams( 'eln/url-chart' );
-	const { model, loading, error } = useModel(
+	const { model, loading, error } = useSource(
 		'eln/url-chart',
-		asking ? params : SHUT,
-		CHART_MODEL
+		useWindowParams( 'eln/url-chart', asking ),
+		isChartModel
 	);
 	const answer = model?.data ?? null;
-	const {
-		url_breakdown: breakdown,
-		url_then: thenBy,
-		url_chips: chips,
-	} = params;
-	if (
-		'string' !== typeof breakdown ||
-		'string' !== typeof thenBy ||
-		! isStringList( chips )
-	) {
-		throw new Error( 'windowQuestions: eln/url-chart params malformed' );
-	}
+	const [ breakdown ] = usePageState( 'url_breakdown' );
+	const [ thenBy ] = usePageState( 'url_then' );
+	const [ chips ] = usePageState( 'url_chips' );
 	const chart = useMemo(
 		() => ( { breakdown, thenBy, chips } ),
 		[ breakdown, thenBy, chips ]
 	);
 	return {
-		subject: windowSubject( params ),
+		subject: useSubject(),
 		chart,
 		answer,
 		slots: slotsOf( answer ),
@@ -179,11 +181,10 @@ export function useUrlChart( asking: boolean ) {
  * @return The answer.
  */
 export function useUrlCategories( asking: boolean ) {
-	const params = useWindowParams( 'eln/url-categories' );
-	const { model, loading, error } = useModel(
+	const { model, loading, error } = useSource(
 		'eln/url-categories',
-		asking ? params : SHUT,
-		CHART_MODEL
+		useWindowParams( 'eln/url-categories', asking ),
+		isChartModel
 	);
 	const answer = model?.data ?? null;
 	return { answer, slots: slotsOf( answer ), loading, error };
@@ -200,11 +201,10 @@ export function useRequestDetail( asking: boolean = true ): {
 	data: RequestDetail | null;
 	error: string | null;
 } {
-	const params = useWindowParams( 'eln/request-detail' );
-	const { model, error } = useModel(
+	const { model, error } = useSource(
 		'eln/request-detail',
-		asking ? params : SHUT,
-		REQUEST_DETAIL_MODEL
+		useWindowParams( 'eln/request-detail', asking ),
+		isRequestDetail
 	);
 	return useMemo( () => ( { data: model, error } ), [ model, error ] );
 }

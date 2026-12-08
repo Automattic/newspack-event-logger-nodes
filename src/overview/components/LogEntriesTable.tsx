@@ -56,7 +56,7 @@ import type {
 	ShownRow,
 	VisibleRow,
 } from '../utils/logEntryUtils';
-import type { WindowPageValue } from '../performancePageData';
+import type { WindowPage } from '../performancePageData';
 import type {
 	CSSProperties,
 	MouseEvent,
@@ -341,7 +341,7 @@ export default function LogEntriesTable( {
 	 */
 	realCount?: number;
 	/** Ref the component fills with `reveal( n, path )`, the flame graph's way in. */
-	revealRef?: WindowPageValue[ 'revealRef' ];
+	revealRef?: WindowPage[ 'revealRef' ];
 	/**
 	 * The record the entries belong to; its `fatal_*` fields render on the
 	 * request's terminal row, `(complete)` or `(aborted)`, whose stored entry

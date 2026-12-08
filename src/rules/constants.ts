@@ -10,7 +10,14 @@
  */
 
 import { __ } from '@wordpress/i18n';
-import { isRecord, isStringList } from '@newspack-nodes/runtime';
+import {
+	arrayOf,
+	isBoolean,
+	isNumber,
+	isString,
+	oneOf,
+	shaped,
+} from '@newspack-nodes/runtime/guards';
 import type { Rule } from './nodes/register';
 
 /** The `rules` CI's `dump` answer: every rule. */
@@ -18,32 +25,37 @@ interface RulesDump {
 	rules: Rule[];
 }
 
-/**
- * Whether a value is a rule as `wire_shape()` sends one: the fields that
- * name it, its action, and its three lists of names.
- *
- * @param rule The value.
- * @return Whether it is one.
- */
-const isRule = ( rule: unknown ): rule is Rule =>
-	isRecord( rule ) &&
-	'string' === typeof rule.id &&
-	'string' === typeof rule.pattern &&
-	( 'log' === rule.action || 'skip' === rule.action ) &&
-	isStringList( rule.hooks ) &&
-	isStringList( rule.significant_events ) &&
-	isStringList( rule.custom_events );
+/** A list of names. */
+const isNames = arrayOf( isString );
 
-/**
- * Whether an answer is the `rules` CI's `dump`, each rule of its shape.
- *
- * @param answer The answer.
- * @return Whether it is one.
- */
-export const isRulesDump = ( answer: unknown ): answer is RulesDump =>
-	isRecord( answer ) &&
-	Array.isArray( answer.rules ) &&
-	answer.rules.every( isRule );
+/** A rule as `wire_shape()` sends one, `Rule::to_array()` field for field. */
+const isRule = shaped< Rule >( {
+	id: isString,
+	pattern: isString,
+	action: oneOf( 'log', 'skip' ),
+	auto_disable_threshold: isNumber,
+	auto_protect_time_threshold: isNumber,
+	significant_events: isNames,
+	custom_events: isNames,
+	hooks: isNames,
+	hooks_in: oneOf( 'inline' ),
+	log_queries: isBoolean,
+	log_http: isBoolean,
+	log_plugin_loads: isBoolean,
+	trace_hooks: isBoolean,
+	trace_callers: isNumber,
+	log_memory: isBoolean,
+	flush_every_line: isBoolean,
+	log_context: isBoolean,
+	log_cache: isBoolean,
+	log_resources: isBoolean,
+	log_php_errors: isBoolean,
+	sample_rate: isNumber,
+	group_paths: isBoolean,
+} );
+
+/** The `rules` CI's `dump`, each rule of its shape. */
+export const isRulesDump = shaped< RulesDump >( { rules: arrayOf( isRule ) } );
 
 /**
  * What a reader of a `dump` says of an answer `isRulesDump()` refuses.

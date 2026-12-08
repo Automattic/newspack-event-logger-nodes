@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`reads the composed page as the Performance page read 1`] = `
-""{"surface":"overview","filters":{"bucket":"","filter":[],"search":"","server":""},"totals":{"urls":2,"pages":null,"requests":138,"errors":17,"avg_ms":211.4,"avg_peak_mb":6.4},"slowest":[{"page":"kea-7911.example/piwakawaka-7915/","server":"kea-7911.example","shapes":1,"hash":"a17e","avg_ms":212,"count":137}]}"
+""{"surface":"overview","filters":{"bucket":"","filter":[],"search":"","server":"","page":"","include_workers":false},"totals":{"urls":2,"pages":2,"requests":138,"errors":17,"avg_ms":211.4,"avg_peak_mb":6.4},"slowest":[{"page":"kea-7911.example/piwakawaka-7915/","server":"kea-7911.example","shapes":1,"hash":"a17e","avg_ms":212,"count":137}]}"
 button "Ask AI"
   "Ask AI"
 "Request ID or /url pattern"

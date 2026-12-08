@@ -10,37 +10,30 @@ import fnv1a from '@newspack-nodes/shared/utils/fnv1a';
 import { renderComponent } from '../../test-helpers/renderHook';
 import '../sources';
 
+/** Each source's row as its view node shapes one, which a case overrides. */
+const ROWS = {
+	'eln/errors': { ts: 0, rid: 'kea-8032', k: '', m: '' },
+	'eln/gyroscope': { rid: 'kea-8032', state: 'running' },
+};
+
 /**
  * One source's cell for one column, drawn for a row.
  *
  * @param {string} source The source.
  * @param {string} column The column.
- * @param {Object} row    The row.
+ * @param {Object} row    The fields the case sets on its source's row.
  * @return {Element} The cell.
  */
 const cellOf = ( source, column, row ) =>
-	renderComponent( sourceDeclaration( source ).fields[ column ].cell( row ) )
-		.container.firstElementChild;
+	renderComponent(
+		sourceDeclaration( source ).fields[ column ].cell( {
+			...ROWS[ source ],
+			...row,
+		} )
+	).container.firstElementChild;
 
 afterEach( () => {
 	delete window.eventLoggerHookCategories;
-} );
-
-describe( 'the toolbar count', () => {
-	it( 'refuses stats that are not the ring’s', () => {
-		for ( const source of [
-			'eln/requests',
-			'eln/errors',
-			'eln/gyroscope',
-		] ) {
-			expect( () =>
-				sourceDeclaration( source ).count( {
-					total: '37',
-					visible: 12,
-				} )
-			).toThrow( 'log-pages: ring stats missing' );
-		}
-	} );
 } );
 
 describe( 'the Error Log’s keyword', () => {

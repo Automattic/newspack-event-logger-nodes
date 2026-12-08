@@ -14,6 +14,7 @@ jest.mock(
 	() => ( { mountComposedEditor: jest.fn() } )
 );
 
+import { anyValue } from '@newspack-nodes/runtime/guards';
 import { usePage } from '@newspack-nodes/shared/composition/page';
 import { mountComposedEditor } from '@newspack-nodes/shared/composition/page/mountComposedEditor';
 import { GROUPS } from '../../overview/constants';
@@ -44,7 +45,7 @@ it( 'mounts the editor for the chosen page, on its group and its name', () => {
 
 	let page = null;
 	const Reader = () => {
-		page = usePage();
+		page = usePage( anyValue );
 		return null;
 	};
 	renderComponent( options.wrap( <Reader /> ) ).unmount();

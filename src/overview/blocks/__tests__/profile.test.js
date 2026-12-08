@@ -9,7 +9,7 @@ let mockSite = {};
 let mockServer = '';
 let mockProfile = null;
 
-jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
+jest.mock( '../../sources', () => ( {
 	usePageState: () => [ mockServer ],
 } ) );
 jest.mock( '../pageQuestions', () => ( { useSite: () => mockSite } ) );

@@ -7,14 +7,15 @@
 import { __, sprintf } from '@wordpress/i18n';
 import Skeleton from '@newspack-nodes/shared/components/Skeleton';
 import { ProfileWithOwners } from '../OwnerTable';
-import { isText, usePageSlot } from '../hooks/usePageSlot';
+import { usePageState } from '../sources';
 import { useSite } from './pageQuestions';
+import { attributeless } from '@newspack-nodes/shared/composition/CompositionView';
 
 /**
  * @return The profile.
  */
 function View() {
-	const [ server ] = usePageSlot( 'server', isText );
+	const [ server ] = usePageState( 'server' );
 	const { overview, loading, error } = useSite();
 	if ( error ) {
 		return <p className="newspack-nodes-status is-error">{ error }</p>;
@@ -57,4 +58,4 @@ function View() {
 	);
 }
 
-export default { View };
+export default attributeless( View );

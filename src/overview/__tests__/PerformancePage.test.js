@@ -123,7 +123,7 @@ const questionOf = ( read ) => {
 			thenBy: bar.get( 'url_then' ) ?? '',
 			chips: detail?.url_chips ?? [],
 		},
-		selectedRequest: read( 'eln/request-detail' )?.request ?? null,
+		selectedRequest: read( 'eln/request-detail' )?.request || null,
 		held: mockHolds.at( -1 ) ?? null,
 	};
 };
@@ -433,6 +433,7 @@ import * as React from 'react';
 import { setQueryParams } from '@newspack-nodes/shared/utils/queryParams';
 import { localizeComposedPage } from '../../test-helpers/localizeComposedPage';
 import PerformancePage from '../PerformancePage';
+import { BLANK_RULE } from '../../rules/constants';
 import { renderComponent, act } from '../../test-helpers/renderHook';
 import { slotsEndingAt } from '../../test-helpers/chartWire';
 import { dumpedUrl } from '../../test-helpers/performanceWire';
@@ -3277,6 +3278,7 @@ describe( 'PerformancePage', () => {
 
 		it( 'looks up rules on open and, when an exact rule exists, labels the button "Edit logging rule" and prefills it', async () => {
 			const existing = {
+				...BLANK_RULE,
 				id: 'rule-1',
 				pattern: '/foo?',
 				action: 'log',
@@ -3323,6 +3325,7 @@ describe( 'PerformancePage', () => {
 
 		it( 'reads no rule, offers none, and says why, when the dump answers rules of another shape', async () => {
 			const malformed = {
+				...BLANK_RULE,
 				id: 'rule-7961',
 				pattern: '/foo?',
 				action: 'log',
@@ -3360,6 +3363,7 @@ describe( 'PerformancePage', () => {
 
 		it( 'editing an existing rule exposes onDelete: it removes and closes the editor', async () => {
 			const existing = {
+				...BLANK_RULE,
 				id: 'r-77',
 				pattern: '/foo?',
 				action: 'log',
@@ -3456,6 +3460,7 @@ describe( 'PerformancePage', () => {
 				result: {
 					rules: [
 						{
+							...BLANK_RULE,
 							id: 'new-1',
 							pattern: '/foo?',
 							action: 'log',

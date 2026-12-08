@@ -11,20 +11,19 @@
  * block, and the block shows which row the window is open on.
  */
 
-import { useCallback, useMemo } from '@wordpress/element';
+import { useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { isStringList } from '@newspack-nodes/runtime';
-import { usePageState } from '@newspack-nodes/shared/composition/page/pageState';
 import { useQueryParamList } from '@newspack-nodes/shared/hooks/useQueryParamState';
+import { useSource } from '@newspack-nodes/shared/sources';
 import UrlTable from '../UrlTable';
-import { NO_PAGE_KEYS, PAGE_KEY } from '../constants';
+import { NO_PAGE_KEYS, PAGE_KEY, isStrings } from '../constants';
 import { serverName } from '../../log-table/urlIdentity';
 import { useChartSlots, useFilter, useUrlsParams } from './pageQuestions';
-import { useModel } from '../hooks/useModel';
-import { isText, usePageSlot } from '../hooks/usePageSlot';
 import { usePerformancePage } from '../performancePageData';
-import { URLS_MODEL } from '../sources';
-import type { PageRow, UrlRow } from '../sources';
+import { usePageState } from '../sources';
+import { isPageListModel } from '../questions';
+import type { PageRow, UrlsParams } from '../questions';
+import { attributeless } from '@newspack-nodes/shared/composition/CompositionView';
 
 /**
  * The linked `?expand=` values that name a page, each once, its server
@@ -51,34 +50,6 @@ const restoreExpanded = ( raw: string[] ): string[] => {
 const NO_ROWS: PageRow[] = [];
 
 /**
- * The page rows a page listing holds: the table asks without `--page`, so
- * `url_reply()` answers it page rows alone.
- *
- * @param rows The listing's rows.
- * @return They, as page rows.
- */
-const pageRows = ( rows: Array< PageRow | UrlRow > ): PageRow[] => {
-	if ( ! rows.every( ( row ): row is PageRow => 'page_hash' in row ) ) {
-		throw new Error( 'url-table: a page listing holds a URL row' );
-	}
-	return rows;
-};
-
-/**
- * The `?expand=` slot's value, the list `restoreExpanded` made and the
- * toggle keeps; it doubles as the param's encoder, which writes it as it is.
- *
- * @param value The slot's value.
- * @return The page keys.
- */
-const expandList = ( value: unknown ): string[] => {
-	if ( ! isStringList( value ) ) {
-		throw new Error( 'url-table: ?expand= holds no list of page keys' );
-	}
-	return value;
-};
-
-/**
  * The table's question and the setter its controls write it through: each
  * control a new set from its first page, the pager alone keeping its page.
  *
@@ -86,8 +57,8 @@ const expandList = ( value: unknown ): string[] => {
  * @testonly Exported for its test; the block below is the only production caller.
  */
 export function useUrlTableQuestion(): [
-	ReturnType< typeof useUrlsParams >,
-	( patch: Record< string, unknown > ) => void,
+	UrlsParams,
+	( patch: Partial< UrlsParams > ) => void,
 ] {
 	const question = useUrlsParams();
 	const [ , setSort ] = usePageState( 'sort', { writes: true } );
@@ -96,20 +67,20 @@ export function useUrlTableQuestion(): [
 	const [ , setWorkers ] = usePageState( 'workers', { writes: true } );
 	const [ , setPaged ] = usePageState( 'paged', { writes: true } );
 	const onQuestion = useCallback(
-		( patch: Record< string, unknown > ) => {
-			const setters: Record< string, ( next: unknown ) => void > = {
-				sort: setSort,
-				order: setOrder,
-				q: setQ,
-				workers: setWorkers,
-				paged: setPaged,
-			};
-			for ( const [ key, value ] of Object.entries( patch ) ) {
-				setters[ key ]( value );
+		( { sort, order, q, workers, paged }: Partial< UrlsParams > ) => {
+			if ( undefined !== sort ) {
+				setSort( sort );
 			}
-			if ( ! Object.hasOwn( patch, 'paged' ) ) {
-				setPaged( 1 );
+			if ( undefined !== order ) {
+				setOrder( order );
 			}
+			if ( undefined !== q ) {
+				setQ( q );
+			}
+			if ( undefined !== workers ) {
+				setWorkers( workers );
+			}
+			setPaged( paged ?? 1 );
 		},
 		[ setSort, setOrder, setQ, setWorkers, setPaged ]
 	);
@@ -122,32 +93,27 @@ export function useUrlTableQuestion(): [
 function View() {
 	const page = usePerformancePage();
 	const [ question, onQuestion ] = useUrlTableQuestion();
-	const [ metric ] = usePageSlot( 'metric', isText );
-	const [ , setBuckets ] = useFilter( 'buckets', isText );
+	const [ metric ] = usePageState( 'metric' );
+	const [ , setBuckets ] = useFilter( 'buckets' );
 	const slots = useChartSlots();
-	const { model, loading, error } = useModel(
+	const { model, loading, error } = useSource(
 		'eln/urls',
 		question,
-		URLS_MODEL
+		isPageListModel
 	);
-	const [ expandValue, setExpanded ] = useQueryParamList(
+	const [ expanded, setExpanded ] = useQueryParamList(
 		'expand',
+		isStrings,
 		restoreExpanded,
-		expandList
+		( keys ) => keys
 	);
-	const rows = useMemo(
-		() => ( model?.data ? pageRows( model.data.data ) : NO_ROWS ),
-		[ model ]
-	);
-	const expanded = expandList( expandValue );
 	const toggleExpanded = useCallback(
 		( key: string ) =>
-			setExpanded( ( held: unknown ) => {
-				const keys = expandList( held );
-				return keys.includes( key )
+			setExpanded( ( keys ) =>
+				keys.includes( key )
 					? keys.filter( ( other ) => other !== key )
-					: [ ...keys, key ];
-			} ),
+					: [ ...keys, key ]
+			),
 		[ setExpanded ]
 	);
 	return (
@@ -163,7 +129,7 @@ function View() {
 				</div>
 				<div className="event-logger-card__body">
 					<UrlTable
-						urls={ rows }
+						urls={ model?.data?.data ?? NO_ROWS }
 						selectedSubject={ page.selectedSubject ?? null }
 						onSelect={ page.openSubject }
 						expanded={ expanded }
@@ -184,4 +150,4 @@ function View() {
 	);
 }
 
-export default { View };
+export default attributeless( View );

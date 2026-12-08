@@ -20,7 +20,7 @@ jest.mock( '@newspack-nodes/shared/hooks/useVirtualization', () => ( {
 	default: ( ...args ) => mockVirtualization( ...args ),
 } ) );
 
-// @longform Each expanded page's shapes read `eln/urls` by `--page`; the double
+// @longform Each expanded page's shapes read `eln/url-shapes` by `--page`; the double
 // answers what `shapesView()` seeded for that page and records each read.
 const mockShapeModels = {};
 const mockShapeAsks = [];
@@ -40,8 +40,7 @@ jest.mock( '@newspack-nodes/shared/sources', () => ( {
 } ) );
 
 import * as React from 'react';
-import { Core, isStringList } from '@newspack-nodes/runtime';
-import { isText } from '../hooks/usePageSlot';
+import { Core } from '@newspack-nodes/runtime';
 import { PageStateProvider } from '@newspack-nodes/shared/composition/page/pageState';
 import '../sources';
 import { useFilter } from '../blocks/pageQuestions';
@@ -146,9 +145,9 @@ function Questioned( {
 } ) {
 	const [ question, onQuestion ] = useUrlTableQuestion();
 	const filters = {
-		server: [ server, ...useFilter( 'server', isText ) ],
-		chips: [ chips, ...useFilter( 'chips', isStringList ) ],
-		buckets: [ bucket, ...useFilter( 'buckets', isText ) ],
+		server: [ server, ...useFilter( 'server' ) ],
+		chips: [ chips, ...useFilter( 'chips' ) ],
+		buckets: [ bucket, ...useFilter( 'buckets' ) ],
 	};
 	// A filter prop writes when it moves, and on mount where the bar differs.
 	const written = React.useRef( {} );

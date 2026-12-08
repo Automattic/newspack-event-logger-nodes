@@ -9,12 +9,16 @@ import * as React from 'react';
 import PerformanceHeader, { SearchFindings } from '../PerformanceHeader';
 import { act, renderComponent } from '../../../test-helpers/renderHook';
 
-jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => ( {
-	...jest.requireActual(
-		'@newspack-nodes/shared/composition/page/pageState'
-	),
-	usePageState: () => [ '30000', () => {} ],
-} ) );
+jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => {
+	const usePageState = () => [ '30000', () => {} ];
+	return {
+		...jest.requireActual(
+			'@newspack-nodes/shared/composition/page/pageState'
+		),
+		definePageState: () => ( { usePageState } ),
+		usePageStateValue: ( key ) => usePageState( key )[ 0 ],
+	};
+} );
 jest.mock( '../AskPanel', () => ( {
 	AskButton: () => null,
 } ) );

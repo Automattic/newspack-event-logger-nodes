@@ -17,7 +17,7 @@
  * repeat across pages. The search box writes its text once typing pauses,
  * and an emptied box at once.
  *
- * Each expanded page's shapes read `eln/urls` too, under `--page`, the
+ * Each expanded page's shapes read `eln/url-shapes`, under `--page`, the
  * window of them in view asked from the offset its first shape stands at.
  *
  * Pages and the shapes beneath them virtualize as one list against window
@@ -48,11 +48,15 @@ import {
 import { sameSubject, subjectDescriptor, subjectOfRow } from './detailSubject';
 import type { SubjectKey } from './detailSubject';
 import { requestedUrl } from '../log-table/urlIdentity';
-import { URLS_PER_ASK } from './questions';
-import type { UrlsParams, UrlsQuestion } from './questions';
-import { useModel } from './hooks/useModel';
-import { URLS_MODEL } from './sources';
-import type { PageRow, UrlMeasures, UrlRow } from './sources';
+import { URLS_PER_ASK, isShapeListModel } from './questions';
+import type {
+	PageRow,
+	UrlMeasures,
+	UrlRow,
+	UrlsParams,
+	UrlsQuestion,
+} from './questions';
+import { useSource } from '@newspack-nodes/shared/sources';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import {
 	BAR_CELL,
@@ -666,7 +670,7 @@ const pageChips = ( chips: string[] ): string[] =>
 
 /**
  * One run of an expanded page's shape slots, filled from the window of shapes
- * its `eln/urls` read holds, each shape keyed by its hash: the table's
+ * its `eln/url-shapes` read holds, each shape keyed by its hash: the table's
  * question on the page's own server, naming the page by `--page`, from the
  * offset the run's first slot stands at. A slot outside that window waits
  * for the next, and until the read answers, the run's first slot says it is
@@ -699,8 +703,8 @@ function PageShapes( {
 	/** The subject a click waits on, or null. */
 	busy: SubjectKey | null;
 } ) {
-	const { model, error } = useModel(
-		'eln/urls',
+	const { model, error } = useSource(
+		'eln/url-shapes',
 		{
 			...question,
 			server: page.server,
@@ -708,7 +712,7 @@ function PageShapes( {
 			page: page.page_hash,
 			offset: shapesOffset( from ),
 		},
-		URLS_MODEL
+		isShapeListModel
 	);
 	const waiting = error
 		? sprintf(

@@ -16,8 +16,8 @@ import {
 	ID,
 	CommandInterpreterNode,
 	asString,
-	isRecord,
 } from '@newspack-nodes/runtime';
+import { isRecord } from '@newspack-nodes/runtime/guards';
 import type { Message } from '@newspack-nodes/runtime';
 import { requestedUrl, urlHash } from '../../log-table/urlIdentity';
 import { LogStreamViewNode } from '@newspack-nodes/shared/nodes/log-stream-view-node';

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The dashboards read through newspack-nodes 2.173.0's typed APIs.** Each source declares its params and its model as guards, each page-state key declares the guard of what it holds, and each block declares the guard of its attributes. ELN's own `useModel()`, `usePageSlot()`, `scalarParam()`, `listParam()` and the per-source param checks are gone.
+- **A Performance panel names a misshapen answer in the substrate's words.** A chart, the site's figures, the URL table or the URL window that is handed an answer of another shape now says `<source> answered in a shape the page cannot read`, untranslated, naming the source (`eln/chart`, `eln/overview`, `eln/urls`, `eln/url-detail`) instead of the command. The station's Request tab keeps its own translated refusal.
+- **Each Performance poll refuses a misshapen answer itself.** Every poll declares as its model the guard its blocks read, which newspack-nodes 2.173.1 holds the answer to once it is shaped, so a block reads the model without checking it again. A `urls` answer of another shape shows the headline figures as the source's error, `eln/urls answered in a shape the page cannot read`, where each tile read `—`.
+- **A page-state write of another kind throws at the setter.** The substrate refuses the write with `page state '<key>' holds a value its guard refuses`, before it lands. A Performance block on a page missing what its kind provides throws `usePage(): the page is not one its guard reads`.
+- **The rules editor refuses a rule missing a field `Rule::to_array()` sends.** A `dump` rule without, for example, its `sample_rate`, `log_php_errors` or `trace_callers` makes the whole dump unreadable, as a rule of another kind already did.
+- **An expanded page's shapes read a source of their own, `eln/url-shapes`.** They ask `urls --page=` from their own offset as before; the URL table and the headline figures keep `eln/urls`.
+- **Each `urls` source reads only the rows it lists, each field of the kind `url_reply()` sends.** `eln/urls` takes page rows and `eln/url-shapes` URL rows; a listing holding the other kind, or a row whose measure is not a number, is that source's `answered in a shape the page cannot read` refusal, where a URL row in the table's listing threw from the block.
+- **A chart, the site's figures and the URL window refuse an answer whose fields are of another kind.** A `query` answer's `as_of`, `source`, `table`, `groups`, `available` and selection, an `overview` answer's `as_of`, totals, leaderboard and owner rows, and a `dump_url` answer's stats, request rows, profile, flame and owner rows are checked where they were read as sent. A leaderboard is held to `leaderboard()`'s shape in both answers, down to each entry's three numbers, and the flame to a flame node's at every depth.
+
+### Fixed
+
+- **A page window keeps a chip that names a URL.** Opening a page of several shapes under a table narrowed by a `url=` chip dropped that chip from the window, because the window's chips were judged before the page reached the address bar. With no subject linked yet, a window chip is judged by every chip field.
+- **A URL's aggregate flame sends every node it keeps finalized.** A stored flame deeper than 50 spans left its node at depth 51 with its raw sum, its `\x00N` sibling suffix and no `value`. `Flame_Tree::finalize_flame_node()` now finalizes a node past its depth ceiling and cuts that node's children.
+
 ## [0.169.12] - 2026-12-05
 
 ### Fixed
