@@ -37,6 +37,15 @@ final class Flame_Tree {
 	/** The state an outbound-HTTP span carries, as `App\Core` opens it. */
 	public const HTTP_STATE = 'http';
 
+	/**
+	 * The span a nested engine's own producer opens around its render under
+	 * the parent's rid, restarting `n` at 1 inside it.
+	 */
+	public const NESTED_STATE = 'gyrobase';
+
+	/** The span the parent opens around the nested engine's start-up. */
+	public const STARTUP_STATE = self::NESTED_STATE . ' init';
+
 	/** The state a Query Monitor timer's span carries; its `l` names the timer. */
 	public const QM_STATE = 'qm';
 
@@ -617,8 +626,8 @@ final class Flame_Tree {
 	/**
 	 * Whether a rule names a span — a hook, a transport or a custom event —
 	 * so its `l` label names what a repeat is judged by. A plugin load, a
-	 * command, a Query Monitor timer and the plugin's own work are
-	 * logged whatever the rule says, and a listener only because its hook is
+	 * command, a Query Monitor timer, the nested engine's start-up and render
+	 * and the plugin's own work are logged whatever the rule says, and a listener only because its hook is
 	 * significant.
 	 *
 	 * @param string $span A span name, as the flame carries it.
@@ -629,7 +638,7 @@ final class Flame_Tree {
 	}
 
 	/**
-	 * The eight kinds of span the flame carries, classified once so auto-tune
+	 * The ten kinds of span the flame carries, classified once so auto-tune
 	 * and every `Findings` reader agree. A custom event has no listeners,
 	 * and prose crediting it with any sends the reader hunting a callback
 	 * that does not exist. A query or HTTP span is the logger's own
@@ -637,18 +646,27 @@ final class Flame_Tree {
 	 * the frame of one command, and an upkeep span is the plugin's own work;
 	 * the last three are logged whatever the rule says, and calling any of
 	 * these a custom event proposes a rule edit that changes nothing. A `qm`
-	 * span is a Query Monitor timer, written on every logged request whatever
-	 * the rule names, so a rule never binds it either. A hook
+	 * span (a Query Monitor timer), a `nested` span (the gyrobase engine's
+	 * render) and a `startup` span (that engine's start-up) are written
+	 * whatever the rule names, so a rule never binds any of them. A hook
 	 * is known by its BASE name: with hook tracing on, the frame carries the
 	 * caller too.
 	 *
 	 * @param string $span A span name, as the flame carries it.
-	 * @return 'transport'|'plugin'|'command'|'upkeep'|'qm'|'hook'|'listener'|'custom'
+	 * @return 'transport'|'plugin'|'command'|'upkeep'|'qm'|'nested'|'startup'|'hook'|'listener'|'custom'
 	 */
 	public static function span_kind( string $span ): string {
 		$base = self::base_name( $span );
 		if ( self::is_transport_span( $base ) ) {
 			return 'transport';
+		}
+		$engine = match ( $base ) {
+			self::NESTED_STATE  => 'nested',
+			self::STARTUP_STATE => 'startup',
+			default             => null,
+		};
+		if ( null !== $engine ) {
+			return $engine;
 		}
 		if ( self::QM_STATE === $base ) {
 			return 'qm';

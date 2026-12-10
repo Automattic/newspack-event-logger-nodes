@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A finding whose span a rule flag would see inside proposes that flag instead of saying no rule edit reaches inside it.** Under `log_queries` and `log_http` the logger records the queries and outbound calls run inside a custom event, a command, a listener or a hook already marked significant, and the gyrobase engine reads the rule to log its own inside its render. A dominant span of those kinds, a repetition of one and an entry gap inside one now propose the flag the rule has off, `log_queries` first and `log_http` once it is on; a repetition reports a repeat the dominant span's finding does not cover ahead of one whose edit that finding already proposes, and an entry gap leaves an edit the dominant span or the repetition already proposes to that finding. Under both flags, a dominant custom event's, significant hook's or engine render's detail says what share of it the spans logged inside it hold. A record with no rule no longer reads as logging either flag. The engine's `gyrobase` render and `gyrobase init` start-up, both written whatever the rule says, are no longer summed or promoted by auto-tune, and a dominant start-up proposes no flag.
+
 ## [0.169.13] - 2026-12-07
 
 ### Changed

@@ -153,6 +153,9 @@ class Findings {
 		'log_transport'    => 'more',
 	];
 
+	/** The undo for a proposal turning on a flag that logs round trips. */
+	private const FLAG_UNDO = 'Turn the flag off again once the span is understood; it costs two entries per round trip.';
+
 	/**
 	 * What a span's kind and significance imply, in one table.
 	 *
@@ -166,18 +169,22 @@ class Findings {
 	 * `detail` is prose, never a format string: `{held}` takes the percent of
 	 * the span its children hold, which `dominant_span()` measures and fills
 	 * in by `strtr()`; a `why` is also read where that is unknown,
-	 * so it carries no share. A row whose `field` is `transport` binds that
-	 * flag rather than the span.
-	 * Keys are `<kind>` and `significant:<kind>`,
-	 * plus the one cell `transport:unlogged` for a rule that does not log the
-	 * span; a second such cell makes the key a tuple and this table a matrix.
+	 * so it carries no share, and `{flag}` the flag `span_advice()` found
+	 * off, which it sets as the proposal's `field` and `value`.
+	 * A row carrying `interior` is a span whose body runs code, whose queries
+	 * and outbound calls the rule's `log_queries` and `log_http` log inside it.
+	 * Keys are `<kind>` and `significant:<kind>`, plus the two cells a rule
+	 * missing a flag reaches: `transport:unlogged`, for a round trip the rule
+	 * does not log, and `interior:unlogged`, for an `interior` row's span
+	 * whose round trips it does not log.
 	 *
 	 * @var array<string,array<string,string>>
 	 */
 	private const SPAN_ADVICE = [
 		'significant:hook' => [
+			'interior' => 'flags',
 			'detail' => 'The spans logged inside it hold {held}% of it, and its own time holds the rest: listeners the logger cannot wrap, one that takes an argument by reference or shares the logger\'s start priority, and the dispatch around them.',
-			'why'    => 'It is already a significant event; no rule edit reaches further.',
+			'why'    => 'It is already a significant event, and the rule logs the queries and outbound calls inside it; no rule edit reaches further.',
 		],
 		'significant:transport' => [
 			'detail' => 'The listeners on the filter it runs through hold {held}% of it, and the round trip itself holds the rest, in the database or at the remote end. Its statement or URL is what to read.',
@@ -187,10 +194,25 @@ class Findings {
 			'detail'    => 'The rule does not log this span, so the listeners on the filter it runs through are not wrapped.',
 			'why'       => 'The `%2$s` filter\'s listeners are wrapped only where the rule logs the span, and this rule does not: `%3$s` comes first, and marking %1$s significant after that.',
 			'action'    => 'log_transport',
-			'field'     => 'transport',
-			'undo'      => 'Turn the flag off again once the span is understood; it costs two entries per round trip.',
+			'undo'      => self::FLAG_UNDO,
+		],
+		'interior:unlogged' => [
+			'detail' => '`{flag}` is off for this URL, so the spans that flag logs inside it are not in this record.',
+			'why'    => 'Under `%3$s` each round trip run inside %1$s is logged as a span of its own, and it is off for this URL.',
+			'action' => 'log_transport',
+			'undo'   => self::FLAG_UNDO,
+		],
+		'nested'           => [
+			'interior' => 'flags',
+			'detail' => 'The gyrobase engine renders here, and the spans it logged inside it under this rule hold {held}% of it; the rest is the engine\'s own work, and an engine span named in the rule\'s custom events is timed inside it.',
+			'why'    => 'The rule already logs the engine\'s queries and outbound calls; an engine span named in its custom events would show more.',
+		],
+		'startup'          => [
+			'detail' => 'This is the gyrobase engine\'s start-up, timed whatever the rule says: assembling its environment, spawning it and compiling it, before it reads the rule.',
+			'why'    => '%s is the gyrobase engine\'s start-up, timed whatever the rule says; its cost is the spawn and the Perl compile, which no rule flag logs.',
 		],
 		'significant:custom' => [
+			'interior' => 'flags',
 			'detail' => 'The application logs this span itself, and marking it significant only keeps it from being auto-disabled — nothing about its interior follows from that.',
 			'why'    => 'It is already a significant event, which for a custom event only keeps it from being auto-disabled; the application decides what it logs inside.',
 		],
@@ -201,8 +223,9 @@ class Findings {
 			'field'     => 'significant_events',
 		],
 		'custom'           => [
-			'detail' => 'The application logs this span itself, so a rule edit cannot reach inside it.',
-			'why'    => '%s is a custom event the application logs itself, not a WordPress hook, so a rule edit cannot reach inside it.',
+			'interior' => 'flags',
+			'detail' => 'The application logs this span itself, and the spans logged inside it hold {held}% of it.',
+			'why'    => '%s is a custom event the application logs itself, not a WordPress hook, and the rule already logs the queries and outbound calls inside it.',
 		],
 		'transport'        => [
 			'detail'    => 'The logger times this round trip itself: its label names the calling frame, and its entries carry the statement or the URL. The listeners on the filter it runs through are not logged.',
@@ -215,6 +238,7 @@ class Findings {
 			'why'    => '%s is a plugin file\'s load: the cost is that plugin\'s bootstrap, and nothing a rule can switch on runs inside it.',
 		],
 		'command'          => [
+			'interior' => 'flags',
 			'detail' => 'This is one command\'s handler: its time is that command\'s, and the SQL, HTTP and hook spans it ran nest inside it.',
 			'why'    => '%s is a command, timed whatever the rule says; the time is inside that command, so read its children — no rule edit reaches the handler itself.',
 		],
@@ -227,8 +251,9 @@ class Findings {
 			'why'    => '%s is the event logger\'s own work, timed whatever the rule says: its `(complete)` line says what came of it, and the spans inside it, where it has any, say where its time went. Look there — nothing a rule can switch on runs inside it.',
 		],
 		'listener'         => [
+			'interior' => 'flags',
 			'detail' => 'This is one listener on a significant hook — the time is inside this callback.',
-			'why'    => '%s is a listener, logged because its hook is already a significant event — this is the finest grain the logger has, and the answer is inside that callback.',
+			'why'    => '%s is a listener, logged because its hook is already a significant event, and the rule logs the queries and outbound calls inside it; the answer is inside that callback.',
 		],
 	];
 
@@ -258,6 +283,11 @@ class Findings {
 		// Unstamped, or stamped by a rule this ruleset does not hold.
 		$cold    = null === $rule ? null : self::cold_start( $record, $rule, $nodes, null === $stopped ? $duration : null );
 		$dominant = $shares ? self::dominant_span( $nodes, $rule, $duration, ! $missing, $entries ) : null;
+		if ( $missing && null !== $dominant ) {
+			// Stripped below, so a later finding must not defer to it.
+			unset( $dominant['proposal'] );
+		}
+		$repetition = $shares ? self::repetition( $record, $rule, $duration, $dominant, $nodes ) : null;
 		$findings = \array_values(
 			\array_filter(
 				[
@@ -267,8 +297,8 @@ class Findings {
 					$cold,
 					$dominant,
 					$shares ? self::plugin_load( $nodes, $rule_id, $duration ) : null,
-					$shares ? self::repetition( $record, $rule, $duration, $dominant, $nodes ) : null,
-					self::entry_gap( $entries, $rule, $cold, $dominant, ! empty( $record['is_worker'] ) ),
+					$repetition,
+					self::entry_gap( $entries, $rule, $cold, [ $dominant, $repetition ], ! empty( $record['is_worker'] ) ),
 					self::truncation( $record, $entries, $rule_id ),
 				],
 				static fn ( ?array $finding ): bool => null !== $finding
@@ -369,12 +399,12 @@ class Findings {
 	 * @param list<mixed>              $entries  The record's entries.
 	 * @param Rule|null                $rule     The governing rule, or null when the URL has no rule.
 	 * @param array<string,mixed>|null $cold     The cold-start finding, when there is one.
-	 * @param array<string,mixed>|null $dominant The dominant-span finding, when there is one.
+	 * @param list<array<string,mixed>|null> $earlier The dominant-span and repetition findings, either null when absent.
 	 * @param bool                     $worker   Whether the record belongs to a worker.
 	 * @return array<string,mixed>|null The finding, or null when every gap is
 	 *                                  under `GAP_MS`.
 	 */
-	private static function entry_gap( array $entries, ?Rule $rule, ?array $cold, ?array $dominant, bool $worker ): ?array {
+	private static function entry_gap( array $entries, ?Rule $rule, ?array $cold, array $earlier, bool $worker ): ?array {
 		$rule_id = $rule?->id;
 		$cpu     = false;
 		$origin  = Core::num_float( Core::arr( $entries[0] ?? null )['ts'] ?? 0 );
@@ -455,25 +485,9 @@ class Findings {
 					[ 'pattern' => $rule?->pattern, 'hooks' => $lifecycle['omitted'] ]
 				),
 				null === $edit                       => self::proposal( 'none', $rule_id, 'Only the request\'s own frame is open there, so the rule could add no hook known to run in the window.' ),
-				isset( $edit['value'] ) && self::proposes( $dominant, Core::as_string( $edit['value'] ) ) => self::proposal( 'none', $rule_id, "The dominant span's finding already proposes the edit that shows inside {$inside}." ),
-				default                              => $edit,
+				default                              => self::deferred_proposal( $edit, $earlier, $inside, $rule_id ) ?? $edit,
 			},
 		];
-	}
-
-	/**
-	 * Whether a finding proposes a rule edit, this one when its `value` is
-	 * named.
-	 *
-	 * @param array<string,mixed>|null $finding The finding, when there is one.
-	 * @param string|null              $value   The edit's `value`, or null for any.
-	 * @return bool
-	 */
-	private static function proposes( ?array $finding, ?string $value = null ): bool {
-		$proposal = Core::arr( $finding['proposal'] ?? null );
-		return null !== $finding
-			&& 'none' !== ( $proposal['action'] ?? 'none' )
-			&& ( null === $value || ( $proposal['value'] ?? null ) === $value );
 	}
 
 	/**
@@ -635,228 +649,6 @@ class Findings {
 	}
 
 	/**
-	 * A span fired hundreds of times in one request — the N+1 shape, and the
-	 * same family as Query Monitor's duplicate queries and hooks-by-count.
-	 *
-	 * Counted from `profiles`, which is exclusive by construction and present
-	 * whether or not the record folded; the flame's `count` is written only by
-	 * `Flame_Fold`, so an unfolded tree reports every span as a single call.
-	 * `Request_Builder_Node` subtracts a state's NON-CALLBACK children only, so
-	 * a significant hook's number carries its listeners' — the right charge for
-	 * a repeat, since dispatching them is what the repetition costs.
-	 *
-	 * What repeated is ranked per name, as `repeats_in()` reads a profile. A
-	 * name repeats when `REPETITION_COUNT` calls hold `REPETITION_SHARE` of
-	 * the request, or when more than one call holds `HEAVY_REPEAT_SHARE` of
-	 * it, and the calls are `alike()` — "repeated per item" claims no less.
-	 * That reads the flame: the name's slowest frame against the mean of its
-	 * other frames, by frame value, children included, so a hook's frame
-	 * holds its listeners and whatever else ran inside it. Calls unlike each
-	 * other are a slow call beside quick ones, for the dominant span to
-	 * name, and no repetition; a name with no frame in the flame is judged
-	 * by its count.
-	 * A name the dominant span already names, down its chain, is for
-	 * that finding to tell; one it explains, per `defers()`, repeats here too,
-	 * counted request-wide, and points at that finding in its detail with no
-	 * proposal of its own. It takes the one slot only when the reader cannot
-	 * act on any repeat that qualifies.
-	 *
-	 * @param array<array-key,mixed>   $record   The request record.
-	 * @param Rule|null                $rule     The governing rule, or null when the URL has no rule.
-	 * @param float                    $duration Request duration in milliseconds.
-	 * @param array<string,mixed>|null $dominant The dominant-span finding, when there is one.
-	 * @param list<Flame_Entry>        $nodes    Flattened flame nodes.
-	 * @return array<string,mixed>|null The finding, or null when the spans do
-	 *                                  not repeat enough.
-	 */
-	private static function repetition( array $record, ?Rule $rule, float $duration, ?array $dominant, array $nodes ): ?array {
-		$profiles = \is_array( $record['profiles'] ?? null ) ? $record['profiles'] : [];
-		$metric   = Core::arr( $dominant['metric'] ?? null );
-		$named    = [
-			$metric['name'] ?? null,
-			Core::arr( $metric['repeat'] ?? null )['name'] ?? null,
-			...\array_column( Core::arr( $metric['chain'] ?? null ), 'name' ),
-		];
-		$worst    = null;
-		$deferred = null;
-		$calls    = null;
-		foreach ( $profiles as $state => $profile ) {
-			if ( ! \is_array( $profile ) ) {
-				continue;
-			}
-			foreach ( self::repeats_in( Core::as_string( $state, 'unknown' ), $profile ) as [ $name, $self, $count ] ) {
-				$share   = $self / $duration;
-				$repeats = ( $count >= self::REPETITION_COUNT && $share >= self::REPETITION_SHARE )
-					|| ( $count > 1 && $share >= self::HEAVY_REPEAT_SHARE );
-				if ( ! $repeats || \in_array( $name, $named, true ) ) {
-					continue;
-				}
-				$defers = self::defers( $dominant, $name, $count );
-				$held   = $defers ? $deferred : $worst;
-				if ( null !== $held && $self <= $held['self_ms'] ) {
-					continue;
-				}
-				$calls ??= self::calls_by_name( $nodes );
-				if ( isset( $calls[ $name ] ) && ! self::alike( ...$calls[ $name ] ) ) {
-					continue;
-				}
-				$found = [
-					'name'    => $name,
-					'count'   => $count,
-					'self_ms' => $self,
-				];
-				if ( $defers ) {
-					$deferred = $found;
-				} else {
-					$worst = $found;
-				}
-			}
-		}
-		// A repeat the reader can act on takes the one slot first.
-		$defers = null === $worst;
-		$worst ??= $deferred;
-		if ( null === $worst ) {
-			return null;
-		}
-		return [
-			'kind'     => 'repetition',
-			'severity' => 'medium',
-			'title'    => \sprintf(
-				'%s fired %d times in one request, holding %s',
-				$worst['name'],
-				$worst['count'],
-				self::ms( $worst['self_ms'] )
-			),
-			'detail'   => 'A count this high usually means the work inside is being repeated per item rather than done once.'
-				. ( $defers ? ' The dominant span names it inside ' . self::stop_name( $metric ) . '; read that finding before changing the rule.' : '' ),
-			'measured' => 'profiles',
-			'metric'   => [ ...$worst, 'each_ms' => $worst['self_ms'] / $worst['count'] ],
-			'rule_id'  => $rule?->id,
-			'proposal' => $defers
-				? self::proposal( 'none', $rule?->id, 'The dominant span\'s finding already covers this name.' )
-				: self::repeat_proposal( $worst['name'], $rule ),
-		];
-	}
-
-	/**
-	 * The proposal for a repeat the reader can act on. The logger's own work
-	 * has no rule edit, so its verdict names the labelled span it found.
-	 *
-	 * @param string    $name The repeated span's name, label included.
-	 * @param Rule|null $rule The governing rule, or null when the URL has no rule.
-	 * @return array<string,mixed>
-	 */
-	private static function repeat_proposal( string $name, ?Rule $rule ): array {
-		if ( 'upkeep' === Flame_Tree::span_kind( $name ) ) {
-			return self::proposal( 'none', $rule?->id, \sprintf( self::SPAN_ADVICE['upkeep']['why'], $name ) );
-		}
-		return self::visibility_proposal( $name, $rule, 'Unmark it once the caller is identified.' );
-	}
-
-	/**
-	 * The frame a dominant span's descent stopped on: its chain's last step,
-	 * else the span itself.
-	 *
-	 * @param array<array-key,mixed> $metric The dominant-span finding's metric.
-	 * @return string
-	 */
-	private static function stop_name( array $metric ): string {
-		$chain = Core::arr( $metric['chain'] ?? null );
-		return Core::as_string( [] === $chain ? $metric['name'] ?? '' : Core::arr( \end( $chain ) )['name'] ?? '' );
-	}
-
-	/**
-	 * Each name's calls across the flame, as `[ slowest, total, count ]`, every
-	 * frame of the name counted less its `nested_ms`, and its slowest call
-	 * as its `max_own`: a block's time is not also the group block's around it.
-	 *
-	 * @param list<Flame_Entry> $nodes Flattened flame nodes.
-	 * @return array<string,array{0:float,1:float,2:int}>
-	 */
-	private static function calls_by_name( array $nodes ): array {
-		$calls = [];
-		foreach ( $nodes as $node ) {
-			$own                         = $node['value'] - $node['nested_ms'];
-			[ $slowest, $total, $count ] = $calls[ $node['name'] ] ?? [ 0.0, 0.0, 0 ];
-			$calls[ $node['name'] ]      = [
-				\max( $slowest, $node['max_own'] ),
-				$total + $own,
-				$count + $node['count'],
-			];
-		}
-		return $calls;
-	}
-
-	/**
-	 * Whether a repeat is for the dominant-span finding to explain: it names
-	 * the name among its `explained`, and holds `DEFERRED_SHARE` of the
-	 * name's calls in the request inside the frame it explains.
-	 *
-	 * @param array<string,mixed>|null $dominant The dominant-span finding, when there is one.
-	 * @param string                   $name     The name.
-	 * @param int                      $count    The name's calls in the request.
-	 * @return bool
-	 */
-	private static function defers( ?array $dominant, string $name, int $count ): bool {
-		foreach ( Core::arr( Core::arr( $dominant['metric'] ?? null )['explained'] ?? null ) as $explained ) {
-			$explained = Core::arr( $explained );
-			if ( $name === ( $explained['name'] ?? null ) ) {
-				return Core::num_int( $explained['count'] ?? 0 ) >= $count * self::DEFERRED_SHARE;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Each thing one profile counts, as `[ name, exclusive ms, calls ]` under
-	 * the name the flame gives it.
-	 *
-	 * A profile is keyed by state and tallies each `l` label in `entries`.
-	 * For a kind `Flame_Tree::RULE_BOUND_KINDS` names, each label is its own
-	 * `<state>: <label>`, judged apart from the rest: 452 queries from 22
-	 * callers are 22 questions, not one. The calls outside every label —
-	 * unlabelled, or past the builder's label cap — stay under the bare state
-	 * at the profile's totals less the labels', so none drop out. For any
-	 * other kind the state is what repeated. The logger's own work is judged
-	 * by label too: ten stats queries asking ten things are not one repeat.
-	 *
-	 * @param string                 $state   The profile's key.
-	 * @param array<array-key,mixed> $profile `{ entries, count, time }`, per `Request_Builder_Node::push_stack()`.
-	 * @return list<array{0:string,1:float,2:int}>
-	 */
-	private static function repeats_in( string $state, array $profile ): array {
-		$time  = Core::num_float( $profile['time'] ?? 0 );
-		$count = Core::num_int( $profile['count'] ?? 0 );
-		if ( ! self::judged_by_label( $state ) ) {
-			return [ [ $state, $time, $count ] ];
-		}
-		$out = [];
-		foreach ( Core::arr( $profile['entries'] ?? null ) as $label => $seen ) {
-			$seen   = Core::arr( $seen );
-			$ms     = Core::num_float( $seen[0] ?? 0 );
-			$calls  = Core::num_int( $seen[1] ?? 0 );
-			$out[]  = [ Flame_Tree::node_name( $state, (string) $label ), $ms, $calls ];
-			$time  -= $ms;
-			$count -= $calls;
-		}
-		if ( $count > 0 ) {
-			$out[] = [ $state, $time, $count ];
-		}
-		return $out;
-	}
-
-	/**
-	 * Whether each `l` label of a state is a question of its own: a span a
-	 * rule binds, or the logger's own work, whose label says what it asked.
-	 *
-	 * @param string $state A profile's key.
-	 * @return bool
-	 */
-	private static function judged_by_label( string $state ): bool {
-		return Flame_Tree::rule_binds( $state ) || 'upkeep' === Flame_Tree::span_kind( $state );
-	}
-
-	/**
 	 * Plugin files' loads, summed, when together they hold a large share of the
 	 * request. The profiler times each load before any hook can run, so a rule
 	 * edit never reaches inside one. A single load holding `DOMINANT_SHARE` is
@@ -977,6 +769,294 @@ class Findings {
 	}
 
 	/**
+	 * A span fired hundreds of times in one request — the N+1 shape, and the
+	 * same family as Query Monitor's duplicate queries and hooks-by-count.
+	 *
+	 * Counted from `profiles`, which is exclusive by construction and present
+	 * whether or not the record folded; the flame's `count` is written only by
+	 * `Flame_Fold`, so an unfolded tree reports every span as a single call.
+	 * `Request_Builder_Node` subtracts a state's NON-CALLBACK children only, so
+	 * a significant hook's number carries its listeners' — the right charge for
+	 * a repeat, since dispatching them is what the repetition costs.
+	 *
+	 * What repeated is ranked per name, as `repeats_in()` reads a profile. A
+	 * name repeats when `REPETITION_COUNT` calls hold `REPETITION_SHARE` of
+	 * the request, or when more than one call holds `HEAVY_REPEAT_SHARE` of
+	 * it, and the calls are `alike()` — "repeated per item" claims no less.
+	 * That reads the flame: the name's slowest frame against the mean of its
+	 * other frames, by frame value, children included, so a hook's frame
+	 * holds its listeners and whatever else ran inside it. Calls unlike each
+	 * other are a slow call beside quick ones, for the dominant span to
+	 * name, and no repetition; a name with no frame in the flame is judged
+	 * by its count.
+	 * A name the dominant span already names, down its chain, is for
+	 * that finding to tell; one it explains, per `defers()`, repeats here too,
+	 * counted request-wide, and points at that finding in its detail with no
+	 * proposal of its own, as does one whose edit the dominant span already
+	 * proposes. Either takes the one slot only when the reader cannot act on
+	 * any repeat that qualifies.
+	 *
+	 * @param array<array-key,mixed>   $record   The request record.
+	 * @param Rule|null                $rule     The governing rule, or null when the URL has no rule.
+	 * @param float                    $duration Request duration in milliseconds.
+	 * @param array<string,mixed>|null $dominant The dominant-span finding, when there is one.
+	 * @param list<Flame_Entry>        $nodes    Flattened flame nodes.
+	 * @return array<string,mixed>|null The finding, or null when the spans do
+	 *                                  not repeat enough.
+	 */
+	private static function repetition( array $record, ?Rule $rule, float $duration, ?array $dominant, array $nodes ): ?array {
+		$profiles = \is_array( $record['profiles'] ?? null ) ? $record['profiles'] : [];
+		$metric   = Core::arr( $dominant['metric'] ?? null );
+		$named    = [
+			$metric['name'] ?? null,
+			Core::arr( $metric['repeat'] ?? null )['name'] ?? null,
+			...\array_column( Core::arr( $metric['chain'] ?? null ), 'name' ),
+		];
+		$worst    = null;
+		$deferred = null;
+		$calls    = null;
+		foreach ( $profiles as $state => $profile ) {
+			if ( ! \is_array( $profile ) ) {
+				continue;
+			}
+			foreach ( self::repeats_in( Core::as_string( $state, 'unknown' ), $profile ) as [ $name, $self, $count ] ) {
+				$share   = $self / $duration;
+				$repeats = ( $count >= self::REPETITION_COUNT && $share >= self::REPETITION_SHARE )
+					|| ( $count > 1 && $share >= self::HEAVY_REPEAT_SHARE );
+				if ( ! $repeats || \in_array( $name, $named, true ) ) {
+					continue;
+				}
+				$deferral = self::defers( $dominant, $name, $count ) ? 'explained' : '';
+				$edit     = '' === $deferral ? self::repeat_proposal( $name, $rule ) : null;
+				$left = null === $edit ? null : self::deferred_proposal( $edit, [ $dominant ], $name, $rule?->id );
+				if ( null !== $left ) {
+					$deferral = 'proposed';
+					$edit     = $left;
+				}
+				$held = '' !== $deferral ? $deferred : $worst;
+				if ( null !== $held && $self <= $held[0]['self_ms'] ) {
+					continue;
+				}
+				$calls ??= self::calls_by_name( $nodes );
+				if ( isset( $calls[ $name ] ) && ! self::alike( ...$calls[ $name ] ) ) {
+					continue;
+				}
+				$entry = [
+					[
+						'name'    => $name,
+						'count'   => $count,
+						'self_ms' => $self,
+					],
+					$edit,
+					$deferral,
+				];
+				if ( '' !== $deferral ) {
+					$deferred = $entry;
+				} else {
+					$worst = $entry;
+				}
+			}
+		}
+		// A repeat the reader can act on takes the one slot first.
+		[ $worst, $edit, $deferral ] = $worst ?? $deferred ?? [ null, null, '' ];
+		if ( null === $worst ) {
+			return null;
+		}
+		return [
+			'kind'     => 'repetition',
+			'severity' => 'medium',
+			'title'    => \sprintf(
+				'%s fired %d times in one request, holding %s',
+				$worst['name'],
+				$worst['count'],
+				self::ms( $worst['self_ms'] )
+			),
+			'detail'   => 'A count this high usually means the work inside is being repeated per item rather than done once.'
+				. match ( $deferral ) {
+					'explained' => ' The dominant span names it inside ' . self::stop_name( $metric ) . '; read that finding before changing the rule.',
+					'proposed'  => ' The dominant span\'s finding, on ' . self::stop_name( $metric ) . ', already proposes the rule edit that would show inside this repeat; read that finding first.',
+					default     => '',
+				},
+			'measured' => 'profiles',
+			'metric'   => [ ...$worst, 'each_ms' => $worst['self_ms'] / $worst['count'] ],
+			'rule_id'  => $rule?->id,
+			'proposal' => $edit ?? self::proposal( 'none', $rule?->id, 'The dominant span\'s finding already covers this name.' ),
+		];
+	}
+
+	/**
+	 * The frame a dominant span's descent stopped on: its chain's last step,
+	 * else the span itself.
+	 *
+	 * @param array<array-key,mixed> $metric The dominant-span finding's metric.
+	 * @return string
+	 */
+	private static function stop_name( array $metric ): string {
+		$chain = Core::arr( $metric['chain'] ?? null );
+		return Core::as_string( [] === $chain ? $metric['name'] ?? '' : Core::arr( \end( $chain ) )['name'] ?? '' );
+	}
+
+	/**
+	 * Each name's calls across the flame, as `[ slowest, total, count ]`, every
+	 * frame of the name counted less its `nested_ms`, and its slowest call
+	 * as its `max_own`: a block's time is not also the group block's around it.
+	 *
+	 * @param list<Flame_Entry> $nodes Flattened flame nodes.
+	 * @return array<string,array{0:float,1:float,2:int}>
+	 */
+	private static function calls_by_name( array $nodes ): array {
+		$calls = [];
+		foreach ( $nodes as $node ) {
+			$own                         = $node['value'] - $node['nested_ms'];
+			[ $slowest, $total, $count ] = $calls[ $node['name'] ] ?? [ 0.0, 0.0, 0 ];
+			$calls[ $node['name'] ]      = [
+				\max( $slowest, $node['max_own'] ),
+				$total + $own,
+				$count + $node['count'],
+			];
+		}
+		return $calls;
+	}
+
+	/**
+	 * The none proposal that leaves `$edit` to the first of `$earlier` already
+	 * proposing its `value`, a flag or a significant event, so one edit is
+	 * proposed once; null when `$edit` is new to them all.
+	 *
+	 * @param array<string,mixed>            $edit    The proposal.
+	 * @param list<array<string,mixed>|null> $earlier The findings ahead of this one.
+	 * @param string                         $inside  The span the edit would show inside.
+	 * @param string|null                    $rule_id The governing rule's id, or null.
+	 * @return array<string,mixed>|null
+	 */
+	private static function deferred_proposal( array $edit, array $earlier, string $inside, ?string $rule_id ): ?array {
+		$value = isset( $edit['value'] ) ? Core::as_string( $edit['value'] ) : null;
+		foreach ( null === $value ? [] : $earlier as $finding ) {
+			if ( ! self::proposes( $finding, $value ) ) {
+				continue;
+			}
+			$label = match ( $finding['kind'] ?? null ) {
+				'dominant_span' => "The dominant span's finding",
+				'repetition'    => 'The repetition finding',
+				default         => throw new \LogicException( 'No label for a finding of kind ' . Core::as_string( $finding['kind'] ?? null ) ),
+			};
+			return self::proposal( 'none', $rule_id, "{$label} already proposes the edit that would show inside {$inside}." );
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a finding proposes a rule edit, this one when its `value` is
+	 * named.
+	 *
+	 * @param array<string,mixed>|null $finding The finding, when there is one.
+	 * @param string|null              $value   The edit's `value`, or null for any.
+	 * @return bool
+	 */
+	private static function proposes( ?array $finding, ?string $value = null ): bool {
+		$proposal = Core::arr( $finding['proposal'] ?? null );
+		return null !== $finding
+			&& 'none' !== ( $proposal['action'] ?? 'none' )
+			&& ( null === $value || ( $proposal['value'] ?? null ) === $value );
+	}
+
+	/**
+	 * The proposal for a repeat the reader can act on. The logger's own work
+	 * has no rule edit, so its verdict names the labelled span it found.
+	 *
+	 * @param string    $name The repeated span's name, label included.
+	 * @param Rule|null $rule The governing rule, or null when the URL has no rule.
+	 * @return array<string,mixed>
+	 */
+	private static function repeat_proposal( string $name, ?Rule $rule ): array {
+		if ( 'upkeep' === Flame_Tree::span_kind( $name ) ) {
+			return self::proposal( 'none', $rule?->id, \sprintf( self::SPAN_ADVICE['upkeep']['why'], $name ) );
+		}
+		return self::visibility_proposal( $name, $rule, 'Unmark it once the caller is identified.' );
+	}
+
+	/**
+	 * What rule edit would make this span's interior visible, and what it costs.
+	 *
+	 * @param string    $span The span's name, as the flame carries it.
+	 * @param Rule|null $rule The governing rule, or null when the URL has no rule.
+	 * @param string    $undo The undo sentence for a `more` proposal.
+	 * @return array<string,mixed>
+	 */
+	private static function visibility_proposal( string $span, ?Rule $rule, string $undo ): array {
+		return self::advice_proposal( self::span_advice( Flame_Tree::base_name( $span ), $rule ), $span, $rule, $undo );
+	}
+
+	/**
+	 * Whether a repeat is for the dominant-span finding to explain: it names
+	 * the name among its `explained`, and holds `DEFERRED_SHARE` of the
+	 * name's calls in the request inside the frame it explains.
+	 *
+	 * @param array<string,mixed>|null $dominant The dominant-span finding, when there is one.
+	 * @param string                   $name     The name.
+	 * @param int                      $count    The name's calls in the request.
+	 * @return bool
+	 */
+	private static function defers( ?array $dominant, string $name, int $count ): bool {
+		foreach ( Core::arr( Core::arr( $dominant['metric'] ?? null )['explained'] ?? null ) as $explained ) {
+			$explained = Core::arr( $explained );
+			if ( $name === ( $explained['name'] ?? null ) ) {
+				return Core::num_int( $explained['count'] ?? 0 ) >= $count * self::DEFERRED_SHARE;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Each thing one profile counts, as `[ name, exclusive ms, calls ]` under
+	 * the name the flame gives it.
+	 *
+	 * A profile is keyed by state and tallies each `l` label in `entries`.
+	 * For a kind `Flame_Tree::RULE_BOUND_KINDS` names, each label is its own
+	 * `<state>: <label>`, judged apart from the rest: 452 queries from 22
+	 * callers are 22 questions, not one. The calls outside every label —
+	 * unlabelled, or past the builder's label cap — stay under the bare state
+	 * at the profile's totals less the labels', so none drop out. For any
+	 * other kind the state is what repeated. The logger's own work is judged
+	 * by label too: ten stats queries asking ten things are not one repeat.
+	 *
+	 * @param string                 $state   The profile's key.
+	 * @param array<array-key,mixed> $profile `{ entries, count, time }`, per `Request_Builder_Node::push_stack()`.
+	 * @return list<array{0:string,1:float,2:int}>
+	 */
+	private static function repeats_in( string $state, array $profile ): array {
+		$time  = Core::num_float( $profile['time'] ?? 0 );
+		$count = Core::num_int( $profile['count'] ?? 0 );
+		if ( ! self::judged_by_label( $state ) ) {
+			return [ [ $state, $time, $count ] ];
+		}
+		$out = [];
+		foreach ( Core::arr( $profile['entries'] ?? null ) as $label => $seen ) {
+			$seen   = Core::arr( $seen );
+			$ms     = Core::num_float( $seen[0] ?? 0 );
+			$calls  = Core::num_int( $seen[1] ?? 0 );
+			$out[]  = [ Flame_Tree::node_name( $state, (string) $label ), $ms, $calls ];
+			$time  -= $ms;
+			$count -= $calls;
+		}
+		if ( $count > 0 ) {
+			$out[] = [ $state, $time, $count ];
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether each `l` label of a state is a question of its own: a span a
+	 * rule binds, or the logger's own work, whose label says what it asked.
+	 *
+	 * @param string $state A profile's key.
+	 * @return bool
+	 */
+	private static function judged_by_label( string $state ): bool {
+		return Flame_Tree::rule_binds( $state ) || 'upkeep' === Flame_Tree::span_kind( $state );
+	}
+
+	/**
 	 * One span holding most of the request. The DEEPEST qualifying node
 	 * wins: it is the most specific thing that still dominates, and therefore
 	 * the one worth being able to see inside.
@@ -1061,7 +1141,9 @@ class Findings {
 		$metric   += \array_filter( [ 'chain' => $chain, 'explained' => $explained ] );
 		// A dominant span or a holding child, so its value is above zero.
 		$held      = (int) \round( 100 * ( [] === $explained ? $frame['value'] - $frame['self_ms'] : \array_sum( \array_column( $explained, 'ms' ) ) ) / $frame['value'] );
-		$advice    = [] === $explained && $rule_known ? self::span_advice( Flame_Tree::base_name( $frame['name'] ), $rule )['detail'] : '';
+		$engine    = [] === $explained && self::own_time_is_engine( $frame['self_ms'], self::node_path( $nodes, $stop ), $entries );
+		$row       = [] === $explained && ! $engine ? self::span_advice( Flame_Tree::base_name( $frame['name'] ), $rule ) : [];
+		$advice    = $rule_known ? $row['detail'] ?? '' : '';
 		// Without a chain, a sentence stating all it contains is $best's split.
 		$split_said = [] === $chain && ( [] === $explained ? \str_contains( $advice, '{held}' ) : \count( $explained ) === \count( $children ) );
 		return [
@@ -1075,7 +1157,7 @@ class Findings {
 						self::repeat_detail( $repeat ),
 						$split_said ? '' : self::spent_detail( $best, $duration ),
 						$chain_said,
-						[] === $explained ? \strtr( $advice, [ '{held}' => (string) $held ] ) : self::explained_detail( $explained, $held ),
+						[] === $explained ? \strtr( $advice, [ '{held}' => (string) $held, '{flag}' => $row['value'] ?? '' ] ) : self::explained_detail( $explained, $held ),
 					],
 					static fn ( string $sentence ): bool => '' !== $sentence
 				)
@@ -1085,8 +1167,9 @@ class Findings {
 			'rule_id'  => $rule?->id,
 			'proposal' => match ( true ) {
 				[] !== $explained => self::proposal( 'none', $rule?->id, "Its interior is already in this record, and the calls named above hold {$held}% of {$frame['name']}; read those before changing the rule." ),
-				self::own_time_is_engine( $frame['self_ms'], self::node_path( $nodes, $stop ), $entries ) => self::proposal( 'none', $rule?->id, 'Its own time is the nested engine\'s exit, which a rule edit cannot reach; marking it significant re-times the one listener that spawned the engine.' ),
-				default           => self::visibility_proposal(
+				$engine           => self::proposal( 'none', $rule?->id, 'Its own time is the nested engine\'s exit, which a rule edit cannot reach; marking it significant re-times the one listener that spawned the engine.' ),
+				default           => self::advice_proposal(
+					$row,
 					$frame['name'],
 					$rule,
 					'Unmark it once the responsible listener is known; per-callback profiling is the expensive kind.'
@@ -1096,21 +1179,19 @@ class Findings {
 	}
 
 	/**
-	 * What rule edit would make this span's interior visible, and what it costs.
+	 * The proposal one `span_advice()` row makes for a span.
 	 *
-	 * @param string    $span The span's name, as the flame carries it.
-	 * @param Rule|null $rule The governing rule, or null when the URL has no rule.
-	 * @param string    $undo The undo sentence for a `more` proposal.
+	 * @param array<string,string> $advice The span's row, per `span_advice()`.
+	 * @param string               $span   The span's name, as the flame carries it.
+	 * @param Rule|null            $rule   The governing rule, or null when the URL has no rule.
+	 * @param string               $undo   The undo sentence for a `more` proposal.
 	 * @return array<string,mixed>
 	 */
-	private static function visibility_proposal( string $span, ?Rule $rule, string $undo ): array {
-		$base   = Flame_Tree::base_name( $span );
-		$advice = self::span_advice( $base, $rule );
+	private static function advice_proposal( array $advice, string $span, ?Rule $rule, string $undo ): array {
+		$base = Flame_Tree::base_name( $span );
 		// The bare hook, which is what a rule binds and what every row names.
 		$named = Flame_Tree::hook_name( $base );
-		// A transport row binds the flag that logs the span, not the span.
-		$flag = 'transport' === ( $advice['field'] ?? '' ) ? Rule::transport_flag( $base ) : '';
-		$why  = \sprintf( $advice['why'], $named, Hooks::TRANSPORT_HOOKS[ $base ] ?? '', $flag );
+		$why   = \sprintf( $advice['why'], $named, Hooks::TRANSPORT_HOOKS[ $base ] ?? '', $advice['value'] ?? '' );
 		if ( ! isset( $advice['field'], $advice['action'] ) ) {
 			return self::proposal( 'none', $rule?->id, $why );
 		}
@@ -1120,84 +1201,10 @@ class Findings {
 			$why,
 			$advice['undo'] ?? $undo,
 			[
-				'field' => '' === $flag ? $advice['field'] : $flag,
-				'value' => '' === $flag ? $named : $flag,
+				'field' => $advice['field'],
+				'value' => $advice['value'] ?? $named,
 			]
 		);
-	}
-
-	/**
-	 * The `SPAN_ADVICE` row governing one span.
-	 *
-	 * @param string    $base The span's base name, per `Flame_Tree::base_name()`.
-	 * @param Rule|null $rule The governing rule, or null when the URL has no rule.
-	 * @return array<string,string>
-	 */
-	private static function span_advice( string $base, ?Rule $rule ): array {
-		$kind = Flame_Tree::span_kind( $base );
-		if ( 'transport' === $kind && null !== $rule && ! $rule->logs_transport( $base ) ) {
-			return self::SPAN_ADVICE['transport:unlogged'];
-		}
-		$marked = \in_array( $kind, Flame_Tree::RULE_BOUND_KINDS, true ) && null !== $rule && $rule->marks_significant( Flame_Tree::hook_name( $base ) );
-		return self::SPAN_ADVICE[ $marked ? "significant:{$kind}" : $kind ];
-	}
-
-	/**
-	 * Whether a span's own time is the nested engine's exit: an engine ran
-	 * directly inside it, and what its body spends beyond those windows is
-	 * short of `GAP_MS`, too little to be a finding of its own. The engine's
-	 * start-up is its own `gyrobase init` span, a child rather than own time.
-	 *
-	 * @param float       $self_ms Its own body's time.
-	 * @param string      $path    Its path, per `node_path()`.
-	 * @param list<mixed> $entries The record's entries.
-	 * @return bool
-	 */
-	private static function own_time_is_engine( float $self_ms, string $path, array $entries ): bool {
-		$exits_ms = null;
-		$open     = [];
-		$prev     = null;
-		$spliced  = false;
-		foreach ( $entries as $entry ) {
-			$next = Core::arr( $entry );
-			if ( null !== $prev && self::is_engine_exit( Core::as_string( $prev['k'] ?? '' ) )
-					&& self::adjacent( $prev, $next, $spliced ) && self::span_path( $open ) === $path ) {
-				$exits_ms = ( $exits_ms ?? 0.0 ) + ( Core::num_float( $next['ts'] ?? 0 ) - Core::num_float( $prev['ts'] ?? 0 ) ) * 1000.0;
-			}
-			self::track( $open, $next );
-			$spliced = $spliced || Request_Builder_Node::FOLD_MARKER_KEY === ( $next['k'] ?? null );
-			$prev    = $next;
-		}
-		return null !== $exits_ms && $self_ms - $exits_ms < self::GAP_MS;
-	}
-
-	/**
-	 * Whether two consecutive rows were consecutive when logged. A marker
-	 * stands in for the window beside it, which `truncation()` reports, and
-	 * past the fold marker only rows whose `n` steps by one were neighbours.
-	 *
-	 * @param array<array-key,mixed> $prev    The earlier row.
-	 * @param array<array-key,mixed> $next    The later row.
-	 * @param bool                   $spliced Whether the fold marker came before them.
-	 * @return bool
-	 */
-	private static function adjacent( array $prev, array $next, bool $spliced ): bool {
-		foreach ( [ $prev, $next ] as $row ) {
-			if ( \in_array( Core::as_string( $row['k'] ?? '' ), Request_Builder_Node::SEQUENCE_BREAK_KEYS, true ) ) {
-				return false;
-			}
-		}
-		return ! $spliced || Core::num_int( $next['n'] ?? 0 ) === Core::num_int( $prev['n'] ?? 0 ) + 1;
-	}
-
-	/**
-	 * Whether a window opening after this row is the nested engine's exit.
-	 *
-	 * @param string $after The keyword of the row the window opens after.
-	 * @return bool
-	 */
-	private static function is_engine_exit( string $after ): bool {
-		return Request_Builder_Node::NESTED_COMPLETE === $after;
 	}
 
 	/**
@@ -1282,6 +1289,93 @@ class Findings {
 		return $repeat['own']
 			? \sprintf( '%s across %d calls', $title, $repeat['count'] )
 			: \sprintf( '%s, inside %s ×%d', $title, $repeat['name'], $repeat['count'] );
+	}
+
+	/**
+	 * The `SPAN_ADVICE` row governing one span: an `:unlogged` cell, its
+	 * `field` and `value` the flag found off, where a flag the rule lacks
+	 * would log what the span holds: `log_queries` first, `log_http` once it
+	 * is on. Without a rule no flag is on.
+	 *
+	 * @param string    $base The span's base name, per `Flame_Tree::base_name()`.
+	 * @param Rule|null $rule The governing rule, or null when the URL has no rule.
+	 * @return array<string,string>
+	 */
+	private static function span_advice( string $base, ?Rule $rule ): array {
+		$kind   = Flame_Tree::span_kind( $base );
+		$marked = \in_array( $kind, Flame_Tree::RULE_BOUND_KINDS, true ) && null !== $rule && $rule->marks_significant( Flame_Tree::hook_name( $base ) );
+		$row    = self::SPAN_ADVICE[ $marked ? "significant:{$kind}" : $kind ];
+		$states = match ( true ) {
+			'transport' === $kind    => null === $rule ? [] : [ $base ],
+			isset( $row['interior'] ) => [ Flame_Tree::SQL_STATE, Flame_Tree::HTTP_STATE ],
+			default                  => [],
+		};
+		foreach ( $states as $state ) {
+			if ( null === $rule || ! $rule->logs_transport( $state ) ) {
+				$cell = 'transport' === $kind ? 'transport:unlogged' : 'interior:unlogged';
+				$flag = Rule::transport_flag( $state );
+				return [ 'field' => $flag, 'value' => $flag ] + self::SPAN_ADVICE[ $cell ];
+			}
+		}
+		return $row;
+	}
+
+	/**
+	 * Whether a span's own time is the nested engine's exit: an engine ran
+	 * directly inside it, and what its body spends beyond those windows is
+	 * short of `GAP_MS`, too little to be a finding of its own. The engine's
+	 * start-up is its own `gyrobase init` span, a child rather than own time.
+	 *
+	 * @param float       $self_ms Its own body's time.
+	 * @param string      $path    Its path, per `node_path()`.
+	 * @param list<mixed> $entries The record's entries.
+	 * @return bool
+	 */
+	private static function own_time_is_engine( float $self_ms, string $path, array $entries ): bool {
+		$exits_ms = null;
+		$open     = [];
+		$prev     = null;
+		$spliced  = false;
+		foreach ( $entries as $entry ) {
+			$next = Core::arr( $entry );
+			if ( null !== $prev && self::is_engine_exit( Core::as_string( $prev['k'] ?? '' ) )
+					&& self::adjacent( $prev, $next, $spliced ) && self::span_path( $open ) === $path ) {
+				$exits_ms = ( $exits_ms ?? 0.0 ) + ( Core::num_float( $next['ts'] ?? 0 ) - Core::num_float( $prev['ts'] ?? 0 ) ) * 1000.0;
+			}
+			self::track( $open, $next );
+			$spliced = $spliced || Request_Builder_Node::FOLD_MARKER_KEY === ( $next['k'] ?? null );
+			$prev    = $next;
+		}
+		return null !== $exits_ms && $self_ms - $exits_ms < self::GAP_MS;
+	}
+
+	/**
+	 * Whether two consecutive rows were consecutive when logged. A marker
+	 * stands in for the window beside it, which `truncation()` reports, and
+	 * past the fold marker only rows whose `n` steps by one were neighbours.
+	 *
+	 * @param array<array-key,mixed> $prev    The earlier row.
+	 * @param array<array-key,mixed> $next    The later row.
+	 * @param bool                   $spliced Whether the fold marker came before them.
+	 * @return bool
+	 */
+	private static function adjacent( array $prev, array $next, bool $spliced ): bool {
+		foreach ( [ $prev, $next ] as $row ) {
+			if ( \in_array( Core::as_string( $row['k'] ?? '' ), Request_Builder_Node::SEQUENCE_BREAK_KEYS, true ) ) {
+				return false;
+			}
+		}
+		return ! $spliced || Core::num_int( $next['n'] ?? 0 ) === Core::num_int( $prev['n'] ?? 0 ) + 1;
+	}
+
+	/**
+	 * Whether a window opening after this row is the nested engine's exit.
+	 *
+	 * @param string $after The keyword of the row the window opens after.
+	 * @return bool
+	 */
+	private static function is_engine_exit( string $after ): bool {
+		return Request_Builder_Node::NESTED_COMPLETE === $after;
 	}
 
 	/**

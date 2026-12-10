@@ -735,7 +735,7 @@ class FlameTreeTest extends TestCase {
 		$this->assertSame( Flame_Tree::QM_STATE, \Newspack_Event_Logger_Nodes\App\Query_Monitor_Actions::STATE );
 	}
 
-	/** Each of the eight kinds, read off the base so a labelled frame answers too. */
+	/** Each of the ten kinds, read off the base so a labelled frame answers too. */
 	public function test_span_kind_names_each_kind_by_its_base(): void {
 		$kinds = [
 			'sql: wpdb_query_caller'           => 'transport',
@@ -747,6 +747,8 @@ class FlameTreeTest extends TestCase {
 			'wp_head @-5'                      => 'listener',
 			'render page'                      => 'custom',
 			'qm: kea-import'                   => 'qm',
+			'gyrobase: /kea/Calendar.html'     => 'nested',
+			'gyrobase init'                    => 'startup',
 		];
 		foreach ( $kinds as $span => $kind ) {
 			$this->assertSame( $kind, Flame_Tree::span_kind( $span ), $span );
@@ -758,7 +760,7 @@ class FlameTreeTest extends TestCase {
 		foreach ( [ 'init hook', 'sql', 'render page' ] as $span ) {
 			$this->assertTrue( Flame_Tree::rule_binds( $span ), $span );
 		}
-		foreach ( [ 'woocommerce plugin', 'Rules_CI dump command', Flame_Tree::PREFETCH_ANSWER, 'wp_head @10' ] as $span ) {
+		foreach ( [ 'woocommerce plugin', 'Rules_CI dump command', Flame_Tree::PREFETCH_ANSWER, 'wp_head @10', 'gyrobase', 'gyrobase init' ] as $span ) {
 			$this->assertFalse( Flame_Tree::rule_binds( $span ), $span );
 		}
 	}

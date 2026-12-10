@@ -23,6 +23,11 @@ class FindingsTest extends TestCase {
 		return new Rule( 'a1b2c3d4e5f6', '/calendar/today', Rule::ACTION_LOG, 0, 0.0, [], [], [ 'init', 'wp_loaded' ] );
 	}
 
+	/** `instrumented_rule()` logging the queries and outbound calls inside every span. */
+	private function interior_logging_rule(): Rule {
+		return $this->instrumented_rule()->with( [ 'log_queries' => true, 'log_http' => true ] );
+	}
+
 	/** A record whose profiled time accounts for its duration and holds no findings. */
 	private function healthy_record(): array {
 		return [
@@ -508,6 +513,81 @@ class FindingsTest extends TestCase {
 	}
 
 	/**
+	 * A record whose time the nested engine's render holds, and the rule it
+	 * logged under.
+	 *
+	 * @param bool $log_queries The rule's `log_queries`.
+	 * @param bool $log_http    The rule's `log_http`.
+	 * @return array{0: array<string,mixed>, 1: Rule}
+	 */
+	private function engine_render( bool $log_queries, bool $log_http ): array {
+		$record                      = $this->healthy_record();
+		$record['flame']['children'] = [
+			[ 'name' => 'gyrobase init', 'value' => 48.0, 'children' => [] ],
+			[ 'name' => 'gyrobase', 'value' => 331.0, 'children' => [] ],
+		];
+		$rule = new Rule( 'f0e1d2c3b4a5', '/kea/Calendar', Rule::ACTION_LOG, custom_events: [ 'kea-import' ], log_queries: $log_queries, log_http: $log_http );
+		return [ $record, $rule ];
+	}
+
+	/** The engine reads the rule, so its unlogged queries are a rule edit away. */
+	public function test_a_dominant_engine_render_proposes_logging_its_queries(): void {
+		[ $record, $rule ] = $this->engine_render( false, true );
+
+		$found = $this->of_kind( Findings::for_request( $record, $rule ), 'dominant_span' );
+
+		$this->assertNotNull( $found );
+		$this->assertSame( 'gyrobase', $found['metric']['name'] );
+		$this->assertStringNotContainsString( 'cannot reach', $found['detail'] );
+		$this->assertStringContainsString( '`log_queries`', $found['detail'] );
+		$this->assertSame( 'log_transport', $found['proposal']['action'] );
+		$this->assertSame( 'more', $found['proposal']['direction'] );
+		$this->assertSame( 'f0e1d2c3b4a5', $found['proposal']['rule_id'] );
+		$this->assertSame( 'log_queries', $found['proposal']['field'] );
+		$this->assertSame( 'log_queries', $found['proposal']['value'] );
+	}
+
+	/** With queries logged, the engine's outbound calls are the flag still off. */
+	public function test_a_dominant_engine_render_under_logged_queries_proposes_logging_its_calls(): void {
+		[ $record, $rule ] = $this->engine_render( true, false );
+
+		$found = $this->of_kind( Findings::for_request( $record, $rule ), 'dominant_span' );
+
+		$this->assertSame( 'log_transport', $found['proposal']['action'] );
+		$this->assertSame( 'log_http', $found['proposal']['field'] );
+		$this->assertStringContainsString( '`log_http`', $found['detail'] );
+	}
+
+	/** The engine's start-up runs before it reads the rule, so no flag splits it. */
+	public function test_a_dominant_engine_start_up_proposes_no_flag(): void {
+		[ $record, $rule ] = $this->engine_render( false, false );
+
+		$record['flame']['children'] = [
+			[ 'name' => 'gyrobase init', 'value' => 331.0, 'children' => [] ],
+			[ 'name' => 'gyrobase', 'value' => 48.0, 'children' => [] ],
+		];
+
+		$found = $this->of_kind( Findings::for_request( $record, $rule ), 'dominant_span' );
+
+		$this->assertSame( 'gyrobase init', $found['metric']['name'] );
+		$this->assertSame( 'none', $found['proposal']['action'] );
+		$this->assertStringContainsString( 'start-up', $found['detail'] );
+		$this->assertStringNotContainsString( 'log_queries', $found['detail'] . $found['proposal']['why'] );
+	}
+
+	/** Under both flags the render's unlogged time is the engine's own work. */
+	public function test_a_dominant_engine_render_under_both_flags_proposes_nothing(): void {
+		[ $record, $rule ] = $this->engine_render( true, true );
+
+		$found = $this->of_kind( Findings::for_request( $record, $rule ), 'dominant_span' );
+
+		$this->assertStringNotContainsString( 'cannot reach', $found['detail'] );
+		$this->assertStringContainsString( 'hold 0% of it', $found['detail'] );
+		$this->assertStringContainsString( 'custom events', $found['detail'] );
+		$this->assertSame( 'none', $found['proposal']['action'] );
+	}
+
+	/**
 	 * A job's request frame carries its owner in its label, and is still the
 	 * request's own frame: never a dominant span, never on a span's path.
 	 */
@@ -670,12 +750,12 @@ class FindingsTest extends TestCase {
 		$record['profiles'] = [
 			'the_content hook' => [ 'count' => 340, 'time' => 30.0, 'entries' => [] ],
 		];
-		$rule = $this->instrumented_rule()->with( [ 'significant_events' => [ 'the_content' ] ] );
+		$rule = $this->interior_logging_rule()->with( [ 'significant_events' => [ 'the_content' ] ] );
 
 		$found = $this->of_kind( Findings::for_request( $record, $rule ), 'repetition' );
 
 		$this->assertSame( 'none', $found['proposal']['action'] );
-		$this->assertSame( 'It is already a significant event; no rule edit reaches further.', $found['proposal']['why'] );
+		$this->assertSame( 'It is already a significant event, and the rule logs the queries and outbound calls inside it; no rule edit reaches further.', $found['proposal']['why'] );
 	}
 
 	public function test_repetition_reads_the_records_own_exclusive_time(): void {
@@ -795,7 +875,7 @@ class FindingsTest extends TestCase {
 		// being auto-disabled — the application logs the span itself, so there
 		// are no listeners to go and read.
 		// Position 6 is significant_events; position 8 is hooks.
-		$rule                        = new Rule( 'c0ffeeba5e12', '/calendar/today', Rule::ACTION_LOG, 0, 0.0, [ 'pyrobase' ], [], [ 'init' ] );
+		$rule                        = ( new Rule( 'c0ffeeba5e12', '/calendar/today', Rule::ACTION_LOG, 0, 0.0, [ 'pyrobase' ], [], [ 'init' ] ) )->with( [ 'log_queries' => true, 'log_http' => true ] );
 		$record                      = $this->healthy_record();
 		$record['flame']['children'] = [
 			[
@@ -839,6 +919,76 @@ class FindingsTest extends TestCase {
 		);
 	}
 
+	/** A repeated custom event's queries are a flag away under a rule logging none. */
+	public function test_a_repeated_custom_event_proposes_logging_its_queries(): void {
+		$record             = $this->healthy_record();
+		$record['profiles'] = [ 'function' => [ 'count' => 233, 'time' => 132.5, 'entries' => [ 'bestofyearurl' => [ 61.5, 77 ] ] ] ];
+
+		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'repetition' );
+
+		$this->assertSame( 'log_transport', $found['proposal']['action'] );
+		$this->assertSame( 'log_queries', $found['proposal']['field'] );
+	}
+
+	/**
+	 * A custom event dominating under a rule logging no queries, beside a
+	 * repeated custom event whose edit is the same flag.
+	 *
+	 * @param array<string,mixed> $profiles Profiles to add beside the repeat.
+	 * @return array<string,mixed>
+	 */
+	private function flag_repeat_record( array $profiles = [] ): array {
+		$record             = $this->custom_event_record();
+		$record['profiles'] = [ 'function' => [ 'count' => 233, 'time' => 132.5, 'entries' => [ 'bestofyearurl' => [ 132.5, 233 ] ] ] ] + $profiles;
+		return $record;
+	}
+
+	/** A repeat the dominant span does not cover takes the slot from one whose edit it proposes. */
+	public function test_an_uncovered_repeat_outranks_one_whose_edit_the_dominant_span_proposes(): void {
+		$record = $this->flag_repeat_record( [ 'the_content hook' => [ 'count' => 80, 'time' => 60.0, 'entries' => [ 'kea_caller' => [ 60.0, 80 ] ] ] ] );
+
+		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'repetition' );
+
+		$this->assertSame( 'the_content hook: kea_caller', $found['metric']['name'] );
+		$this->assertSame( 'mark_significant', $found['proposal']['action'] );
+		$this->assertSame( 'the_content', $found['proposal']['value'] );
+	}
+
+	/** Alone, a repeat whose edit the dominant span proposes is reported with no proposal of its own. */
+	public function test_a_repeat_whose_edit_the_dominant_span_proposes_says_so(): void {
+		$findings = Findings::for_request( $this->flag_repeat_record(), $this->instrumented_rule() );
+		$found    = $this->of_kind( $findings, 'repetition' );
+
+		$this->assertSame( 'log_queries', $this->of_kind( $findings, 'dominant_span' )['proposal']['value'] );
+		$this->assertSame( 'function: bestofyearurl', $found['metric']['name'] );
+		$this->assertSame( 'none', $found['proposal']['action'] );
+		$this->assertStringContainsString( 'already proposes', $found['proposal']['why'] );
+		$this->assertStringContainsString( "The dominant span's finding, on render: Event.html, already proposes the rule edit that would show inside this repeat; read that finding first.", $found['detail'] );
+		$this->assertStringNotContainsString( 'names it inside', $found['detail'] );
+	}
+
+	/** The logger's own repeated work is news the dominant span does not carry, so it takes the slot. */
+	public function test_a_repeated_upkeep_span_outranks_one_whose_edit_the_dominant_span_proposes(): void {
+		$record = $this->flag_repeat_record( [ Flame_Tree::STATS_SWEEP => [ 'count' => 60, 'time' => 61.0, 'entries' => [] ] ] );
+
+		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'repetition' );
+
+		$this->assertSame( Flame_Tree::STATS_SWEEP, $found['metric']['name'] );
+		$this->assertStringNotContainsString( 'already proposes', $found['detail'] );
+	}
+
+	/** Under a rule this ruleset lacks every proposal is dropped, so none is pointed at. */
+	public function test_a_repeat_under_a_missing_rule_points_at_no_proposal(): void {
+		$record            = $this->flag_repeat_record();
+		$record['rule_id'] = 'cbcdd45b2cba';
+
+		$found = $this->of_kind( Findings::for_request( $record, null ), 'repetition' );
+
+		$this->assertSame( 'function: bestofyearurl', $found['metric']['name'] );
+		$this->assertStringNotContainsString( 'already proposes', $found['detail'] );
+		$this->assertArrayNotHasKey( 'proposal', $found );
+	}
+
 	/** One label past the threshold is the repeat, named by kind and label as the flame names it. */
 	public function test_repetition_of_a_custom_kind_names_the_label_that_repeated(): void {
 		$record             = $this->healthy_record();
@@ -854,7 +1004,7 @@ class FindingsTest extends TestCase {
 			],
 		];
 
-		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'repetition' );
+		$found = $this->of_kind( Findings::for_request( $record, $this->interior_logging_rule() ), 'repetition' );
 
 		$this->assertNotNull( $found );
 		$this->assertSame( 'function: bestofyearurl', $found['metric']['name'] );
@@ -1286,7 +1436,7 @@ class FindingsTest extends TestCase {
 	 * whose producer wrote no init span left it unmeasured.
 	 */
 	public function test_a_window_ending_at_the_engine_start_is_an_ordinary_gap(): void {
-		$findings = Findings::for_request( $this->hub_record(), $this->instrumented_rule() );
+		$findings = Findings::for_request( $this->hub_record(), $this->interior_logging_rule() );
 
 		$gap = $this->of_kind( $findings, 'entry_gap' );
 		$this->assertStringNotContainsString( 'start-up', $gap['detail'] );
@@ -1347,6 +1497,16 @@ class FindingsTest extends TestCase {
 		$this->assertSame( 'none', $found['proposal']['action'] );
 		$this->assertStringContainsString( 'exit', $found['proposal']['why'] );
 		$this->assertStringNotContainsString( 'start-up', $found['proposal']['why'] );
+	}
+
+	/** The engine-exit verdict and the detail agree: no flag is said to be missing. */
+	public function test_a_significant_hook_whose_own_time_is_the_engine_exit_names_no_missing_flag(): void {
+		$rule  = $this->instrumented_rule()->with( [ 'significant_events' => [ 'template_redirect' ] ] );
+		$found = $this->of_kind( Findings::for_request( $this->engine_hook_record( 500.0 ), $rule ), 'dominant_span' );
+
+		$this->assertSame( 'none', $found['proposal']['action'] );
+		$this->assertStringNotContainsString( 'is off for this URL', $found['detail'] );
+		$this->assertStringNotContainsString( 'log_queries', $found['detail'] . $found['proposal']['why'] );
 	}
 
 	/**
@@ -1654,6 +1814,34 @@ class FindingsTest extends TestCase {
 		$this->assertSame( 'the_content hook', $found['metric']['inside'] );
 		$this->assertSame( 'mark_significant', $found['proposal']['action'] );
 		$this->assertSame( 'the_content', $found['proposal']['value'] );
+	}
+
+	/** A gap leaves an edit the repetition finding already proposes to that finding. */
+	public function test_a_gap_whose_edit_the_repetition_proposes_defers_to_it(): void {
+		$record             = $this->content_gap_record();
+		$record['profiles'] = [ 'the_content hook' => [ 'count' => 80, 'time' => 60.0, 'entries' => [ 'kea_caller' => [ 60.0, 80 ] ] ] ];
+
+		$findings = Findings::for_request( $record, $this->instrumented_rule() );
+		$found    = $this->of_kind( $findings, 'entry_gap' );
+
+		$this->assertSame( 'the_content', $this->of_kind( $findings, 'repetition' )['proposal']['value'] );
+		$this->assertSame( 'none', $found['proposal']['action'] );
+		$this->assertStringStartsWith( 'The repetition finding already proposes', $found['proposal']['why'] );
+	}
+
+	/** A gap inside a custom event asks for the flag that would split it. */
+	public function test_a_gap_inside_a_custom_event_proposes_logging_its_queries(): void {
+		$record            = $this->content_gap_record();
+		$record['entries'] = \array_map(
+			static fn ( array $entry ): array => [ 'k' => \str_replace( 'the_content hook', 'render', $entry['k'] ) ] + $entry,
+			$record['entries']
+		);
+
+		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'entry_gap' );
+
+		$this->assertSame( 'render', $found['metric']['inside'] );
+		$this->assertSame( 'log_transport', $found['proposal']['action'] );
+		$this->assertSame( 'log_queries', $found['proposal']['field'] );
 	}
 
 	/** A dominant span names the entry that first opened it, so a reader can ask about it. */
@@ -2193,7 +2381,7 @@ class FindingsTest extends TestCase {
 			],
 		];
 
-		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'dominant_span' );
+		$found = $this->of_kind( Findings::for_request( $record, $this->interior_logging_rule() ), 'dominant_span' );
 
 		$this->assertNotSame( 'mark_significant', $found['proposal']['action'] );
 		$this->assertStringNotContainsString( 'listeners', $found['detail'] );
@@ -2229,7 +2417,7 @@ class FindingsTest extends TestCase {
 
 	/** The rule names the hook bare; the frame carries the caller; they are one span. */
 	public function test_a_traced_hook_the_rule_marks_significant_proposes_nothing(): void {
-		$rule = $this->instrumented_rule()->with( [ 'significant_events' => [ 'the_content' ] ] );
+		$rule = $this->interior_logging_rule()->with( [ 'significant_events' => [ 'the_content' ] ] );
 
 		$found = $this->of_kind( Findings::for_request( $this->traced_hook_record(), $rule ), 'dominant_span' );
 
@@ -2246,7 +2434,7 @@ class FindingsTest extends TestCase {
 	 * the verdict, so the two never say the same sentence.
 	 */
 	public function test_a_significant_hook_whose_own_time_dominates_names_the_unwrapped_listeners(): void {
-		$rule                        = $this->instrumented_rule()->with( [ 'significant_events' => [ 'template_redirect' ] ] );
+		$rule                        = $this->interior_logging_rule()->with( [ 'significant_events' => [ 'template_redirect' ] ] );
 		$record                      = $this->healthy_record();
 		$record['duration_ms']       = 8317.0;
 		$record['flame']['value']    = 8317.0;
@@ -2270,7 +2458,7 @@ class FindingsTest extends TestCase {
 		$this->assertStringContainsString( 'by reference', $found['detail'] );
 		$this->assertStringContainsString( 'start priority', $found['detail'] );
 		$this->assertStringNotContainsString( 'read those', $found['detail'] );
-		$this->assertSame( 'It is already a significant event; no rule edit reaches further.', $found['proposal']['why'] );
+		$this->assertSame( 'It is already a significant event, and the rule logs the queries and outbound calls inside it; no rule edit reaches further.', $found['proposal']['why'] );
 		$this->assertStringNotContainsString( $found['proposal']['why'], $found['detail'] );
 		$this->assertSame( 1, \substr_count( $found['detail'], '%' ) );
 	}
@@ -2281,7 +2469,7 @@ class FindingsTest extends TestCase {
 	 * listeners 37% of it: 24% against the request, 0% with no children.
 	 */
 	public function test_a_significant_hooks_logged_share_is_of_the_hook_and_said_once(): void {
-		$rule                        = $this->instrumented_rule()->with( [ 'significant_events' => [ 'template_redirect' ] ] );
+		$rule                        = $this->interior_logging_rule()->with( [ 'significant_events' => [ 'template_redirect' ] ] );
 		$record                      = $this->healthy_record();
 		$record['duration_ms']       = 2417.0;
 		$record['flame']['value']    = 2417.0;
@@ -2317,17 +2505,17 @@ class FindingsTest extends TestCase {
 	}
 
 	/**
-	 * A `SPAN_ADVICE` detail is prose, never a format string: the two rows
-	 * stating the held share name it as `{held}`, followed by a literal `%`
+	 * A `SPAN_ADVICE` detail is prose, never a format string: each row
+	 * stating the held share names it as `{held}`, followed by a literal `%`
 	 * that `sprintf()` would read as the `% o` conversion, rendering 37 as
 	 * `{held}45f it`. The render tests above show that share intact.
 	 */
-	public function test_span_advice_names_the_share_in_the_two_rows_that_state_it(): void {
+	public function test_span_advice_names_the_share_in_each_row_that_states_it(): void {
 		/** @var array<string,array<string,string>> $advice */
 		$advice  = ( new \ReflectionClassConstant( Findings::class, 'SPAN_ADVICE' ) )->getValue();
 		$holding = \array_filter( $advice, static fn ( array $row ): bool => \str_contains( $row['detail'], '{held}' ) );
 
-		$this->assertSame( [ 'significant:hook', 'significant:transport' ], \array_keys( $holding ) );
+		$this->assertSame( [ 'significant:hook', 'significant:transport', 'nested', 'custom' ], \array_keys( $holding ) );
 		foreach ( $holding as $row ) {
 			$this->assertStringContainsString( 'hold {held}% of it', $row['detail'] );
 		}
@@ -2338,7 +2526,7 @@ class FindingsTest extends TestCase {
 	 * one the dominant span's, so each is said once and both stand.
 	 */
 	public function test_a_chain_states_the_dominant_spans_body_and_the_stops_split(): void {
-		$rule                        = $this->instrumented_rule()->with( [ 'significant_events' => [ 'the_content' ] ] );
+		$rule                        = $this->interior_logging_rule()->with( [ 'significant_events' => [ 'the_content' ] ] );
 		$record                      = $this->healthy_record();
 		$record['flame']['children'] = [
 			[ 'name' => 'init hook', 'value' => 12.0, 'children' => [] ],
@@ -2365,30 +2553,83 @@ class FindingsTest extends TestCase {
 		$this->assertStringContainsString( 'hold 23% of it', $found['detail'] );
 	}
 
-	/**
-	 * A custom event in the flame was logged because the application logged
-	 * it, so proposing to enable it changes nothing; no rule edit reaches
-	 * further inside it than the application already logs.
-	 */
-	public function test_a_dominant_custom_event_proposes_no_rule_edit(): void {
-		$record = $this->healthy_record();
+	/** A custom event's record with the event holding the time. */
+	private function custom_event_record(): array {
+		$record                      = $this->healthy_record();
 		$record['flame']['children'] = [
 			[ 'name' => 'init hook', 'value' => 12.0, 'children' => [] ],
 			[ 'name' => 'render: Event.html', 'value' => 372.0, 'children' => [] ],
 		];
+		return $record;
+	}
+
+	/**
+	 * The application logs a custom event whatever the rule says, but the
+	 * queries run inside it are logged under the rule's `log_queries`.
+	 */
+	public function test_a_dominant_custom_event_proposes_logging_the_queries_inside_it(): void {
+		$found = $this->of_kind( Findings::for_request( $this->custom_event_record(), $this->instrumented_rule() ), 'dominant_span' );
+
+		$this->assertStringNotContainsString( 'cannot reach', $found['detail'] );
+		$this->assertSame( 'log_transport', $found['proposal']['action'] );
+		$this->assertSame( 'log_queries', $found['proposal']['field'] );
+		$this->assertSame( 'log_queries', $found['proposal']['value'] );
+		$this->assertStringNotContainsString( 'cannot reach', $found['proposal']['why'] );
+	}
+
+	/** Without a rule no flag is on, so none is said to be. */
+	public function test_a_dominant_custom_event_without_a_rule_claims_no_flag(): void {
+		$found = $this->of_kind( Findings::for_request( $this->custom_event_record() ), 'dominant_span' );
+
+		$this->assertSame( 'log_transport', $found['proposal']['action'] );
+		$this->assertSame( 'log_queries', $found['proposal']['field'] );
+		$this->assertNull( $found['proposal']['rule_id'] );
+		foreach ( [ 'already', 'the rule', 'this rule' ] as $claim ) {
+			$this->assertStringNotContainsString( $claim, \strtolower( $found['proposal']['why'] . ' ' . $found['detail'] ) );
+		}
+	}
+
+	/** A listener's callback runs queries the rule's `log_queries` would log. */
+	public function test_a_dominant_listener_proposes_logging_the_queries_inside_it(): void {
+		$record                      = $this->healthy_record();
+		$record['flame']['children'] = [
+			[ 'name' => 'init hook', 'value' => 12.0, 'children' => [] ],
+			[ 'name' => '[kea] Related::render @10', 'value' => 372.0, 'children' => [] ],
+		];
 
 		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'dominant_span' );
 
+		$this->assertSame( 'log_transport', $found['proposal']['action'] );
+		$this->assertSame( 'log_queries', $found['proposal']['field'] );
+		$this->assertStringNotContainsString( 'finest grain', $found['proposal']['why'] );
+	}
+
+	/** A significant hook's unwrapped listeners run queries a flag would still log. */
+	public function test_a_dominant_significant_hook_proposes_the_flag_its_rule_lacks(): void {
+		$rule   = $this->instrumented_rule()->with( [ 'significant_events' => [ 'wp_loaded' ], 'log_queries' => true ] );
+		$record = $this->healthy_record();
+
+		$record['flame']['children'] = [ [ 'name' => 'wp_loaded hook', 'value' => 372.0, 'children' => [] ] ];
+
+		$found = $this->of_kind( Findings::for_request( $record, $rule ), 'dominant_span' );
+
+		$this->assertSame( 'log_transport', $found['proposal']['action'] );
+		$this->assertSame( 'log_http', $found['proposal']['field'] );
+		$this->assertStringNotContainsString( 'no rule edit reaches further', $found['proposal']['why'] );
+	}
+
+	/** Under both flags no rule edit is proposed, and none is said to be impossible. */
+	public function test_a_dominant_custom_event_under_both_flags_proposes_no_rule_edit(): void {
+		$rule = $this->instrumented_rule()->with( [ 'log_queries' => true, 'log_http' => true ] );
+
+		$found = $this->of_kind( Findings::for_request( $this->custom_event_record(), $rule ), 'dominant_span' );
+
 		$this->assertSame( 'none', $found['proposal']['action'] );
-		$this->assertSame( 'none', $found['proposal']['direction'] );
 		$this->assertArrayNotHasKey( 'field', $found['proposal'] );
-		$this->assertSame( '', $found['proposal']['undo'] );
 		$this->assertStringContainsString( 'render is a custom event', $found['proposal']['why'] );
-		$this->assertStringContainsString( 'a rule edit cannot reach inside it', $found['proposal']['why'] );
-		$this->assertStringNotContainsString( 'enabled on this rule', $found['proposal']['why'] );
-		// A childless span has no children to send the reader to.
-		$this->assertStringNotContainsString( 'children', $found['detail'] );
-		$this->assertStringNotContainsString( 'children', $found['proposal']['why'] );
+		$this->assertStringNotContainsString( 'cannot reach', $found['proposal']['why'] );
+		$this->assertStringNotContainsString( 'cannot reach', $found['detail'] );
+		$this->assertStringContainsString( 'hold 0% of it', $found['detail'] );
 	}
 
 	/**
@@ -2399,7 +2640,7 @@ class FindingsTest extends TestCase {
 	public function test_a_dominant_span_one_child_holds_descends_into_it(): void {
 		$grid = 'include: /Responsive/Grids/Resp-Two-Col-1.html';
 
-		$found = $this->of_kind( Findings::for_request( $this->hub_record(), $this->instrumented_rule() ), 'dominant_span' );
+		$found = $this->of_kind( Findings::for_request( $this->hub_record(), $this->interior_logging_rule() ), 'dominant_span' );
 
 		$this->assertNotNull( $found );
 		$this->assertSame( 'gyrobase', $found['metric']['name'] );
@@ -2561,7 +2802,7 @@ class FindingsTest extends TestCase {
 			[ 'name' => 'Image_CDN::filter_the_content @10', 'value' => 372.0, 'children' => [] ],
 		];
 
-		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'dominant_span' );
+		$found = $this->of_kind( Findings::for_request( $record, $this->interior_logging_rule() ), 'dominant_span' );
 
 		$this->assertSame( 'none', $found['proposal']['action'] );
 	}
@@ -2579,7 +2820,7 @@ class FindingsTest extends TestCase {
 			[ 'name' => 'Image_CDN::filter_the_content @-10', 'value' => 372.0, 'children' => [] ],
 		];
 
-		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'dominant_span' );
+		$found = $this->of_kind( Findings::for_request( $record, $this->interior_logging_rule() ), 'dominant_span' );
 
 		$this->assertSame( 'none', $found['proposal']['action'] );
 	}
@@ -2590,7 +2831,7 @@ class FindingsTest extends TestCase {
 	 * `wp_loaded hook` — proposing it again is advice to do nothing.
 	 */
 	public function test_a_hook_already_significant_without_the_suffix_is_recognised(): void {
-		$rule   = new Rule( 'a1b2c3d4e5f6', '/calendar/today', Rule::ACTION_LOG, 0, 0.0, [ 'wp_loaded' ], [], [ 'init', 'wp_loaded' ] );
+		$rule   = ( new Rule( 'a1b2c3d4e5f6', '/calendar/today', Rule::ACTION_LOG, 0, 0.0, [ 'wp_loaded' ], [], [ 'init', 'wp_loaded' ] ) )->with( [ 'log_queries' => true, 'log_http' => true ] );
 		$record = $this->healthy_record();
 		$record['flame']['children'] = [
 			[ 'name' => 'init hook', 'value' => 12.0, 'children' => [] ],
@@ -2608,7 +2849,7 @@ class FindingsTest extends TestCase {
 	 * which `dominant_span` learned and `repetition` has to know too.
 	 */
 	public function test_repetition_of_an_already_significant_hook_proposes_nothing(): void {
-		$rule   = new Rule( 'a1b2c3d4e5f6', '/calendar/today', Rule::ACTION_LOG, 0, 0.0, [ 'the_content' ], [], [ 'init', 'wp_loaded' ] );
+		$rule   = ( new Rule( 'a1b2c3d4e5f6', '/calendar/today', Rule::ACTION_LOG, 0, 0.0, [ 'the_content' ], [], [ 'init', 'wp_loaded' ] ) )->with( [ 'log_queries' => true, 'log_http' => true ] );
 		$record             = $this->healthy_record();
 		$record['profiles'] = [
 			'the_content hook' => [ 'count' => 340, 'time' => 30.0, 'entries' => [] ],
@@ -2847,7 +3088,7 @@ class FindingsTest extends TestCase {
 			],
 		];
 
-		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'dominant_span' );
+		$found = $this->of_kind( Findings::for_request( $record, $this->interior_logging_rule() ), 'dominant_span' );
 
 		$this->assertNotNull( $found );
 		$this->assertSame( 'Performance_CI urls command', $found['metric']['name'] );
@@ -2896,7 +3137,7 @@ class FindingsTest extends TestCase {
 			[ 'name' => 'qm: kea-import', 'value' => 372.0, 'children' => [] ],
 		];
 
-		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'dominant_span' );
+		$found = $this->of_kind( Findings::for_request( $record, $this->interior_logging_rule() ), 'dominant_span' );
 
 		$this->assertNotNull( $found );
 		$this->assertSame( 'none', $found['proposal']['action'] );
@@ -2915,7 +3156,7 @@ class FindingsTest extends TestCase {
 			[ 'name' => 'sync remote plugin', 'value' => 372.0, 'children' => [] ],
 		];
 
-		$found = $this->of_kind( Findings::for_request( $record, $this->instrumented_rule() ), 'dominant_span' );
+		$found = $this->of_kind( Findings::for_request( $record, $this->interior_logging_rule() ), 'dominant_span' );
 
 		$this->assertNotNull( $found );
 		$this->assertStringContainsString( 'custom event', $found['proposal']['why'] );

@@ -80,10 +80,10 @@ class Request_Builder_Node extends Timer_Node implements Shutdown_Sweeper {
 	public const SEQUENCE_BREAK_KEYS = [ self::LOST_MARKER_KEY, self::FOLD_MARKER_KEY ];
 
 	/**
-	 * The span a nested engine's own producer opens around its render under
-	 * the parent's rid, restarting `n` at 1 inside it.
+	 * The span a nested engine's own producer opens around its render, as
+	 * `Flame_Tree` names it.
 	 */
-	public const NESTED_PRODUCER = 'gyrobase';
+	public const NESTED_PRODUCER = Flame_Tree::NESTED_STATE;
 
 	/** Opens a nested engine's render. */
 	public const NESTED_START = self::NESTED_PRODUCER . ' (start)';
