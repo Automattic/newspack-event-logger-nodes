@@ -93,6 +93,7 @@ class Request_Flight_Node extends Timer_Node {
 				$this->print_less_often( 'WARNING: dropping oversize in-flight row for ', (string) $rid );
 				continue;
 			}
+			++$this->counter;
 			$sink->fill( $fitted );
 			$emitted = true;
 		}

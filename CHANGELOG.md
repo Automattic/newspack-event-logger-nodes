@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`request-builder:flight` counts each row it ships.** `Request_Flight_Node::fire()` filled its sink directly and skipped `Node::fill()`, so its counter, and the console's rate, stayed at zero.
+
 ## [0.169.14] - 2026-12-10
 
 ### Fixed

@@ -181,6 +181,24 @@ class RequestFlightTest extends TestCase {
 		return $message;
 	}
 
+	/** Its counter counts each row it ships, so the console reads its rate. */
+	public function test_fire_counts_each_row_it_ships(): void {
+		$rb = new Request_Builder_Node();
+		$rb->name( 'rb-flight-count' );
+		$got = [];
+		$rb->sink( $this->capture_sink( $got ) );
+		foreach ( [ 'r-7', 'r-8', 'r-9' ] as $rid ) {
+			$rb->cache->set( $rid, (object) [ 'url' => "/{$rid}", 'request_method' => 'GET', 'timestamp' => 7.0 ] );
+		}
+
+		$flight = $rb->flight();
+		$flight->target( 'gyroscope_partition' );
+		$flight->fire_cb();
+		$flight->fire_cb();
+
+		$this->assertSame( 6, $flight->counter() );
+	}
+
 	public function test_fire_stamps_a_string_key_for_an_all_digits_rid(): void {
 		// PHP coerces the all-digits map key to int; the wire KEY must come
 		// back as the STRING rid regardless.
