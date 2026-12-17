@@ -97,7 +97,7 @@ class Request_Flight_Node extends Timer_Node {
 			$sink->fill( $fitted );
 			$emitted = true;
 		}
-		// Hold the watermark when nothing shipped, so a dropped row retries.
+		// Delta mode retries a dropped row only when every row was dropped.
 		if ( $emitted ) {
 			$this->last_fire_ts = $now;
 		}

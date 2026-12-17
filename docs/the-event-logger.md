@@ -38,7 +38,7 @@ The rows sit in SQLite files under the runtime's base directory, so memcache fai
 
 ## Jobs ride the firehose too
 
-Jobs ride the firehose because the append is already paid for, and because only firehose entries cross from a spoke to its hub ([hub control](hub-control.md#jobs-from-a-spoke)). A job is an entry in the `job` category, so the same append that logs a request can enqueue work. [Job_Router_Node](../includes/class-job-router-node.php) writes every job entry to the jobs partition, a sieve drops any job older than 900 seconds, and the runtime's job-worker topology runs the handlers. The [`complete`](../topologies/complete.tsl.php) topology runs assembly, flames, stats, routing and dispatch in one worker, with a Tee splitting one firehose consumer between the builder and the router.
+Jobs ride the firehose because the append is already paid for, and because the firehose is the one job-carrying log a hub pulls from its spokes ([hub control](hub-control.md#jobs-from-a-spoke)). A job is an entry in the `job` category, so the same append that logs a request can enqueue work. [Job_Router_Node](../includes/class-job-router-node.php) writes every job entry to the jobs partition, a sieve drops any job older than 900 seconds, and the runtime's job-worker topology runs the handlers. The [`complete`](../topologies/complete.tsl.php) topology runs assembly, flames, stats, routing and dispatch in one worker, with a Tee splitting one firehose consumer between the builder and the router.
 
 ## Read more
 

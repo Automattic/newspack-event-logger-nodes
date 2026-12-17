@@ -29,7 +29,7 @@
 <svg class="wire" id="wire" width="1052" height="660"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#003DA5"/></marker></defs></svg>
 
 <div class="lane" style="top:0">producers, inside a request</div>
-<div class="b prod" id="p1" style="left:0;top:18px;width:330px"><span class="t">Log_Manager-&gt;message( 'job', payload )</span><p>Under 4 KB, PIPE_BUF atomic. The ONLY path a hub aggregates: firehose entries alone cross a spoke's SSE pull. An oversized one arrives at the router with <span class="mono">m</span> stripped and reads as an invalid handler.</p></div>
+<div class="b prod" id="p1" style="left:0;top:18px;width:330px"><span class="t">Log_Manager-&gt;message( 'job', payload )</span><p>Under 4 KB, PIPE_BUF atomic. The ONLY path a hub aggregates: of the logs that carry jobs, it pulls the firehose alone. An oversized one arrives at the router with <span class="mono">m</span> stripped and reads as an invalid handler.</p></div>
 <div class="b prod" id="p2" style="left:361px;top:18px;width:330px"><span class="t">Job_Intake::feed( handler, id, parameters )</span><p>Under PIPE_BUF, no lock, local only. Lets the site run <span class="mono">job-feed</span>, whose reader tails jobs alone rather than every line of every request.</p></div>
 <div class="b prod" id="p3" style="left:722px;top:18px;width:330px"><span class="t">Job_Intake::queue( handler, id, parameters )</span><p>Up to <span class="mono">MAX_JOB_SIZE</span> 32 MiB, behind the partition's write lock, local only. Serialized option blobs, image-handler args, large arrays go here.</p></div>
 

@@ -232,16 +232,22 @@ class RequestFlightTest extends TestCase {
 		$this->assertSame( 'rb-patron:flight', $flight->name() );
 	}
 
-	public function test_fire_without_sink_is_safe(): void {
-		// In production RequestBuilder propagates its sink to Flight via
-		// an overridden sink() setter. The timer can fire before that
-		// wire-up and must not throw.
-		$flight = new Request_Flight_Node();
-		$flight->name( 'flight-no-sink' );
+	/**
+	 * The timer can fire before the request builder hands Flight its sink; the
+	 * row it would ship is there, so only the sink's guard stops it.
+	 */
+	public function test_fire_without_sink_ships_nothing(): void {
+		$rb = new Request_Builder_Node();
+		$rb->name( 'rb-no-sink' );
+		$rb->cache->set( 'r-41', (object) [ 'url' => '/kea', 'request_method' => 'GET', 'timestamp' => 41.0 ] );
+		$flight = $rb->flight();
 		$flight->target( 'gyroscope_partition' );
-		// No patron, no sink — just confirm fire_cb() doesn't throw.
+		$this->assertCount( 1, $flight->inflight_snapshot() );
+		$this->assertNull( $flight->sink() );
+
 		$flight->fire_cb();
-		$this->assertTrue( true );
+
+		$this->assertSame( 0, $flight->counter() );
 	}
 
 	public function test_fire_without_patron_is_safe(): void {
@@ -488,7 +494,6 @@ class RequestFlightTest extends TestCase {
 
 		$router->fire_cb();
 
-		$emitted = \array_filter( $got, static fn( $m ) => 'inflight' === ( $m[ Message::KEY ] ?? '' ) );
-		$this->assertSame( [], $emitted, 'cleared target must stop the snapshot hitchhike' );
+		$this->assertSame( [], $this->inflight_messages( $got ), 'cleared target must stop the snapshot hitchhike' );
 	}
 }

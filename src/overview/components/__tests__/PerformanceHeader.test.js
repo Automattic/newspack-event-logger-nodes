@@ -16,7 +16,7 @@ jest.mock( '@newspack-nodes/shared/composition/page/pageState', () => {
 			'@newspack-nodes/shared/composition/page/pageState'
 		),
 		definePageState: () => ( { usePageState } ),
-		usePageStateValue: ( key ) => usePageState( key )[ 0 ],
+		usePageStateValue: () => usePageState()[ 0 ],
 	};
 } );
 jest.mock( '../AskPanel', () => ( {

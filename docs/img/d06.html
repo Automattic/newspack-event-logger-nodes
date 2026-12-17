@@ -69,7 +69,7 @@
         <tr><td class="n">5</td><td class="k">http (start)</td><td class="v mono">api.example.com</td><td class="c">One span per remote call.</td></tr>
         <tr><td class="n">6</td><td class="k">http (complete)</td><td class="v mono">212 ms</td><td class="c">The close carries the <b>duration</b>.</td></tr>
         <tr><td class="n">7</td><td class="k">init (complete)</td><td class="v mono">340 ms</td><td class="c">Spans nest; the flame tree is built from them.</td></tr>
-        <tr class="job"><td class="n">8</td><td class="k">job</td><td class="v mono">{ handler, id, parameters }</td><td class="c">A small job rides the same append. Part 7: only firehose entries cross from a spoke to its hub.</td></tr>
+        <tr class="job"><td class="n">8</td><td class="k">job</td><td class="v mono">{ handler, id, parameters }</td><td class="c">A small job rides the same append. Part 7: the firehose is the one job-carrying log a hub pulls from its spokes.</td></tr>
         <tr><td class="n">9</td><td class="k">template (start)</td><td class="v"></td><td class="c">A span opens and is never closed.</td></tr>
         <tr class="dim"><td class="n">10</td><td class="k">template (orphaned)</td><td class="v"></td><td class="c">At shutdown the writer <b>drains</b> every open span as orphaned.</td></tr>
         <tr class="dim"><td class="n">11</td><td class="k">process (complete)</td><td class="v mono">or process (aborted)</td><td class="c">The <b>terminal</b>, carrying the peak memory. An abort carries the fatal error's message, file, line and offending plugin.</td></tr>

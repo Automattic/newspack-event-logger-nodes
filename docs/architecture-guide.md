@@ -918,7 +918,7 @@ Ungated is not unauthorized. `Auto_Tuner_Node::authorized()` still requires a wo
 
 ![Job ingress: three producers inside a request, Log_Manager's k:"job" line, Job_Intake::feed() and Job_Intake::queue(), writing firehose.pN, jobfeed.pN and jobintake.pN, with a future not_before parking in jobdelay.p0 until Job_Delay::sweep() re-writes it; Job_Router_Node normalizing every body onto { k, handler, parameters, ts } plus id and the dispatch fields; the Age_Sieve dropping an envelope older than 900 seconds counted from enqueue; and the substrate's Job_Worker dispatching jobs.pN by kind. Four cards give the three partition-selection modes, the write_job() options, the per-partition lock, and which rejections warn.](img/ag-job-ingress.png)
 
-Two questions pick the producer: does the payload fit in PIPE_BUF, and must the job reach a hub? Only firehose entries cross a spoke's `Remote_Source` pull, so a job the hub must aggregate rides the firehose (`Log_Manager->message( 'job', $payload )`) and stays under 4KB. A local job that fits takes `Job_Intake::feed( $handler, $id, $parameters )`, which costs no lock and lets the site run `job-feed` instead of `job-router`. A local job over 4KB — serialized option blobs, image-handler args, large arrays — takes `Job_Intake::queue( $handler, $id, $parameters )`; neither intake log aggregates.
+Two questions pick the producer: does the payload fit in PIPE_BUF, and must the job reach a hub? Of the logs that carry a spoke's jobs, a hub pulls the firehose alone, so a job the hub must aggregate rides the firehose (`Log_Manager->message( 'job', $payload )`) and stays under 4KB. A local job that fits takes `Job_Intake::feed( $handler, $id, $parameters )`, which costs no lock and lets the site run `job-feed` instead of `job-router`. A local job over 4KB — serialized option blobs, image-handler args, large arrays — takes `Job_Intake::queue( $handler, $id, $parameters )`; neither intake log aggregates.
 
 Using the wrong path loses jobs. `Log_Manager` trims `m` on any entry over `MAX_DATA_SIZE` (3840B), so an oversized firehose job arrives at the router carrying no handler and reads there as an invalid-handler warning.
 
@@ -979,7 +979,7 @@ The remote-pull segment geometry (`remote_segment_size` / `remote_min_segments` 
 | `num_partitions` | Topic / Partition fan-out, at most 8 (`Spawn_Coordinator::MAX_PARTITIONS`), which keeps a stats reader's attachments under SQLite's ten, read as `Bootstrap::global_num_partitions()` on the write side and the read side alike. A topology's own `var num_partitions` is its WORKER count and governs nothing else — `hub-control` pins 1 |
 | `segment_size`, `min_segments`, `num_segments`, `max_segments` | Partition geometry and count-based retention |
 | `min_lifetime`, `lifetime` | Age-based retention |
-| `memcache_servers` | The shared cache tier: `Rule_Set`'s hook Table, the auto-tune lock, the SSE slot pool and command sessions |
+| `memcache_servers` | The shared cache tier: `Rule_Set`'s hook Table, the auto-tune lock, the SSE slot pool and the rate limits |
 | `sse_slot_ttl`, `sse_max_streams`, `sse_max_slots`, `sse_reserved_slots` | The SSE slot-pool budget |
 
 Per-key documentation lives in the substrate; this plugin treats them as read-only.
@@ -1080,7 +1080,7 @@ A tool answers with recorded site traffic, and a visitor writes part of it, so *
 
 ### Real-time path: `/messages/stream` + slot pool
 
-[SSE](https://html.spec.whatwg.org/multipage/server-sent-events.html) is a single substrate surface: `GET /wp-json/newspack-nodes/v1/messages/stream`, served by the substrate's `SSE_Out_Node` under the slot pool, which the browser dashboards and a hub's `Remote_Source_Node` pull both consume. The stream's lifecycle, its slot arithmetic and its lease rules belong to the substrate, documented in its [API](https://github.com/Automattic/newspack-nodes/blob/main/docs/API.md#sse-stream) and [SSE host budget](https://github.com/Automattic/newspack-nodes/blob/main/docs/sse-host-budget.md).
+[SSE](https://html.spec.whatwg.org/multipage/server-sent-events.html) is a single substrate surface: `GET /wp-json/newspack-nodes/v1/messages/stream`, served by the substrate's `SSE_Out_Node` under the slot pool, which the browser dashboards consume, and a hub's `Remote_Source_Node` under `aggregator-sse` and `hub-sse`. The stream's lifecycle, its slot arithmetic and its lease rules belong to the substrate, documented in its [API](https://github.com/Automattic/newspack-nodes/blob/main/docs/API.md#sse-stream) and [SSE host budget](https://github.com/Automattic/newspack-nodes/blob/main/docs/sse-host-budget.md).
 
 The pool fails CLOSED where the stats path fails soft because the two carry different loads: a dashboard is read-only and can show "no data", while SSE streams ARE the live workload. Only the client refreshes a lease, and the server's slot check never does; don't add server-side refresh-on-check.
 

@@ -69,7 +69,7 @@ The cross-worker auto-tune lock in `Flame_Builder_Node::apply_auto_tune()` is an
 
 The scope is memoized per process, so a live worker keeps writing the OLD prefix until it respawns. `rotate_salt()` itself therefore asks every live worker to restart, on every rotation, the first seed included; `wp nodes memcache flush` fails when the salt did not move and warns, beside its success line, when the restart did not land, and a worker whose restart did not land keeps the old scope until its next spawn. A diff that adds a restart of its own after a rotation duplicates the substrate's, and one that catches the flush's failure hides a salt that never moved.
 
-**The rotation IS the schema migration.** Nothing compensates for skipping it: no reader or writer carries a shape probe, a version key component or a row-level legacy test, and the rotation leaves nothing that would need one. Each of those is a second migration mechanism to maintain against every future row shape, so reject one.
+**A salted entry migrates by rotation, and a stats row by a version bump.** A changed shape under the install scope needs `rotate_salt()` and nothing else. A changed stats row bumps `Flame_Facts_Row_Schema::version()`, which each file carries as SQLite's `user_version`: a builder discards a file at another version, and the rollout rebuilds the rows from the retained logs by the steps [decision 5](../../../docs/architecture-decisions.md#decision-5-a-stats-schema-change-is-a-version-bump-and-a-rebuild-never-a-migration-in-code) gives. Neither path carries a shape probe, a per-row version or a legacy branch. Each of those is a second migration mechanism to maintain against every future shape, so reject one.
 
 ### 6. Sums, not means — and a stat never reads a flame `value`
 
@@ -103,7 +103,7 @@ Each of these lives in the substrate and has no compatibility alias here. Call t
 |---|---|---|
 | Job execution | `Job_Worker_Node` | `Log_Manager::begin/end_job_context`, on `newspack_nodes/job_worker/{before,after}_job` |
 | Large-write ingress | `Job_Intake` | The legs draining `jobintake` into `jobs`, in its own topologies |
-| Hub fan-in | `Remote_Source_Node` | `Remote_Job_Rewrite_Node`, between the sources and the firehose Topic |
+| Hub fan-in | `HTTP_Source_Node`, or `Remote_Source_Node` under `aggregator-sse` and `hub-sse` | `Remote_Job_Rewrite_Node`, between the sources and the firehose Topic |
 | Spoke credentials | `Vault`, via the substrate `vault` CI | Nothing |
 | SSE rate limiting | `SSE_Slot_Pool` | Nothing |
 | Bucket LRU | `LRU_Cache` | Callers that pass one in, e.g. `Reqgrep_Core` |
@@ -133,7 +133,7 @@ Flag a new blocking command that bakes the stream in with no injection seam and 
 
 Inherited from the substrate: array VALUE → `TM_STRUCT`, string VALUE → `TM_BYTESTREAM`. A consumer reading array VALUE gates on `TM_STRUCT`. Mixing them makes a consumer's own gate drop its own data.
 
-`Log_Manager`, `Request_Builder_Node` (`emit_request` / `emit_entry` / `emit_compact_summary`), `Flame_Builder_Node` and `Job_Intake` all use `TM_STRUCT`, and `Stats_Builder_Node` folds only a `TM_STRUCT` flame. Hub fan-in is the substrate `Remote_Source_Node`, which forwards the remote envelope's TYPE; `Remote_Job_Rewrite_Node` reads array VALUE, gated on it being an array, and forwards in place. A TM_INFO VALUE stays a flat `KEY VALUE` string, and only the command envelope is a token array.
+`Log_Manager`, `Request_Builder_Node` (`emit_request` / `emit_entry` / `emit_compact_summary`), `Flame_Builder_Node` and `Job_Intake` all use `TM_STRUCT`, and `Stats_Builder_Node` folds only a `TM_STRUCT` flame. Hub fan-in is a substrate `Remote_Broker_Node`, an `HTTP_Source_Node` or a `Remote_Source_Node`, whose readers forward the remote envelope's TYPE; `Remote_Job_Rewrite_Node` reads array VALUE, gated on it being an array, and forwards in place. A TM_INFO VALUE stays a flat `KEY VALUE` string, and only the command envelope is a token array.
 
 ### 14. Index formatters receive the unpacked message array
 
@@ -236,12 +236,12 @@ Preserve each `accepted_args` exactly when re-registering one: inflating it hand
 
 ### 23. Topologies compose the substrate's stock four
 
-Twelve `.tsl` files ship in `topologies/`, and a topology's name is its filename — there is no `name:` frontmatter to write. Six are primitives (`request-builder`, `flame-builder`, `stats-builder`, `job-router`, `job-feed`, `aggregator`) and six compose them (`performance`, `job-hub`, `job-spoke`, `complete`, `hub-control`, `hub`). Four substrate stock topologies arrive by `include`, and the primitives pull two: `topic-probe` into `request-builder`, `flame-builder`, `stats-builder` and `aggregator`, and `job-intake` into `job-router` and `job-feed`. The composites pull the other two — `job-worker` into `job-hub` and `job-spoke`, and `settings-sync` into `hub-control`. Four gates:
+Fourteen `.tsl` files ship in `topologies/`, and a topology's name is its filename — there is no `name:` frontmatter to write. Seven are primitives (`request-builder`, `flame-builder`, `stats-builder`, `job-router`, `job-feed`, `aggregator`, `aggregator-sse`) and seven compose them (`performance`, `job-hub`, `job-spoke`, `complete`, `hub-control`, `hub`, `hub-sse`). Five substrate stock topologies arrive by `include`, and the primitives pull three: `topic-probe` into `request-builder`, `flame-builder`, `stats-builder`, `aggregator` and `aggregator-sse`, `table-probe` into `stats-builder`, and `job-intake` into `job-router` and `job-feed`. The composites pull the other two — `job-worker` into `job-hub` and `job-spoke`, and `settings-sync` into `hub-control`. Four gates:
 
 - **Job DISPATCH is never declared here.** `Job_Worker_Node` arrives with the stock `job-worker`, which `job-hub` and `job-spoke` include. A `make_node Job_Worker` in an ELN file is a second executor on the same queue.
 - **Frontmatter is read from the TOP-LEVEL file only** (`Topology_Analyzer::frontmatter()` parses that file's own `var` statements and expands no `include`), which is why `hub-control` pins `num_partitions = 1` in its own body rather than in the `settings-sync` it includes. A `var` moved into an included file is silently skipped, and the topology spawns at the fleet default.
 - **`job-router` and `job-feed` each `include job-intake`**, so both write `jobs:partition`. The substrate's conflict gate refuses activating the stock `job-intake` alongside either; that stock topology is the substrate-only subset, never a companion.
-- **`aggregator` names no spoke.** Its `spokes` `Vault_Group` builds one `Remote_Source` per member of Vault group `spoke`, gives each its sources by `add_source` lines recorded on the group, with `set_multi_writer true` and reader roots scoped by `<topology>`; a spoke joins by a Vault edit. A diff hardcoding spokes into the file turns a per-deployment fleet into a shipped constant. A source meant to read in every worker names `{partition}`; a source naming none reads on worker p0 alone, and a topology writing `<partition>` fails to load.
+- **`aggregator` names no spoke.** Its `spokes` `Vault_Group` builds one `HTTP_Source` per member of Vault group `spoke` (`aggregator-sse`'s builds a `Remote_Source`), gives each its sources by `add_source` lines recorded on the group, with `set_multi_writer true` and reader roots scoped by `<topology>`; a spoke joins by a Vault edit. A diff hardcoding spokes into the file turns a per-deployment fleet into a shipped constant. A source meant to read in every worker names `{partition}`; a source naming none reads on worker p0 alone, and a topology writing `<partition>` fails to load.
 
 ### 24. A snapshot node's `fill()` brackets the deferred clean stop
 

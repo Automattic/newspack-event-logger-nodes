@@ -58,7 +58,7 @@
 <div class="b log" id="fl2" style="left:0;top:718px;width:150px"><div class="t">flames.pN</div><div class="s">what flame-builder wrote</div></div>
 <div class="b node" id="fc" style="left:196px;top:718px;width:176px"><div class="t">flames:consumer</div><div class="s">snapshots stats-builder: its buffer is written before each checkpoint</div></div>
 <div class="b node" id="sb" style="left:418px;top:718px;width:372px"><div class="t">stats-builder</div><div class="s">Stats_Builder_Node: reads each flame's record at its request_at, skipping and counting one that is gone; files the request in the 5-minute bucket it FINISHED in, buffers its rows and writes them every 5 s from its Router-tick timer, at each checkpoint, and at 1,000 requests or 20,000 row ops. <span class="mono">set_facts_target</span> names the Row_Table it writes.</div></div>
-<div class="b mc" id="mc" style="left:836px;top:718px;width:216px"><div class="t">Row_Table flame-facts</div><div class="s">thirteen tables in one SQLite file a partition, one ROWS batch a write, rollups summed</div></div>
+<div class="b mc" id="mc" style="left:836px;top:718px;width:216px"><div class="t">Row_Table flame-facts</div><div class="s">nineteen tables in one SQLite file a partition, one ROWS batch a write, rollups summed</div></div>
 <div class="b log" id="rr" style="left:418px;top:885px;width:372px"><div class="t">requests.pN</div><div class="s">read back by a private reader <span class="mono">set_requests_partition</span> names, never published in the node table</div></div>
 </div>
 
@@ -66,7 +66,7 @@
   <div class="card"><h3><span class="mono">performance</span></h3><p>The first lane and the last two, without the two job lanes: the consumer wires straight to request-builder, and a separate fleet dispatches jobs.</p></div>
   <div class="card"><h3><span class="mono">flame-builder</span> and <span class="mono">stats-builder</span></h3><p>The bottom two lanes, each its own topology: flame-builder alone writes flames and no stats.</p></div>
   <div class="card"><h3><span class="mono">job-spoke</span></h3><p>The two job lanes with <span class="mono">jobfeed.pN</span> in the firehose's place, so the router reads jobs alone.</p></div>
-  <div class="card"><h3>A hub adds <span class="mono">aggregator</span></h3><p>Remote_Source nodes pull each spoke's firehose over SSE, Remote_Job_Rewrite flips <span class="mono">job</span> to <span class="mono">remote_job</span>, and a Topic KEY-routes the lines into this same <span class="mono">firehose.pN</span>.</p></div>
+  <div class="card"><h3>A hub adds <span class="mono">aggregator</span></h3><p>An HTTP_Source per spoke fetches its firehose, Remote_Job_Rewrite flips <span class="mono">job</span> to <span class="mono">remote_job</span>, and a Topic KEY-routes the lines into this same <span class="mono">firehose.pN</span>.</p></div>
 </div>
 </div>
 <script>
