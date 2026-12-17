@@ -104,6 +104,9 @@
 		"extends @wordpress/browserslist-config"
 	],
 	"overrides": {
+		"file-entry-cache@^6.0.1": {
+			"flat-cache": "^4.0.1"
+		},
 		"@babel/runtime": "^7.26.10",
 		"@babel/core": "^7.29.6",
 		"js-yaml": "^4.2.0",
